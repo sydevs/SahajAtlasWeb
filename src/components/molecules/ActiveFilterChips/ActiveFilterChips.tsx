@@ -86,13 +86,7 @@ export function ActiveFilterChips() {
   return (
     <div className="flex flex-wrap gap-1.5 px-gutter pt-1 pb-2">
       {chips.map((chip) => (
-        <Chip
-          key={chip.key}
-          closeLabel={t('filters.a11y.remove', { label: chip.label })}
-          color="neutral"
-          radius="full"
-          onClose={chip.onRemove}
-        >
+        <Chip key={chip.key} color="neutral" onClose={chip.onRemove}>
           {chip.label}
         </Chip>
       ))}

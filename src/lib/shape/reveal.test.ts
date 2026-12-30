@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_REVEAL,
   FOREIGN_NEARBY_KM,
+  keepSearchedDistances,
   MAX_NEARBY_REVEAL,
   MAX_REVEAL,
   NEARBY_KM,
@@ -29,14 +30,14 @@ const reveal = (
   options: Partial<{
     shown: number
     showAll: boolean
-    hasSearchCenter: boolean
+    searched: boolean
     searchCountry: string
   }> = {},
 ) =>
   revealRows(events, {
     shown: DEFAULT_REVEAL,
     showAll: false,
-    hasSearchCenter: true,
+    searched: true,
     ...options,
   })
 
@@ -257,7 +258,7 @@ describe('revealRows', () => {
   it('makes no distance cut without a searched place', () => {
     // This ranks from the map centre. There is no place to be "far" from, so the far
     // segment never forms, and paging runs straight through.
-    const result = reveal([...near(10), ...far(40)], { hasSearchCenter: false })
+    const result = reveal([...near(10), ...far(40)], { searched: false })
 
     expect(result.rows).toHaveLength(PAGE_SIZE)
     expect(result.more).toBe('more')
@@ -388,6 +389,22 @@ describe('revealRows', () => {
     // a sweep that never reached a state with a press on offer would pass having
     // checked nothing.
     expect(offered).toBeGreaterThan(0)
+  })
+})
+
+describe('keepSearchedDistances', () => {
+  const events = [{ id: 1, distance: 12 }, { id: 2 }]
+
+  it("keeps a searched point's distances, on the same objects", () => {
+    expect(keepSearchedDistances(events, true)).toBe(events)
+  })
+
+  // From the map's centre "5,652 km away" read as "from you".
+  it('drops a distance nobody searched from', () => {
+    expect(keepSearchedDistances(events, false)).toEqual([
+      { id: 1, distance: undefined },
+      { id: 2, distance: undefined },
+    ])
   })
 })
 

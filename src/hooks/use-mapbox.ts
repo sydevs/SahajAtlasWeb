@@ -182,7 +182,7 @@ export function useMapbox() {
           })
 
         // Set after the call on purpose. Interrupting a fly fires that fly's `moveend` from
-        // inside this call, and `moveend` clears the target (`Map.tsx`). Set first, the new
+        // inside this call, and `moveend` clears the target (`Mapbox.tsx`). Set first, the new
         // destination would be wiped. A jump's `moveend` has already gone by then too, which
         // leaves a target naming the place the map is already at, until the next move ends.
         useCameraTarget.setState({

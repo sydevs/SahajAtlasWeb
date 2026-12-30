@@ -28,7 +28,7 @@ const filePath = input?.tool_input?.file_path ?? input?.filePath ?? ''
 const projectDir = process.env.CLAUDE_PROJECT_DIR || REPO_ROOT
 const rel = filePath.startsWith(projectDir + '/') ? filePath.slice(projectDir.length + 1) : filePath
 
-// Empty for a Ladle story, a path outside src/, or a tree with no specs in it.
+// Empty for a story, a path outside src/, or a tree with no specs in it.
 const specs = selectSpecs(rel, projectDir)
 if (specs.length === 0) {
   process.exit(0)

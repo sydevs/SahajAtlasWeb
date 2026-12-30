@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Предишен",
-    "next": "Следващ",
     "pick_date": "Изберете дата"
   },
   "common": {
     "loading": "Зареждане…",
     "finding_classes": "Търсим занимания…",
-    "expanded_map": "Карта",
-    "display_language": "Език на показване"
+    "expanded_map": "Карта"
   },
   "event": {
     "view_photo": "Преглед на снимката",
     "photo_position": "Снимка %{current} от %{total}",
     "previous_photo": "Предишна снимка",
     "next_photo": "Следваща снимка",
-    "close_photo": "Затваряне на снимката",
     "copy_address": "Копиране на адреса"
   },
   "filters": {
-    "remove": "Премахване: %{label}",
     "search_languages": "Търсене на езици"
   },
   "search": {
     "results_showing": "Показани занимания: %{shown} от %{total}",
-    "outside_place": "Някои резултати са извън %{place}.",
-    "dismiss_nearby_prompt": "Скриване"
+    "outside_place": "Някои резултати са извън %{place}."
   },
   "share": {
     "share_on": "Споделяне: %{platform}",

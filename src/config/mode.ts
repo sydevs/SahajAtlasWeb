@@ -36,6 +36,20 @@ export type WidgetMode = {
 }
 
 /**
+ * Where the atlas opens, decided once by the entry. One value, so the form that cannot exist —
+ * map-first with no map — cannot be asked for.
+ *
+ * - `inline`: in the host's own page, with the map one button away. Every embed and framed page.
+ * - `no-map`: a `map=false` embed. Always inline: the map-first form has nothing to put first.
+ * - `expanded`: the map-first interface, which the standalone page opened directly shows.
+ */
+export type Surface = 'inline' | 'expanded' | 'no-map'
+
+/** The surface an entry's two own answers add up to: is it in a host's page, and may it draw a map? */
+export const surfaceOf = (inHostPage: boolean, map: boolean): Surface =>
+  !map ? 'no-map' : inHostPage ? 'inline' : 'expanded'
+
+/**
  * This is what a subtree with no provider above it renders as: the embedded widget, with a map, whose route is in the URL.
  * Every axis defaults to the behavior that predates it.
  * So adding an axis cannot change how anything already rendered.

@@ -1,64 +1,38 @@
-import type { EventChipsProps } from './EventChips'
-import type { EventSurfaceView } from '@/hooks/use-event-display'
-
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { EventChips } from './EventChips'
 
-// Which chips a surface shows is `surfaceView`'s decision, specced beside it. This drives the
-// views by hand, so it covers only the rendering and the language filter. The UI language is
-// `en`, and `languageLabel` echoes the code, so the combined language text is greppable.
-const views = {} as Record<'page' | 'card', Pick<EventSurfaceView, 'type' | 'today'>>
-
+// Which chips a surface shows is `surfaceView`'s decision, specced beside it. This covers only the
+// rendering. `languageLabel` echoes the code, so the combined language text is greppable.
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ languageCode: 'en', languageLabel: (code: string) => code }),
 }))
 
-const render = (languages: string[], surface?: EventChipsProps['surface']) =>
-  renderToStaticMarkup(
-    <EventChips
-      languages={languages}
-      strings={{ surfaces: views } as unknown as EventChipsProps['strings']}
-      surface={surface}
-    />,
-  )
-
 describe('EventChips', () => {
-  beforeEach(() => {
-    views.page = { type: 'Weekly class', today: false }
-    views.card = { type: null, today: false }
-  })
-
-  it('names the type and folds every language into one chip on the page', () => {
-    const html = render(['en', 'fr'])
+  it('names the type and folds every language into one chip', () => {
+    const html = renderToStaticMarkup(<EventChips languages={['en', 'fr']} type="Weekly class" />)
 
     expect(html).toContain('Weekly class')
-    expect(html).toContain('en, fr')
+    expect(html).toContain('>en, fr<')
   })
 
-  it("names every language on a card, the viewer's own included", () => {
-    expect(render(['en', 'fr'], 'card')).toContain('>en, fr<')
-    expect(render(['fr'], 'card')).toContain('>fr<')
-  })
-
-  it("renders nothing when a card's one language is the viewer's own", () => {
-    expect(render(['en'], 'card')).toBe('')
-    expect(render(['en-GB'], 'card')).toBe('')
+  it('renders nothing when it is given nothing to show', () => {
+    expect(renderToStaticMarkup(<EventChips languages={[]} />)).toBe('')
   })
 
   it('renders "Today" in contrast', () => {
-    views.card.today = true
+    const html = renderToStaticMarkup(<EventChips today />)
 
-    expect(render(['en'], 'card')).toContain('event.display.chip_today')
-    expect(render(['en'], 'card')).toContain('text-contrast-11')
+    expect(html).toContain('event.display.chip_today')
+    expect(html).toContain('text-contrast-11')
   })
 
-  it('renders no type chip where the view names none', () => {
-    views.page.type = null
+  it('renders no type chip where none is given', () => {
+    const html = renderToStaticMarkup(<EventChips languages={['en']} />)
 
-    expect(render(['en'])).not.toContain('text-primary-11')
-    expect(render(['en'])).toContain('>en<')
+    expect(html).not.toContain('text-primary-11')
+    expect(html).toContain('>en<')
   })
 })

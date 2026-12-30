@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Drawer, DrawerContent } from './Drawer'
 
+import { publishLayer, setFrame } from '@/lib/overlay'
+
 /**
  * Which box vaul measures snap points against (issue #161) — jsdom, because the defect is an
  * agreement with a library that no pure test can see, and it shipped through lint, typecheck and
@@ -17,6 +19,8 @@ let cleanup: (() => void) | null = null
 afterEach(() => {
   cleanup?.()
   cleanup = null
+  setFrame(null)
+  publishLayer(null)
   document.body.innerHTML = ''
 })
 
@@ -37,7 +41,7 @@ const sheet = () => document.querySelector('[data-vaul-drawer]')
 describe('Drawer — the box vaul measures', () => {
   it('measures the window when no measurement box is given', () => {
     mount(
-      <Drawer open direction="bottom" snapPoints={['80px', '300px', 0.97]}>
+      <Drawer direction="bottom" snapPoints={['80px', '300px', 0.97]}>
         <DrawerContent aria-label="Test sheet">content</DrawerContent>
       </Drawer>,
     )
@@ -53,9 +57,10 @@ describe('Drawer — the box vaul measures', () => {
 
     themeRoot.style.display = 'contents'
     document.body.append(themeRoot)
+    publishLayer(themeRoot)
 
     mount(
-      <Drawer open container={themeRoot} direction="bottom" snapPoints={['80px', '300px', 0.97]}>
+      <Drawer direction="bottom" snapPoints={['80px', '300px', 0.97]}>
         <DrawerContent aria-label="Test sheet">content</DrawerContent>
       </Drawer>,
     )
@@ -66,14 +71,15 @@ describe('Drawer — the box vaul measures', () => {
     expect(sheet()?.getAttribute('data-vaul-custom-container')).toBe('false')
   })
 
-  it('measures the frame when one is passed', () => {
+  it('measures the frame when the widget has one', () => {
     const frame = document.createElement('div')
 
     frame.setAttribute('data-sy-frame', '')
     document.body.append(frame)
+    setFrame(frame)
 
     mount(
-      <Drawer open direction="bottom" measureAgainst={frame} snapPoints={['80px', '300px', 0.97]}>
+      <Drawer direction="bottom" snapPoints={['80px', '300px', 0.97]}>
         <DrawerContent aria-label="Test sheet">content</DrawerContent>
       </Drawer>,
     )

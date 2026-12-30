@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { Check } from 'lucide-react'
 
 import { Link } from './Link'
 
@@ -27,9 +28,7 @@ describe('Link — scheme guard', () => {
   // Link.tsx). So every flag combination has to refuse the same href.
   it.each([
     { name: 'bare', props: {} },
-    { name: 'isExternal', props: { isExternal: true } },
-    { name: 'target="_blank"', props: { target: '_blank' } },
-    { name: 'isExternal + target="_blank"', props: { isExternal: true, target: '_blank' } },
+    { name: 'external', props: { external: true } },
   ])('refuses a javascript: href — $name', ({ props }) => {
     const spy = silenceReport()
     const html = render(
@@ -99,19 +98,82 @@ describe('Link — allowed schemes still render as before', () => {
     expect(html).not.toContain('target=')
   })
 
-  it.each([{ isExternal: true }, { target: '_blank' as const }])(
-    'carries the safe rel + new tab when the caller asks for the external treatment (%o)',
-    (props) => {
-      const html = render(
-        <Link href="https://example.com/" {...props}>
+  it('carries the safe rel, the new tab and the arrow when the caller asks for `external`', () => {
+    const html = render(
+      <Link external href="https://example.com/">
+        Go
+      </Link>,
+    )
+
+    expect(html).toContain('rel="noopener noreferrer"')
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('lucide-arrow-up-right')
+  })
+
+  it('keeps the new tab and the safe rel but draws no arrow with `unmarked`', () => {
+    const html = render(
+      <Link external unmarked href="https://example.com/">
+        Go
+      </Link>,
+    )
+
+    expect(html).toContain('rel="noopener noreferrer"')
+    expect(html).toContain('target="_blank"')
+    expect(html).not.toContain('lucide-arrow-up-right')
+  })
+
+  it('draws no arrow on a button-looking external link with `unmarked`', () => {
+    const html = render(
+      <Link external unmarked href="https://example.com/" icon={Check} variant="flat">
+        Go
+      </Link>,
+    )
+
+    expect(html).not.toContain('lucide-arrow-up-right')
+    expect(html).toContain('<span class="min-w-0 truncate literal-count">Go</span>')
+  })
+
+  it.each([
+    ['primary', 'text-primary-11'],
+    ['secondary', 'text-secondary-11'],
+    ['contrast', 'text-contrast-11'],
+    ['neutral', 'text-inherit'],
+  ] as const)('colours a text link by its %s role at the readable step', (color, expected) => {
+    expect(
+      render(
+        <Link color={color} href="https://example.com/">
           Go
         </Link>,
-      )
+      ),
+    ).toContain(expected)
+  })
 
-      expect(html).toContain('rel="noopener noreferrer"')
-      expect(html).toContain('target="_blank"')
-    },
-  )
+  it('opens no new tab and draws no arrow without `external`', () => {
+    const html = render(<Link href="https://example.com/">Go</Link>)
+
+    expect(html).not.toContain('target=')
+    expect(html).not.toContain('lucide-arrow-up-right')
+  })
+
+  it('takes no raw `target`: the type refuses it', () => {
+    // @ts-expect-error `target` is not a Link prop; `external` is the one way to a new tab.
+    const html = render(<Link href="https://example.com/" target="_blank" />)
+
+    expect(html).toBeTruthy()
+  })
+
+  it("draws a Button's look, with its glyph and truncating label, given a `variant`", () => {
+    const html = render(
+      <Link external href="https://example.com/" icon={Check} size="lg" variant="flat">
+        Go
+      </Link>,
+    )
+
+    expect(html).toContain('bg-gray-3')
+    expect(html).toContain('h-12')
+    expect(html).toContain('text-[20px]')
+    expect(html).toContain('<span class="min-w-0 truncate literal-count">Go</span>')
+  })
 })
 
 describe('Link — site-relative hrefs', () => {
@@ -125,11 +187,11 @@ describe('Link — site-relative hrefs', () => {
 
   it('does not refuse a site-relative href just because a flag is set', () => {
     // The guard must not have become stricter: a flag on an internal path still yields a link.
-    // This deliberately does NOT bless the markup — no caller pairs `isExternal` with a
+    // This deliberately does NOT bless the markup — no caller pairs `external` with a
     // site-relative href today, and the plain `<a href="/gb" target="_blank">` it renders
-    // resolves against the HOST page, which `OnwardLink` warns about. Routing it is its own work.
+    // resolves against the HOST page. Routing it is its own work.
     const html = render(
-      <Link isExternal href="/gb">
+      <Link external href="/gb">
         GB
       </Link>,
     )

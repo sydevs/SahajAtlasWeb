@@ -51,7 +51,7 @@ vi.mock('react-i18next', () => ({
         'errors.report.submit': 'Send report',
         'common.form_errors.captcha_blocked': 'CAPTCHA_BLOCKED',
       })[key] ?? key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 
@@ -182,7 +182,7 @@ describe('ReportIssueForm submit', () => {
     expect(container.textContent).not.toContain('THANKYOU')
     expect(container.textContent).toContain('SEND_FAILED')
     // An assertive alert, tied to THIS sentence: a bare `role="alert"` is also satisfied by
-    // FormField's own error span.
+    // InputField's own error span.
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('SEND_FAILED')
     // The typed message survives, so the retry costs nothing to compose.
     expect(container.querySelector<HTMLTextAreaElement>('#report-field-0')?.value).toBe(MESSAGE)

@@ -214,7 +214,7 @@ describe('FilterMenus — the inline toolbar', () => {
     Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <FilterMenus fit collapse={collapse} />
+        <FilterMenus layout={collapse ? 'collapse' : 'fit'} />
       </MemoryRouter>,
     )
     const probeEnd = '</div></div></div>'
@@ -224,11 +224,11 @@ describe('FilterMenus — the inline toolbar', () => {
 
   it('shows the row where it fits', () => {
     expect(shown(false)).toContain('common.format.online')
-    expect(shown(false)).not.toContain('literal-count')
+    expect(shown(false)).not.toContain('lucide-funnel')
   })
 
   it('takes the one Filters button under the phone crossing, though the row would fit', () => {
-    expect(shown(true)).toContain('literal-count')
+    expect(shown(true)).toContain('lucide-funnel')
     expect(shown(true)).not.toContain('common.format.online')
   })
 })

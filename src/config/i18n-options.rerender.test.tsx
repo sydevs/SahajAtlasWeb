@@ -10,7 +10,7 @@ import { i18nSharedOptions } from './i18n-options'
 /**
  * jsdom, because the subject is a re-render: `applyLocale` ADDS a locale's bundle after init and a
  * component already on screen has to pick it up. ⚠ The instance is built from the shared options
- * alone, the way `.ladle/i18n.ts` builds Ladle's — react-i18next 18 reads `react` options per
+ * alone, the way `.storybook/i18n.ts` builds Storybook's — react-i18next 18 reads `react` options per
  * instance, so one set only in `config/i18n.ts` would silently skip every story.
  */
 function Greeting() {

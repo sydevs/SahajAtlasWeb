@@ -18,7 +18,7 @@ extend([a11yPlugin])
  * The map edge is the one thing no brand colour decides, so it is the one thing a style swap can
  * break silently: a new basemap renders perfectly and the pins dissolve into it.
  *
- * ⚠ A failure here means the committed surfaces no longer describe the styles `Map.tsx` loads.
+ * ⚠ A failure here means the committed surfaces no longer describe the styles `Mapbox.tsx` loads.
  * Re-measure both from the style JSON — do not lower the bar.
  */
 describe('the fixed marker outline', () => {

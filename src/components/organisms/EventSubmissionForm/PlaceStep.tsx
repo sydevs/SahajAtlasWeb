@@ -16,9 +16,10 @@ import {
 } from './fields'
 
 import { reveal } from '@/components/atoms/Drawer/reveal'
+import { FieldGroup, useField } from '@/components/atoms/field-context'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
-import { EventFacts } from '@/components/molecules/EventFacts'
-import { FormField } from '@/components/molecules/FormField'
+import { EventWhere } from '@/components/molecules/EventFacts'
+import { InputField } from '@/components/molecules/InputField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
 import { PinMap } from '@/components/organisms/Mapbox/PinMap'
 import { useBuildingSearch } from '@/hooks/use-building-search'
@@ -36,7 +37,7 @@ import { draftPlace, placeReadBack } from '@/lib/event-submission'
  */
 export function PlaceStep({
   draft,
-  errors = {},
+  errors,
   keepsLink,
   listing,
   proximity,
@@ -53,7 +54,8 @@ export function PlaceStep({
     onPick: (key: 'address' | 'city') => (feature: GeocodingFeature, building?: string) => void
   }) {
   const { t } = useTranslation()
-  const strings = useEventDisplay(useMemo(() => placeReadBack(listing), [listing]))
+  const readBack = useMemo(() => placeReadBack(listing), [listing])
+  const strings = useEventDisplay(readBack)
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
   const placed = draftPlace(draft)
@@ -73,64 +75,57 @@ export function PlaceStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <FormField as="fieldset" label={t('submit.where.type_label')} name="submit-type">
-        {(control) => (
-          <RadioGroup
-            {...control}
-            name="submit-type"
-            options={[
-              {
-                value: 'offline',
-                label: t('common.format.offline'),
-                hint: t('submit.where.offline_hint'),
-                icon: MapPin,
-              },
-              {
-                value: 'online',
-                label: t('common.format.online'),
-                hint: t('submit.where.online_hint'),
-                icon: Monitor,
-              },
-            ]}
-            value={draft.eventType}
-            onChange={(value) => onChange({ eventType: value as ListingDraft['eventType'] })}
-          />
-        )}
-      </FormField>
+      <InputField required label={t('submit.where.type_label')} name="submit-type">
+        <RadioGroup
+          name="submit-type"
+          options={[
+            {
+              value: 'offline',
+              label: t('common.format.offline'),
+              hint: t('submit.where.offline_hint'),
+              icon: MapPin,
+            },
+            {
+              value: 'online',
+              label: t('common.format.online'),
+              hint: t('submit.where.online_hint'),
+              icon: Monitor,
+            },
+          ]}
+          value={draft.eventType}
+          onChange={(value) => onChange({ eventType: value as ListingDraft['eventType'] })}
+        />
+      </InputField>
 
       {draft.eventType === 'offline' ? (
         <>
-          <FormField
-            as="fieldset"
+          <InputField
+            required
             error={errors.address && t('submit.errors.address_required')}
             help={addressHelp}
             label={t('submit.where.venue_address_label')}
             name="submit-address"
           >
-            {(control) => (
-              <div className="flex flex-col gap-2">
-                <PlaceField
-                  key="address"
-                  buildings
-                  isInvalid={control.isInvalid}
-                  label={t('submit.where.address_placeholder')}
-                  picked={address?.label}
-                  proximity={proximity}
-                  types="address"
-                  onClear={() => onChange({ address: null })}
-                  onSelect={onPick('address')}
+            <FieldGroup className="flex flex-col gap-2">
+              <PlaceField
+                key="address"
+                buildings
+                label={t('submit.where.address_placeholder')}
+                picked={address?.label}
+                proximity={proximity}
+                types="address"
+                onClear={() => onChange({ address: null })}
+                onSelect={onPick('address')}
+              />
+              {pinned && address && (
+                <PinMap
+                  point={pinned}
+                  onMove={(point) => onChange({ address: { ...address, ...point } })}
                 />
-                {pinned && address && (
-                  <PinMap
-                    point={pinned}
-                    onMove={(point) => onChange({ address: { ...address, ...point } })}
-                  />
-                )}
-              </div>
-            )}
-          </FormField>
+              )}
+            </FieldGroup>
+          </InputField>
           <DraftField
-            optional
             checks={checks}
             draft={draft}
             field="venueName"
@@ -143,7 +138,6 @@ export function PlaceStep({
             onChange={onChange}
           />
           <DraftField
-            optional
             checks={checks}
             draft={draft}
             field="room"
@@ -154,17 +148,16 @@ export function PlaceStep({
         </>
       ) : (
         <>
-          <FormField
-            as="fieldset"
+          <InputField
+            required
             error={errors.city && t('submit.errors.city_required')}
             help={t('submit.where.city_help')}
             label={t('submit.where.city_label')}
             name="submit-city"
           >
-            {(control) => (
+            <FieldGroup>
               <PlaceField
                 key="city"
-                isInvalid={control.isInvalid}
                 label={t('submit.where.city_placeholder')}
                 picked={draft.city?.label}
                 proximity={proximity}
@@ -172,8 +165,8 @@ export function PlaceStep({
                 onClear={() => onChange({ city: null })}
                 onSelect={onPick('city')}
               />
-            )}
-          </FormField>
+            </FieldGroup>
+          </InputField>
           <DraftField
             draft={draft}
             error={errors.onlineUrl && t('submit.errors.online_url')}
@@ -181,16 +174,14 @@ export function PlaceStep({
             help={t(keepsLink ? 'submit.where.online_url_keep' : 'submit.where.online_url_help')}
             input={{ inputMode: 'url', placeholder: 'https://', type: 'url' }}
             label={t('submit.where.online_url_label')}
-            optional={keepsLink}
+            required={!keepsLink}
             onChange={onChange}
           />
         </>
       )}
 
       <ListingPreview>
-        {placed && strings.surfaces.page.where && (
-          <EventFacts preview only="where" strings={strings} />
-        )}
+        {placed && strings.surfaces.page.where && <EventWhere event={readBack} />}
       </ListingPreview>
     </div>
   )
@@ -224,6 +215,7 @@ function PlaceField({
   const [text, setText] = useState('')
   const reduceMotion = usePrefersReducedMotion()
   const search = useBuildingSearch({ proximity, onSelect })
+  const { invalid } = useField()
 
   if (picked) {
     return (
@@ -251,10 +243,11 @@ function PlaceField({
       <MapSearch
         inline
         permanent
+        invalid={invalid}
         note={
           buildings && search.noStreetAddress !== null
             ? t('submit.errors.no_street_address', { building: search.noStreetAddress })
-            : null
+            : undefined
         }
         proximity={proximity}
         suggest={buildings ? search.suggest : undefined}

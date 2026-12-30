@@ -1,0 +1,8 @@
+# design.sahajatlas.com, the component library. The policy and its runbook are written down
+# once, in `public/robots.txt` (#106): a component library is no more a search surface than the
+# app is. This file exists because Storybook does not copy the app's `public/` into its build.
+#
+# One group, where the app has two: the scraper allowance there buys a link-preview card for a
+# shared event URL, and the library publishes no share URL at all.
+User-agent: *
+Disallow: /

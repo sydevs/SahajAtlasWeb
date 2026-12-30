@@ -53,11 +53,10 @@ vi.mock('@/components/atoms/Drawer', () => ({
   ),
   useDrawerMode: () => 'anchored',
 }))
-vi.mock('@/components/molecules', () => ({
-  FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
-    <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
+vi.mock('@/components/organisms', () => ({
+  FallbackAlert: ({ children }: { children?: ReactNode }) => (
+    <i>{children ? 'panel-with-search-field' : 'panel'}</i>
   ),
-  ListToolbar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@/views/nav', () => ({
   BackButton: () => <i>back</i>,

@@ -26,10 +26,11 @@ function ReducedMotion({ children }: { children: React.ReactNode }) {
  */
 const MOTION_FEATURES = domMin
 
-// Radix Primitives are headless and need no provider — links route through
-// react-router's own <Link>/useNavigate, and each Radix overlay (Dialog/Select)
-// is given a `container` pointing at the widget wrapper so it portals inside the
-// brand-themed, light/dark-scoped root rather than to document.body.
+// No Radix provider is mounted here — links route through react-router's own
+// <Link>/useNavigate, and each Radix overlay (Dialog/Select) is given a `container`
+// pointing at the widget wrapper so it portals inside the brand-themed,
+// light/dark-scoped root rather than to document.body. ⚠ Tooltip is the one primitive
+// that demands a provider, and carries its own: `Button/Tooltip.tsx` says why not here.
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <StrictMode>

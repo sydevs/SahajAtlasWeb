@@ -1,89 +1,39 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { ReactNode } from 'react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-
-import { EventsList } from './EventsList'
-import { LoadMore } from './LoadMore'
-
+import { EventsList } from '@/components/organisms/EventsList/EventsList'
+import { indexRegions } from '@/lib/shape/hierarchy'
+import { placeAncestry } from '@/lib/shape/place-line'
 import { mockEventSlim, mockEventSlimList } from '@/mocks/events'
+import { mockRegionNodes } from '@/mocks/regions'
 
-export default { title: 'Organisms' } satisfies StoryDefault
+// The class's region and every region above it, as the feed's shaping attaches them.
+const ancestry = placeAncestry(indexRegions(mockRegionNodes), mockEventSlim.region.id)
+
+const placed = mockEventSlimList.map((event) => ({ ...event, ancestry }))
+
+const meta = {
+  component: EventsList,
+  args: { events: placed.map((event) => ({ ...event, distance: undefined })) },
+  decorators: [
+    (Story) => (
+      <div className="max-w-md">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof EventsList>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
 
 /**
- * EventsList is presentational; its sibling DynamicEventsList fetches by coordinates over the
- * network, so these stories stay offline. The paging sections show LoadMore with it, as
- * DynamicEventsList composes them — that sibling decides WHICH reveal is on offer (`revealRows`).
- * `auto` is off everywhere: armed, the observer would fire as the control scrolled into view.
+ * Search results: each class carries its distance, which its card writes from the searched
+ * place. The name is only for that line; the search itself ran on the place's point.
  */
-// The first rows of a long list, over the foot DynamicEventsList puts under it.
-function PagedList({ children }: { children: ReactNode }) {
-  return (
-    <div className="max-w-md">
-      <EventsList events={mockEventSlimList.slice(0, 3)} />
-      {children}
-    </div>
-  )
-}
+export const SearchedPlace: Story = { args: { events: placed, searchedPlace: 'Ely' } }
 
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="The full list with mixed online / in-person events." title="Default">
-      <div className="max-w-md">
-        <EventsList events={mockEventSlimList} />
-      </div>
-    </StorySection>
-
-    <StorySection description="A single event." title="Single">
-      <div className="max-w-md">
-        <EventsList events={[mockEventSlim]} />
-      </div>
-    </StorySection>
-
-    <StorySection description="No events to show." title="Empty">
-      <div className="max-w-md">
-        <EventsList events={[]} />
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="Rows still to come in the segment on screen — the ordinary paging press, and the one the list also fires automatically as the reader reaches it."
-      title="Paging — more to reveal"
-    >
-      <PagedList>
-        <LoadMore announce={false} more="more" shown={25} total={137} onReveal={() => {}} />
-      </PagedList>
-    </StorySection>
-
-    <StorySection
-      description="Nearby matches exhausted. The list's only distance affordance, and never auto-fired — reaching past the boundary is a decision, so it has to read as “nearby events have run out” rather than as the list simply ending."
-      title="Paging — reaching the distant events"
-    >
-      <PagedList>
-        <LoadMore announce more="farther" shown={72} total={330} onReveal={() => {}} />
-      </PagedList>
-    </StorySection>
-
-    <StorySection
-      description="Mid-reveal. Nothing is being fetched — every match is already in memory — but a page of cards is real work, so the control spins and stops taking presses until it lands."
-      title="Paging — loading"
-    >
-      <PagedList>
-        <LoadMore announce loading more="more" shown={50} total={137} onReveal={() => {}} />
-      </PagedList>
-    </StorySection>
-
-    <StorySection
-      description="Everything revealed: the button is gone and only the (visually hidden) announcement remains, so the row takes no vertical space and never leaves a blank strip under the list."
-      title="Paging — fully revealed"
-    >
-      <PagedList>
-        <LoadMore announce more={null} shown={330} total={330} onReveal={() => {}} />
-      </PagedList>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Events List'
+/** On Cambridge's own page: each card's place line leaves out Cambridge and all above it. */
+export const ListedUnder: Story = { args: { listedUnder: 8001 } }

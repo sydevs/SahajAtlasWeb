@@ -1,141 +1,71 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { ToggleGroup } from '@/components/atoms/ToggleGroup'
+import { weekdayNames } from '@/lib/time'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+const meta = {
+  component: ToggleGroup,
+  args: {
+    'aria-label': 'Format',
+    type: 'single',
+    options: [
+      { value: 'any', label: 'Any' },
+      { value: 'offline', label: 'In person' },
+      { value: 'online', label: 'Online' },
+    ],
+    value: 'any',
+  },
+} satisfies Meta<typeof ToggleGroup>
 
-import { ToggleGroup, ToggleGroupItem } from './ToggleGroup'
+export default meta
 
-export default {
-  title: 'Atoms / Inputs',
-} satisfies StoryDefault
+type Story = StoryObj<typeof meta>
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+/** The filters' Format row: one choice among a few. */
+export const Default: Story = {}
+
+export const Disabled: Story = { args: { disabled: true } }
+
+/** An unanswered question after a failed check. */
+export const Invalid: Story = { args: { invalid: true, value: '' } }
 
 /**
- * ToggleGroup — single- or multi-select. Separate pills or a joined segmented bar. `size="md"` is
- * the form size, as tall as a field; `required` keeps a single choice answered, as a radio group
- * does.
+ * Several choices at once: the add-a-class form's weekday picker, where any number of days can
+ * be on, each named in full by its tooltip. Seven equal columns across the panel, since seven
+ * pills at their natural width fall under the tap floor on a phone.
  */
-export const Default: Story = () => {
-  const [format, setFormat] = useState('any')
-  const [days, setDays] = useState<string[]>(['1', '3'])
-  const [repeats, setRepeats] = useState('weekly')
-  const [day, setDay] = useState('2')
-
-  return (
-    <StoryWrapper>
-      <StorySection
-        description="Single-select as a joined segmented control (the Format/Frequency filters)."
-        title="Joined (single-select)"
-      >
-        <div className="max-w-xs">
-          <ToggleGroup
-            joined
-            aria-label="Format"
-            type="single"
-            value={format}
-            onValueChange={setFormat}
-          >
-            <ToggleGroupItem value="any">Any</ToggleGroupItem>
-            <ToggleGroupItem value="offline">In person</ToggleGroupItem>
-            <ToggleGroupItem value="online">Online</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      </StorySection>
-
-      <StorySection
-        description="Multiple choices as separate pills (the Day-of-week filter)."
-        title="Multi-select"
-      >
-        <ToggleGroup aria-label="Days" type="multiple" value={days} onValueChange={setDays}>
-          {WEEKDAYS.map((day, index) => (
-            <ToggleGroupItem key={index} value={String(index + 1)}>
-              {day}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </StorySection>
-
-      <StorySection
-        description="`highlight` wraps the group in a primary tint to flag an active/used filter."
-        title="Highlighted"
-      >
-        <ToggleGroup
-          highlight
-          aria-label="Days (active)"
-          type="multiple"
-          value={days}
-          onValueChange={setDays}
-        >
-          {WEEKDAYS.map((day, index) => (
-            <ToggleGroupItem key={index} value={String(index + 1)}>
-              {day}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </StorySection>
-
-      <StorySection
-        description="`isInvalid` danger-borders the items + sets aria-invalid on the group. Pair with an aria-describedby error message."
-        title="Invalid"
-      >
-        <ToggleGroup
-          isInvalid
-          aria-describedby="days-error"
-          aria-label="Days (error)"
-          type="multiple"
-          value={days}
-          onValueChange={setDays}
-        >
-          {WEEKDAYS.map((day, index) => (
-            <ToggleGroupItem key={index} value={String(index + 1)}>
-              {day}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </StorySection>
-
-      <StorySection
-        description="The form size: `size` md is as tall as a field (44px on touch, 40px with a mouse), laid out by the caller's grid. `required` keeps a single choice answered: pressing the chosen item keeps it."
-        title="In a form"
-      >
-        <div className="flex max-w-sm flex-col gap-4">
-          <ToggleGroup
-            joined
-            required
-            aria-label="How often?"
-            className="grid grid-cols-3"
-            size="md"
-            type="single"
-            value={repeats}
-            onValueChange={setRepeats}
-          >
-            <ToggleGroupItem value="weekly">Every week</ToggleGroupItem>
-            <ToggleGroupItem value="monthly">Every month</ToggleGroupItem>
-            <ToggleGroupItem value="once">Just once</ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup
-            required
-            aria-label="On which day?"
-            className="grid grid-cols-7 gap-0.5"
-            size="md"
-            type="single"
-            value={day}
-            onValueChange={setDay}
-          >
-            {WEEKDAYS.map((label, index) => (
-              <ToggleGroupItem key={index} value={String(index + 1)}>
-                {label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      </StorySection>
-
-      <div />
-    </StoryWrapper>
-  )
+export const Weekdays: Story = {
+  parameters: { frame: 'panel' },
+  args: {
+    'aria-label': 'Days',
+    type: 'multiple',
+    joined: true,
+    className: 'grid grid-cols-7',
+    itemClassName: 'min-w-0 px-0 pointer-coarse:min-w-0',
+    options: weekdayNames('en', 'short').map((day, index) => ({
+      value: String(index + 1),
+      label: day,
+      title: weekdayNames('en')[index],
+    })),
+    value: ['1', '3'],
+  },
 }
 
-Default.storyName = 'ToggleGroup'
+/**
+ * One choice drawn as a single segmented bar: the add-a-class form's "How often?" and the
+ * calendar's Month and Week switch. `joined` merges the items into one bar.
+ */
+export const Segmented: Story = {
+  args: {
+    'aria-label': 'How often?',
+    joined: true,
+    size: 'md',
+    className: 'grid grid-cols-3',
+    options: [
+      { value: 'weekly', label: 'Every week' },
+      { value: 'monthly', label: 'Every month' },
+      { value: 'once', label: 'Just once' },
+    ],
+    value: 'weekly',
+  },
+}

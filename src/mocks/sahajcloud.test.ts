@@ -13,7 +13,7 @@ import { DECLARED_ENGLISH as translations } from '@/config/translations'
 // The browser lane answers SahajCloud from `sahajcloud.ts`, and a fixture the app cannot parse
 // would fail there as a blank widget, minutes into a CI run. So this runs every fixture through
 // the REAL fetchers and their zod parses — the real SDK too, composing the real URLs — with only
-// the network swapped for `answerSahajCloud`. Ladle's demo atlas goes the same way, below.
+// the network swapped for `answerSahajCloud`. Storybook's demo atlas goes the same way, below.
 
 // i18n is the one module stubbed, as `fetch.test.ts` stubs it: booting it would reach for a
 // browser this lane does not have.
@@ -152,7 +152,7 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
     }
   })
 })
-// Ladle's interactive widget reads this atlas, and a class the app cannot parse would blank it
+// Storybook's whole-widget story reads this atlas, and a class the app cannot parse would blank it
 // with no spec to say why.
 describe('the demo atlas, read through the fetchers', () => {
   beforeAll(() => {

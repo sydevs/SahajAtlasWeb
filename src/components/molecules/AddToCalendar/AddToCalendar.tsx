@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { CalendarPlus, ChevronDown } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
-import { Link } from '@/components/atoms/Link'
 import { Menu } from '@/components/atoms/Menu'
 import {
   type IcsEventInput,
@@ -16,8 +15,7 @@ import {
 import { useSaveFile } from '@/hooks/use-save-file'
 
 export type AddToCalendarProps = {
-  /** Everything the export needs. The caller builds it from the FULL event doc.
-   *  The trimmed feed carries no exclusions or untilDate (see `lib/ics.ts`). */
+  /** Everything the export needs. ⚠ Build it from the full event: the trimmed feed lacks exclusions (`lib/ics.ts`). */
   event: IcsEventInput
 }
 
@@ -60,13 +58,12 @@ export function calendarLinkTargets(event: IcsEventInput): CalendarLinkTarget[] 
  * "Add to calendar" on the registration confirmation (issue #105): one button opening a menu of
  * calendar services, instead of a row of five brand buttons.
  *
- * The link-outs render as anchors (through `Link`), so middle-click and long-press behave as the
+ * The link-outs render as anchors (through `Menu.Item`'s `href`), so middle-click and long-press behave as the
  * viewer expects. The `.ics` row is a button, because it synthesises a file, and it is **last**:
  * Apple subscribes to the class's feed (#368), so the file is the escape hatch for every other
  * client (Thunderbird, Proton, desktop Outlook), and its row says plainly that it downloads one.
  *
- * The `Menu` atom for real menu semantics: roving focus, typeahead and Escape. `rows="stacked"`
- * is the skin for a label over a sub-label.
+ * The `Menu` atom for real menu semantics: roving focus, typeahead and Escape.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
@@ -78,10 +75,14 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
     )
 
   return (
-    <Menu rows="stacked">
+    <Menu>
       <Menu.Trigger asChild>
-        <Button className="w-full" color="secondary" variant="flat">
-          <CalendarPlus size={16} />
+        <Button
+          className="w-full icon:text-[16px]"
+          color="secondary"
+          icon={CalendarPlus}
+          variant="flat"
+        >
           {t('event.actions.add_calendar')}
           <ChevronDown size={16} />
         </Button>
@@ -89,16 +90,12 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
 
       <Menu.Content align="start">
         {calendarLinkTargets(event).map(({ href, label, opensPage }) => (
-          <Menu.Item key={label} asChild>
-            <Link href={href} target={opensPage ? '_blank' : undefined}>
-              {label}
-            </Link>
+          <Menu.Item key={label} external={opensPage} href={href}>
+            {label}
           </Menu.Item>
         ))}
 
-        <Menu.Item onSelect={downloadIcs}>
-          <span>{t('event.actions.download_ics')}</span>
-        </Menu.Item>
+        <Menu.Item onSelect={downloadIcs}>{t('event.actions.download_ics')}</Menu.Item>
       </Menu.Content>
     </Menu>
   )

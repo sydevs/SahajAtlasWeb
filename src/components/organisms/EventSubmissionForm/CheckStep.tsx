@@ -15,17 +15,18 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { ReactNode, Ref } from 'react'
 
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { GroupHeading, RowAction, StepHeading } from './fields'
+import { GroupHeading, StepHeading } from './fields'
 import { REPORTS } from './FixStep'
 
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Textarea } from '@/components/atoms/Textarea'
-import { EventFacts } from '@/components/molecules/EventFacts'
-import { FormField } from '@/components/molecules/FormField'
+import { EventWhen, EventWhere } from '@/components/molecules/EventFacts'
+import { InputField } from '@/components/molecules/InputField'
 import { ListRow } from '@/components/molecules/List/List'
 import { SummaryList } from '@/components/molecules/SummaryList'
 import { useEventDisplay } from '@/hooks/use-event-display'
@@ -83,7 +84,7 @@ export const revertRow = (rowId: string, from: ListingDraft): Partial<ListingDra
 const changed = (row: ChangeRow, draft: ListingDraft, base: ListingDraft) =>
   row.fields.some((field) => !same(draft[field], base[field]))
 
-/** A listed class a new listing may duplicate, as the view found it in the feed. */
+/** A listed class a new listing may duplicate, as the feed lists it. */
 export type PossibleDuplicate = {
   id: number
   /** Empty where the feed carries no title; the row then names the place instead. */
@@ -101,22 +102,22 @@ export type CheckStepProps = {
   /** A correction: the class as published, its draft, and the report beside the changes. */
   correction?: { event: Event; baseDraft: ListingDraft; report: ListingReport }
   sender: ListingSender
-  onSender: (patch: Partial<ListingSender>) => void
-  emailError: boolean
-  onEdit: (section: ListingSection) => void
-  onUndo: (rowId: string) => void
-  onRemoveReport: (intent: ReportIntent) => void
-  onMore: () => void
   /** Listed classes this new one may duplicate, unanswered — a new listing's, never a correction's. */
   duplicates: PossibleDuplicate[]
-  /** The sender says the new class is none of `ids`, the ones on screen. */
-  onDistinct: (ids: number[]) => void
   /** What the sender may still write: the collection bounds their note and the composed one together. */
   noteMax: number
   /** Where the security check renders, and what it says while it holds Send back. */
   challenge: { ref: Ref<HTMLDivElement>; waiting: boolean; blocked: ReactNode }
   /** Copy for a refusal or a correction with nothing in it, shown above Send. */
   problem?: ReactNode
+  emailError: boolean
+  onSender: (patch: Partial<ListingSender>) => void
+  onEdit: (section: ListingSection) => void
+  onUndo: (rowId: string) => void
+  onRemoveReport: (intent: ReportIntent) => void
+  onMore: () => void
+  /** The sender says the new class is none of `ids`, the ones on screen. */
+  onDistinct: (ids: number[]) => void
 }
 
 /**
@@ -168,7 +169,7 @@ export function CheckStep({
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
           <DuplicateNotice classes={duplicates} onDistinct={onDistinct} />
-          <Listing draft={draft} lines={lines} strings={strings} onEdit={onEdit} />
+          <Listing draft={draft} event={listing} lines={lines} onEdit={onEdit} />
         </>
       )}
 
@@ -178,33 +179,28 @@ export function CheckStep({
           level={4}
           title={t('submit.review.you_title')}
         />
-        <FormField
-          error={emailError && t('common.form_errors.email')}
-          htmlFor="submit-sender-email"
+        <InputField
+          required
+          error={emailError ? t('common.form_errors.email') : undefined}
           label={t('submit.review.sender_email_label')}
+          name="submit-sender-email"
         >
-          {(control) => (
-            <Input
-              {...control}
-              autoComplete="email"
-              inputMode="email"
-              type="email"
-              value={sender.email}
-              onChange={(event) => onSender({ email: event.target.value })}
-            />
-          )}
-        </FormField>
-        <FormField optional htmlFor="submit-note" label={t('submit.review.admin_note_label')}>
-          {(control) => (
-            <Textarea
-              {...control}
-              maxLength={noteMax}
-              rows={2}
-              value={sender.note}
-              onChange={(event) => onSender({ note: event.target.value })}
-            />
-          )}
-        </FormField>
+          <Input
+            autoComplete="email"
+            inputMode="email"
+            type="email"
+            value={sender.email}
+            onChange={(event) => onSender({ email: event.target.value })}
+          />
+        </InputField>
+        <InputField label={t('submit.review.admin_note_label')} name="submit-note">
+          <Textarea
+            maxLength={noteMax}
+            rows={2}
+            value={sender.note}
+            onChange={(event) => onSender({ note: event.target.value })}
+          />
+        </InputField>
       </section>
 
       {/* Kept mounted while blocked, so a retry renders the challenge back into it. */}
@@ -220,7 +216,7 @@ export function CheckStep({
   )
 }
 
-/** A card's calendar fact as one line, the way `EventFacts` joins it for that surface. */
+/** A card's calendar fact as one line, the way `EventWhen` joins it for that surface. */
 const whenLine = ({ primary, time }: EventSurfaceView['when']) =>
   [primary, time].filter(Boolean).join(' · ')
 
@@ -268,23 +264,21 @@ function useLines(from: ListingDraft, display: EventDisplayStrings): Lines {
  */
 function Listing({
   draft,
+  event,
   lines,
-  strings,
   onEdit,
 }: {
   draft: ListingDraft
+  /** The draft as it will publish, for the when and where facts. */
+  event: Event
   lines: Lines
-  strings: EventDisplayStrings
   onEdit: (section: ListingSection) => void
 }) {
   const { t } = useTranslation()
-  const action = (label: string, section: ListingSection, add = false) => (
-    <RowAction
-      name={label}
-      word={t(add ? 'submit.review.add' : 'submit.review.edit')}
-      onClick={() => onEdit(section)}
-    />
-  )
+  const action = (section: ListingSection, add = false) => ({
+    word: t(add ? 'submit.review.add' : 'submit.review.edit'),
+    onClick: () => onEdit(section),
+  })
   const row = (
     id: string,
     label: TranslationKey,
@@ -293,7 +287,7 @@ function Listing({
   ): SummaryListRow => {
     const name = t(label)
 
-    return { id, label: name, value, action: action(name, section) }
+    return { id, label: name, value, action: action(section) }
   }
   // The optional parts, each a row once filled in. Those left out share one last row, so a short
   // listing does not read as a column of gaps.
@@ -312,7 +306,7 @@ function Listing({
           ...row('when', 'submit.summary.when', 'when', lines.when),
           value: (
             <div className="flex flex-col gap-1">
-              <EventFacts preview only="when" strings={strings} />
+              <EventWhen event={event} />
               {draft.endsOn && (
                 <p className="text-gray-11">
                   {t(
@@ -330,7 +324,7 @@ function Listing({
           ...row('where', 'submit.summary.where', 'where', lines.where),
           value: (
             <div className="flex flex-col gap-1">
-              <EventFacts preview only="where" strings={strings} />
+              <EventWhere event={event} />
               {lines.link && <p className="text-gray-11">{lines.link}</p>}
             </div>
           ),
@@ -344,7 +338,7 @@ function Listing({
                 label: notAdded,
                 value: missing.map((part) => part.label).join(', '),
                 muted: true,
-                action: action(notAdded, 'details', true),
+                action: action('details', true),
               },
             ]
           : []),
@@ -371,7 +365,13 @@ function DuplicateNotice({
 
   return (
     <Alert
-      align="start"
+      actions={[
+        {
+          label: t('submit.duplicate.distinct'),
+          icon: X,
+          onClick: () => onDistinct(classes.map(({ id }) => id)),
+        },
+      ]}
       color="neutral"
       description={t('submit.duplicate.body')}
       title={t('submit.duplicate.title')}
@@ -381,15 +381,6 @@ function DuplicateNotice({
           <DuplicateRow key={listed.id} listed={listed} />
         ))}
       </ul>
-      <Button
-        className="mt-3"
-        color="contrast"
-        size="sm"
-        variant="bordered"
-        onClick={() => onDistinct(classes.map(({ id }) => id))}
-      >
-        {t('submit.duplicate.distinct')}
-      </Button>
     </Alert>
   )
 }
@@ -441,7 +432,7 @@ function Changes({
         label,
         previous: blank(baseLines[row.id]),
         value: blank(lines[row.id]),
-        action: <RowAction name={label} word={undo} onClick={() => onUndo(row.id)} />,
+        action: { word: undo, onClick: () => onUndo(row.id) },
       }
     },
   )
@@ -474,19 +465,14 @@ function Changes({
         id: `report-${intent}`,
         label,
         value,
-        action: <RowAction name={label} word={remove} onClick={() => onRemoveReport(intent)} />,
+        action: { word: remove, onClick: () => onRemoveReport(intent) },
       }
     }),
   ]
 
   if (rows.length === 0) {
-    return <Alert color="neutral" description={t('correction.changes.none')} size="sm" />
+    return <Alert color="neutral" description={t('correction.changes.none')} />
   }
 
-  return (
-    <SummaryList
-      changeLabels={{ previous: t('correction.changes.was'), current: t('correction.changes.now') }}
-      rows={rows}
-    />
-  )
+  return <SummaryList rows={rows} />
 }

@@ -22,20 +22,19 @@ import { APP_CLIENT_TYPE } from '@/types/client'
 import { hasNativeHost } from '@/hooks/use-native-host'
 import embed from '@/config/embed'
 import { useHomeRoute } from '@/config/routing'
-// ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
-// barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
-import {
-  ErrorFallback,
-  LoadingFallback,
-  ResetErrorBoundary,
-} from '@/components/molecules/Fallbacks'
+// ⚠ By FILE path, not the folder's barrel: that also exports `FallbackAlert`, which reads the
+// recovery ladder and the filter counts and would bring them into the eager graph (2.0 KiB gz).
+import { ErrorFallback } from '@/components/organisms/Fallbacks/ErrorFallback'
+import { Spinner } from '@/components/atoms/Spinner'
+import { APP_SURFACE } from '@/components/organisms/Fallbacks/FallbackShell'
+import { ResetErrorBoundary } from '@/components/organisms/Fallbacks/ResetErrorBoundary'
 import { BootFallback } from '@/views/BootFallback'
 // ⚠ Imports the component's own path, NOT the `@/components/organisms` barrel. The barrel
 // re-exports `Mapbox`, so importing ANYTHING through it pulls the map and `react-map-gl` straight
 // back into the eager graph: measured in a browser, an embed fetched all 485 KiB gz through this
 // one import, with `FullInterface` already behind `lazy`.
 import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
-import { WidgetModeContext } from '@/config/mode'
+import { type Surface, WidgetModeContext } from '@/config/mode'
 import livePreview from '@/config/live-preview/protocol'
 import '@/styles/globals.css'
 // Registers the self-hosted Raleway faces (#91). This is a side-effect import beside the
@@ -72,7 +71,7 @@ const LivePreviewController = lazy(() =>
 function RootFallback() {
   // Depends on none of them: no `t()`, no theme token, no Tailwind class a CSS-injection failure
   // could have taken, no query client — which is why it lives here, not beside its richer siblings
-  // in `components/molecules/Fallbacks`. Inline styles set spacing only, inheriting the host's
+  // in `components/organisms/Fallbacks`. Inline styles set spacing only, inheriting the host's
   // colour and font; untranslated English is the price of a fallback that cannot itself fail.
   return (
     <div role="alert" style={{ padding: '24px', fontSize: '14px', textAlign: 'center' }}>
@@ -97,7 +96,7 @@ export function RootBoundary({ children }: { children: ReactNode }) {
         // The readiness marker attests a WORKING embed, and this rung means there isn't one
         // (#153): left up, SahajCloud's verifier would find the attestation beside a static
         // "could not be loaded" panel and adopt it as a region's canonical URL. A no-op where
-        // nothing published one — the standalone entry and every Ladle story.
+        // nothing published one — the standalone entry and every Storybook story.
         clearReadiness()
       }}
     >
@@ -107,45 +106,39 @@ export function RootBoundary({ children }: { children: ReactNode }) {
 }
 
 type AppProps = {
-  apiKey: string | undefined | null
-  // Per-embed brand palette. Theming itself is app-wide (standalone also paints
-  // the client's colors onto <html>).
+  /** The client's public key, which every read sends. `main.tsx` takes it from `?key=` or the dev environment; the embed takes the script's `key`. Without it the widget refuses to start. */
+  apiKey?: string
+  /** The client's brand palette, painted onto the widget's own root. Only the standalone build passes it, since the embed reads the palette from the client record. */
   brand?: PaletteRoles
-  // Standalone SPA build (BrowserRouter) — advertises canonical/og:url. The
-  // embedded <sahaj-atlas> element passes false (the <head> there is the host's).
+  /** Set by the standalone build (`main.tsx`), where the page is the atlas's own and so advertises its canonical and `og:url`. The embed leaves it off, since the `<head>` there is the host's. */
   standalone?: boolean
-  // Render the Mapbox canvas (default true). map=false omits the whole map subtree.
-  hasMap?: boolean
-  /**
-   * The atlas in the host's own page, with the map one button away — every embed and every
-   * framed page. `false` is the map-first interface: the standalone page opened directly.
-   * Decided once, by the entry — and overruled by `hasMap: false`, which is always inline,
-   * since the map-first form has nothing to put first.
-   */
-  inline?: boolean
-  // Is the route on screen in the URL, and therefore shareable? True for every router
-  // that writes one (BrowserRouter standalone, the query and path routers embedded). The
-  // embedded widget passes false in memory mode, taken where the document refuses `replaceState`.
-  // Defaults true — see config/mode.ts.
+  /** Where the atlas opens (`config/mode.ts`). Decided once, by the entry. */
+  surface?: Surface
+  /** Whether the route on screen is in the URL, and so shareable. True for the standalone build and the query and path routers; the embed passes false in memory mode, where the document refuses `replaceState`. */
   linkable?: boolean
-  // The URL shape the router actually uses, from `mountDecision` or the standalone entry — what the
-  // readiness marker attests (#153), as opposed to the `routing` parameter a host asked for.
+  /** The URL shape the router really uses, which the readiness marker attests (#153). */
   routing?: RoutingMode
   /** The path prefix, in `path` routing — what the embed report files as the mount. */
   prefix?: string
 }
 
+/**
+ * The whole widget below the embed boundary: providers, brand theme, error and loading fallbacks
+ * and the interface for the chosen `surface`. `main.tsx` mounts it for the standalone site and
+ * `Widget.tsx` for the `<sahaj-atlas>` embed. A view never renders it, so a view's story draws
+ * the view alone.
+ */
 export default function App({
   apiKey,
   brand,
   standalone = false,
-  hasMap = true,
-  inline: inlineAsked = false,
+  surface = 'expanded',
   linkable = true,
   routing = 'query',
   prefix,
 }: AppProps) {
-  const inline = inlineAsked || !hasMap
+  const hasMap = surface !== 'no-map'
+  const inline = surface !== 'expanded'
 
   // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the API
   // key is available, in parallel with the client bootstrap the tree suspends on, so region/map data
@@ -218,7 +211,7 @@ export default function App({
 // ===== APP SHELL ===== //
 
 type AppShellProps = {
-  apiKey: string | undefined | null
+  apiKey?: string
   standalone: boolean
   hasMap: boolean
   inline: boolean
@@ -234,7 +227,15 @@ type AppShellProps = {
  * a spinner fills.
  */
 function StandIn({ fillsWindow }: { fillsWindow: boolean }) {
-  return fillsWindow ? <BootFallback /> : <LoadingFallback />
+  if (fillsWindow) return <BootFallback />
+
+  return (
+    // No visible "Loading…": the spinner says it to a screen reader, and the text's height would
+    // push the spinner off centre.
+    <div className={APP_SURFACE}>
+      <Spinner color="secondary" />
+    </div>
+  )
 }
 
 function AppShell({

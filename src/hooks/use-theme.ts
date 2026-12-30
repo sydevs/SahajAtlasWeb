@@ -57,7 +57,7 @@ export const setThemeRoot = (el: HTMLElement | null) => {
 }
 
 // `useTheme` observes the root's class.
-// So every consumer reacts to a change made anywhere, such as the system watcher or the Ladle theme toggle.
+// So every consumer reacts to a change made anywhere, such as the system watcher or the Storybook theme toolbar.
 // The observer follows the active root.
 // If `setThemeRoot` swaps that root, each subscription re-attaches.
 const subscribe = (onChange: () => void) => {
@@ -90,7 +90,7 @@ const getSnapshot = (): Theme =>
 const getServerSnapshot = (): Theme => ThemeProps.light
 
 // This is the single seam for writing the theme to the root class.
-// `initTheme`, the system watcher, live preview and the Ladle decorator all use it, so the mechanism never drifts.
+// `initTheme`, the system watcher, live preview and the Storybook decorator all use it, so the mechanism never drifts.
 export const applyTheme = (theme: Theme) => {
   const root = getThemeRoot()
   const other = theme === ThemeProps.dark ? ThemeProps.light : ThemeProps.dark

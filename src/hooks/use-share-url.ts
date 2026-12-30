@@ -10,7 +10,7 @@ import { shareableUrl } from '@/lib/url'
  * That second read is not `linkable` coming back (#154): it is `canonicalViable`
  * (`loader/detect.ts`), since a host page inside a platform's frame (a Wix HTML embed) answers the
  * frame's address, and a host router that eats `?atlas=` hands back the atlas root. Both keep the
- * canonical first, as does `observed` being null where no loader booted the widget — standalone, Ladle.
+ * canonical first, as does `observed` being null where no loader booted the widget — standalone, Storybook.
  *
  * Consumers decide what to render without one: "no link" means the event's Share action leaves the row.
  */

@@ -6,7 +6,7 @@
  *
  *   • embedded  — the wrapper <div> in `src/Widget.tsx`
  *   • standalone — <html> in `index.html` (the theme root when no wrapper is adopted)
- *   • Ladle      — <html>, set by the decorator in `.ladle/components.tsx`
+ *   • Storybook — the story wrapper <div>, set by the decorator in `.storybook/preview.tsx`
  *
  * Overlays portal to `getThemeRoot()` (`src/lib/overlay.ts`) so they land inside it. Keep in sync
  * with `WIDGET_SCOPE` in `scripts/postcss-scope-widget.mjs` (`scripts/postcss-scope-widget.test.ts`).

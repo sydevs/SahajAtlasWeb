@@ -93,7 +93,7 @@ export function frameCollision(): { collisionBoundary: HTMLElement | null } {
  * The frame itself has to portal somewhere, and that somewhere cannot be itself — so the
  * one caller that must not see the override reads this instead.
  *
- * Standalone and in Ladle the theme root is `<html>`, which takes no `<div>` child, so this falls
+ * Standalone and in Storybook the theme root is `<html>`, which takes no `<div>` child, so this falls
  * back to `<body>` — still inside the html-level theme class and brand vars an overlay inherits.
  */
 export function widgetOverlayContainer(): HTMLElement | undefined {

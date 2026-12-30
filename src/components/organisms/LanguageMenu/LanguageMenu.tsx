@@ -1,11 +1,7 @@
 import { ChevronDown, Globe } from 'lucide-react'
+import clsx from 'clsx'
 
-import {
-  Button,
-  type ButtonProps,
-  type ToolbarVariant,
-  toolbarButton,
-} from '@/components/atoms/Button'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
 import { Menu } from '@/components/atoms/Menu'
 import embed from '@/config/embed'
 import { listedLocales, localeList, matchLocale } from '@/config/i18n-options'
@@ -24,10 +20,9 @@ function nativeLanguageName(code: string): string {
 }
 
 export type LanguageMenuProps = {
-  /** The row it ends: a toolbar's, or the map's floating buttons. */
-  variant?: ToolbarVariant
-  /** Draws it as a drawer header's globe icon instead, in that header's own control look. */
-  header?: Pick<ButtonProps, 'className' | 'size' | 'variant' | 'isIconOnly'>
+  /** Where it sits: ending a toolbar's row, among the map's floating buttons, or in a drawer header, where it draws the globe alone. */
+  variant?: ToolbarVariant | 'header'
+  className?: string
 }
 
 /** The host's listed languages SahajCloud publishes, in the host's order. */
@@ -39,10 +34,11 @@ export const useLanguageMenuShown = (): boolean => useListed().length >= 2
 
 /**
  * The atlas's own language, offered only where the host lists two or more published languages on
- * its `locale` (`listedLocales`). A pick lasts the page load: it is stored for `AppShell`'s
- * language effect to apply (`useLocalePick`), and nothing reaches the host's address.
+ * its `locale` (`listedLocales`): it draws nothing otherwise. A pick lasts the page load: it is
+ * stored for `AppShell`'s language effect to apply (`useLocalePick`), and nothing reaches the
+ * host's address. For the language a class is taught in, use `LanguagePicker`.
  */
-export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) {
+export function LanguageMenu({ variant = 'inline', className }: LanguageMenuProps) {
   const { t, locale } = useLocale()
   const listed = useListed()
 
@@ -50,6 +46,7 @@ export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) 
 
   const current = matchLocale(locale, listed) ?? listed[0]
   const name = nativeLanguageName(current)
+  const label = t('common.chrome.display_language')
   // shortcut: the base tag alone, so two listed regions of one language would read alike; name the
   // region too once a host lists two (SahajCloud publishes one Portuguese today).
   const code = current.split('-')[0].toUpperCase()
@@ -57,17 +54,20 @@ export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) 
   return (
     <Menu>
       <Menu.Trigger asChild>
-        {header ? (
-          <Button {...header} aria-label={`${t('common.a11y.display_language')}: ${name}`}>
-            <Globe aria-hidden size={20} />
+        {variant === 'header' ? (
+          <Button {...toolbarButton('header')} iconOnly className={className} icon={Globe}>
+            {`${label}: ${name}`}
           </Button>
         ) : (
-          <Button {...toolbarButton(variant)} className="shrink-0">
-            <Globe aria-hidden size={16} />
+          <Button
+            {...toolbarButton(variant)}
+            className={clsx('shrink-0 icon:text-[16px]', className)}
+            icon={Globe}
+          >
             {/* The code alone, which keeps the button one width for every language; a screen
                 reader hears the name too, and still the code it can see (WCAG 2.5.3). */}
             <span className="sr-only">
-              {t('common.a11y.display_language')}: <span lang={current}>{name}</span>{' '}
+              {label}: <span lang={current}>{name}</span>{' '}
             </span>
             {code}
             <ChevronDown aria-hidden className="shrink-0 opacity-70" size={16} />
@@ -75,10 +75,7 @@ export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) 
         )}
       </Menu.Trigger>
       <Menu.Content align="end">
-        <Menu.RadioGroup
-          value={current}
-          onValueChange={(picked) => useLocalePick.setState({ picked })}
-        >
+        <Menu.RadioGroup value={current} onChange={(picked) => useLocalePick.setState({ picked })}>
           {listed.map((option) => (
             <Menu.RadioItem key={option} lang={option} value={option}>
               {nativeLanguageName(option)}

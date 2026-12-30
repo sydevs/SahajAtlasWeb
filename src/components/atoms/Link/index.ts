@@ -1,2 +1,2 @@
-export { Link } from './Link'
+export { Link, LinkAnchor } from './Link'
 export type { LinkProps } from './Link'

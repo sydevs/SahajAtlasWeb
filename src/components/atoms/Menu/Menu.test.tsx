@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
+import { MessageCircle, Phone } from 'lucide-react'
 
 import { Menu } from './Menu'
 
@@ -59,32 +60,40 @@ describe('a menu opened from the parts', () => {
     expect(surface(root)?.className).toContain('rounded-2xl border border-divider')
     expect(surface(root)?.className).toContain('min-w-44')
     expect(rows(root)[0]?.className).toContain('data-[highlighted]:bg-primary-3')
-    expect(rows(root)[0]?.className).toContain('items-center gap-2 px-2')
+    expect(rows(root)[0]?.className).toContain('items-center gap-2')
   })
 
-  it('carries the root’s variants to every part, so no caller repeats one', () => {
+  it('draws a row’s icon through Glyph at 16px, before its label', () => {
     const root = open(
-      <Menu defaultOpen rows="stacked">
+      <Menu defaultOpen>
         <Menu.Trigger>Open</Menu.Trigger>
         <Menu.Content>
           <Menu.Label>Priya</Menu.Label>
-          <Menu.Item>Download .ics</Menu.Item>
+          <Menu.Item icon={Phone}>Call</Menu.Item>
+          <Menu.Item external href="https://wa.me/1" icon={MessageCircle}>
+            WhatsApp
+          </Menu.Item>
         </Menu.Content>
       </Menu>,
     )
 
-    expect(surface(root)?.className).toContain('min-w-56')
-    expect(rows(root)[0]?.className).toContain('flex-col items-start px-3')
+    for (const row of rows(root)) {
+      const glyph = row.querySelector('svg[data-icon]')
+
+      expect(glyph?.getAttribute('class')).toContain('text-[16px]')
+      expect(glyph?.getAttribute('aria-hidden')).toBe('true')
+      expect(row.firstElementChild).toBe(glyph)
+    }
     expect(root.textContent).toContain('Priya')
   })
 })
 
 // Every menu opens inside a vaul drawer, where a modal menu's body pointer-events trap fights the
-// sheet's own drag. So the atom defaults to non-modal, and a caller asks for Radix's modal by name.
+// sheet's own drag. So the atom is never modal.
 describe('modal', () => {
-  const opened = (modal?: boolean) => {
+  it('leaves the page under the menu usable', () => {
     open(
-      <Menu defaultOpen modal={modal}>
+      <Menu defaultOpen>
         <Menu.Trigger>Open</Menu.Trigger>
         <Menu.Content>
           <Menu.Item>Closest</Menu.Item>
@@ -92,15 +101,7 @@ describe('modal', () => {
       </Menu>,
     )
 
-    return document.body.style.pointerEvents
-  }
-
-  it('leaves the page under the menu usable by default', () => {
-    expect(opened()).not.toBe('none')
-  })
-
-  it('traps the page only when a caller asks for it', () => {
-    expect(opened(true)).toBe('none')
+    expect(document.body.style.pointerEvents).not.toBe('none')
   })
 })
 

@@ -1,8 +1,8 @@
-// i18next options shared by the app's instance, `src/config/i18n.ts`, and the Ladle story
-// instance, `.ladle/i18n.ts`, so the single namespace and the Ruby-style `%{...}` delimiters —
+// i18next options shared by the app's instance, `src/config/i18n.ts`, and the Storybook story
+// instance, `.storybook/i18n.ts`, so the single namespace and the Ruby-style `%{...}` delimiters —
 // shared with SahajCloud, which owns every string since #198 — cannot drift between the two.
 // SahajCloud's `src/lib/translations/translator.ts` and WeMeditateWeb's `lib/i18n/i18n.ts` read
-// them the same way. Keep this side-effect-free: Ladle imports it without the language detector.
+// them the same way. Keep this side-effect-free: Storybook imports it without the language detector.
 //
 // ⚠ **No `supportedLanguages` list here, which is the point of #198.** Which languages the widget
 // offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
@@ -92,7 +92,7 @@ export const i18nSharedOptions = {
     // `applyLocale` ADDS a locale's bundle after init, so a component must re-render when a
     // bundle lands, not only when the language changes: without this a `?locale=fr` page whose
     // French bundle arrives after mount keeps painting English. ⚠ Shared, not app-only —
-    // react-i18next reads these per instance, so Ladle's story instance has only what this holds.
+    // react-i18next reads these per instance, so Storybook's story instance has only what this holds.
     bindI18nStore: 'added',
   },
 }

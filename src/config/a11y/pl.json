@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Poprzedni",
-    "next": "Następny",
     "pick_date": "Wybierz datę"
   },
   "common": {
     "loading": "Wczytywanie…",
     "finding_classes": "Szukamy zajęć…",
-    "expanded_map": "Mapa",
-    "display_language": "Język wyświetlania"
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Wyświetl zdjęcie",
     "photo_position": "Zdjęcie %{current} z %{total}",
     "previous_photo": "Poprzednie zdjęcie",
     "next_photo": "Następne zdjęcie",
-    "close_photo": "Zamknij zdjęcie",
     "copy_address": "Kopiuj adres"
   },
   "filters": {
-    "remove": "Usuń: %{label}",
     "search_languages": "Szukaj języków"
   },
   "search": {
     "results_showing": "Wyświetlono zajęć: %{shown} z %{total}",
-    "outside_place": "Niektóre wyniki znajdują się poza %{place}.",
-    "dismiss_nearby_prompt": "Odrzuć"
+    "outside_place": "Niektóre wyniki znajdują się poza %{place}."
   },
   "share": {
     "share_on": "Udostępnij: %{platform}",

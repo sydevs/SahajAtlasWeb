@@ -17,8 +17,8 @@ export type ScanLibraries = { chrono: Chrono | null; linkify: Linkify }
 
 // chrono-node's languages, by the atlas locale's language. The atlas's bg, cs, el, fa, hu, hy,
 // pl, ro and tr have none, and read by pattern alone, as every language does until it loads.
-// ⚠ Through a module of our own per language, not `chrono-node/<code>`: Ladle's Vite 6 cannot
-// resolve that package's `./*` export pattern, though the app's Vite 8 can.
+// ⚠ Through a module of our own per language, not `chrono-node/<code>`: a resolver that cannot
+// read that package's `./*` export pattern would fail on it.
 const CHRONO: Record<string, () => Promise<{ chrono: Chrono }>> = {
   en: () => import('./chrono/en'),
   de: () => import('./chrono/de'),

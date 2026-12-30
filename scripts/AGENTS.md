@@ -2,7 +2,7 @@
 
 ## `pnpm test:a11y` — the accessibility gate
 
-`scripts/check-a11y.mjs` drives the built component library (`build/`, from `pnpm ladle:build`)
+`scripts/check-a11y.mjs` drives the built component library (`build/`, from `pnpm storybook:build`)
 in Chromium at a phone viewport with a coarse pointer, and fails on an axe-core violation, a tap
 area under 44px measured by hit test, or a keyboard stop that is invisible, out of
 document order, or paints no focus indicator (#432).
@@ -15,7 +15,7 @@ document order, or paints no focus indicator (#432).
   unsettled-read verdict, both report formatters, and both exemption lists as closed sets. An
   exemption is a hole in the floor, so each one carries its reason beside the selector, and the
   spec asserts both.
-- `--origin http://localhost:61000` audits `pnpm ladle` instead, which recompiles as you edit.
+- `--origin http://localhost:6006` audits `pnpm storybook` instead, which recompiles as you edit.
   That is the fix loop, never the gate.
 
 ## `pnpm size` — the eager-payload budget

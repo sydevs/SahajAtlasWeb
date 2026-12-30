@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Previous",
-    "next": "Next",
     "pick_date": "Pick a date"
   },
   "common": {
     "loading": "Loading…",
     "finding_classes": "Finding classes…",
-    "expanded_map": "Map",
-    "display_language": "Display language"
+    "expanded_map": "Map"
   },
   "event": {
     "view_photo": "View photo",
     "photo_position": "Photo %{current} of %{total}",
     "previous_photo": "Previous photo",
     "next_photo": "Next photo",
-    "close_photo": "Close photo",
     "copy_address": "Copy address"
   },
   "filters": {
-    "remove": "Remove %{label}",
     "search_languages": "Search languages"
   },
   "search": {
     "results_showing": "Showing %{shown} of %{total} classes",
-    "outside_place": "Some results are from outside %{place}.",
-    "dismiss_nearby_prompt": "Dismiss"
+    "outside_place": "Some results are from outside %{place}."
   },
   "share": {
     "share_on": "Share on %{platform}",

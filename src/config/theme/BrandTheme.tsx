@@ -9,7 +9,7 @@ import { getThemeRoot, useTheme } from '@/hooks/use-theme'
 type BrandThemeProps = {
   // The widget's own service record supplies the fallback palette.
   // Its key is also `BrandTheme`'s query key, so it shares AppRouter's `['client']` fetch.
-  apiKey?: string | null
+  apiKey?: string
   // This is the per-embed palette from the widget's color props. It wins over the client record.
   // A role set to `null` is a deliberate "no colour" and wins too; only `undefined` falls through.
   palette?: PaletteRoles

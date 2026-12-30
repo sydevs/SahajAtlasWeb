@@ -293,22 +293,22 @@ describe('agreement with the runtime', () => {
     expect(readRepoSource('src/Widget.tsx')).toContain('WIDGET_SCOPE_CLASS')
   })
 
-  it('is on <html> for the two builds with no widget wrapper', () => {
+  it('is on <html> for the standalone build, which has no widget wrapper', () => {
     expect(readRepoSource('index.html')).toMatch(
       new RegExp(`<html[^>]*class="[^"]*${WIDGET_SCOPE}`),
     )
-    expect(readRepoSource('.ladle/components.tsx')).toContain('classList.add(WIDGET_SCOPE_CLASS)')
   })
 
-  // Ladle's story wrapper is a SECOND scope element below <html>, for the
-  // reason its own comment gives. A scope element without a theme class
-  // re-declares the light palette for its whole subtree, so the wrapper
-  // has to carry one too.
-  it("carries a theme class on Ladle's wrapper, the second scope element", () => {
+  // Storybook's story wrapper is the scope element, as the widget's own wrapper is in an embed.
+  // A scope element without a theme class re-declares the light palette for its whole subtree,
+  // so the wrapper has to carry one too.
+  it("carries a theme class on Storybook's wrapper, the scope element", () => {
     // Anchored on the wrapper element itself, so another `clsx` naming a
     // theme cannot answer for it.
     const [, wrapper = ''] =
-      readRepoSource('.ladle/components.tsx').match(/<main([\s\S]*?)>\s*\{children\}/) ?? []
+      readRepoSource('.storybook/preview.tsx').match(
+        /<div\s+ref=\{attach\}([\s\S]*?)>\s*<BrandPaletteContext/,
+      ) ?? []
 
     expect(wrapper).toContain('WIDGET_SCOPE_CLASS')
     expect(wrapper).toMatch(/\btheme\b/)

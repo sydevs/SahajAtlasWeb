@@ -38,11 +38,11 @@ export function ShowMapButton({
           : 'fixed start-1/2 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[45] -translate-x-1/2 shadow-lg rtl:translate-x-1/2'
       }
       color="primary"
+      icon={MapIcon}
       radius="full"
       variant="solid"
       onClick={onClick}
     >
-      <MapIcon aria-hidden size={18} />
       {t('countries.show_map')}
     </Button>
   )

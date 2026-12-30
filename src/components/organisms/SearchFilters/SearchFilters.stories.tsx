@@ -1,70 +1,132 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { SearchFiltersProps } from '@/components/organisms/SearchFilters/SearchFilters'
 import type { Geojson } from '@/types'
 
-import { useMemo, useState } from 'react'
+import { DateTime } from 'luxon'
+import { useArgs } from 'storybook/preview-api'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { SearchFilters } from '@/components/organisms/SearchFilters'
+import { mockEventSlim, WEEKDAY_CODES } from '@/mocks/events'
+import { DEFAULT_FILTERS, type EventFilters, facetCounts, scopeFacets } from '@/lib/shape'
 
-import { SearchFilters } from './SearchFilters'
+const ZONE = 'Europe/London'
 
-import { mockEventSlimList } from '@/mocks/events'
-import { DEFAULT_FILTERS, facetCounts, scopeFacets } from '@/lib/shape'
+type Feed = Geojson['features'][number]['properties']
 
-export default {
-  title: 'Organisms',
-} satisfies StoryDefault
+// A feed with something behind every question, so each option has a number worth reading:
+// [format, languages, cadence, ISO weekday, hour].
+const CLASSES: [
+  Feed['eventType'],
+  string[],
+  'DAILY' | 'WEEKLY' | 'MONTHLY' | null,
+  number,
+  number,
+][] = [
+  ['online', ['en'], 'WEEKLY', 2, 19],
+  ['online', ['fr'], 'WEEKLY', 4, 18],
+  ['online', ['en', 'fr'], 'WEEKLY', 2, 20],
+  ['online', ['hi'], 'DAILY', 1, 7],
+  ['offline', ['en'], 'WEEKLY', 2, 19],
+  ['offline', ['en'], 'WEEKLY', 6, 10],
+  ['offline', ['fr'], 'MONTHLY', 4, 18],
+  ['offline', ['de'], 'WEEKLY', 3, 14],
+  ['offline', ['en'], null, 7, 11],
+  ['offline', ['hi', 'en'], 'WEEKLY', 5, 9],
+]
 
-// A few distinct language sets, so the Language question has options to count.
-const LANGUAGE_SETS = [['en'], ['fr'], ['hi', 'en'], ['de']]
+const scope: Feed[] = CLASSES.map(
+  ([eventType, languages, recurrenceType, weekday, hour], index) => {
+    // An online class is told in the reader's own zone and an in-person one in its venue's, so
+    // each hour is set in the zone it is read in and the answers hold wherever this is opened.
+    const now = eventType === 'online' ? DateTime.now() : DateTime.now().setZone(ZONE)
+    const today = now.startOf('day')
+    // The first time that weekday comes round, from tomorrow.
+    const next = today.plus({ days: ((weekday - today.weekday + 6) % 7) + 1 }).set({ hour })
 
-const mockGeojson: Geojson = {
-  type: 'FeatureCollection',
-  features: mockEventSlimList.map((slim, index) => ({
-    type: 'Feature',
-    geometry: null,
-    // The form only reads `languages` off the feed.
-    properties: {
-      id: slim.id,
-      eventType: slim.eventType,
-      languages: LANGUAGE_SETS[index % LANGUAGE_SETS.length],
-      address: slim.address,
-      schedule: slim.schedule,
-      region: slim.region,
-      webPath: slim.webPath,
-    },
-  })),
-}
+    return {
+      id: 200 + index,
+      eventType,
+      languages,
+      address: mockEventSlim.address,
+      region: mockEventSlim.region,
+      webPath: `/united-kingdom/cambridge/${200 + index}`,
+      schedule: {
+        firstDate: next.minus({ weeks: 8 }).toJSDate(),
+        firstDate_tz: ZONE,
+        endTime: next.plus({ minutes: 90 }).toFormat('HH:mm'),
+        recurrenceType,
+        interval: 1,
+        weekdays: [WEEKDAY_CODES[weekday - 1]],
+        upcomingDates: [next.toJSDate(), next.plus({ weeks: 1 }).toJSDate()],
+      },
+    }
+  },
+)
 
-const scope = mockGeojson.features.map((feature) => feature.properties)
 const { relevance } = scopeFacets(scope)
 
-/** SearchFilters — the event-filters form, as rendered inside the phone's filter drawer. */
-export const Default: Story = () => {
-  const [plain, setPlain] = useState(DEFAULT_FILTERS)
-  const [counted, setCounted] = useState(DEFAULT_FILTERS)
-  const facets = useMemo(() => ({ counts: facetCounts(scope, counted), relevance }), [counted])
+const countsFor = (filters: EventFilters) => ({ counts: facetCounts(scope, filters), relevance })
 
-  return (
-    <StoryWrapper>
-      <StorySection
-        description="Before the feed loads: every question but Class language, with no numbers. Frequency and Dates sit under More filters."
-        title="Without counts"
-      >
-        <div className="max-w-sm">
-          <SearchFilters value={plain} onChange={setPlain} />
-        </div>
-      </StorySection>
+const meta = {
+  component: SearchFilters,
+  args: { value: DEFAULT_FILTERS },
+  // The panel's own width, as the filter drawer gives it: centred, the form shrinks to its
+  // widest label and the seven weekday pills fall under the tap floor.
+  parameters: { layout: 'padded' },
+  // The form is fully controlled: each answer goes back to the `value` control, and a story that
+  // counts classes recounts them for it, as the form's owner does.
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<SearchFiltersProps>()
 
-      <StorySection
-        description="With the feed: each option shows how many classes it leaves, an option that leaves none is disabled unless selected, and a question that cannot narrow this scope is not asked."
-        title="With counts"
-      >
-        <div className="max-w-sm">
-          <SearchFilters facets={facets} value={counted} onChange={setCounted} />
-        </div>
-      </StorySection>
-    </StoryWrapper>
-  )
+    return (
+      <div className="max-w-sm">
+        <SearchFilters
+          {...args}
+          onChange={(value) =>
+            updateArgs({ value, ...(args.facets && { facets: countsFor(value) }) })
+          }
+        />
+      </div>
+    )
+  },
+} satisfies Meta<typeof SearchFilters>
+
+export default meta
+
+type Story = StoryObj<Omit<SearchFiltersProps, 'onChange'>>
+
+/**
+ * Before the feed loads: every question but Class language, with no numbers. Frequency and Dates
+ * sit under More filters.
+ */
+export const Default: Story = {}
+
+/**
+ * With the feed: each option shows how many classes it leaves, an option that leaves none is
+ * disabled unless selected, and a question that cannot narrow this scope is not asked.
+ */
+export const WithCounts: Story = { args: { facets: countsFor(DEFAULT_FILTERS) } }
+
+// Answers the feed above still has classes for: two online weekly evenings, in English and French.
+const EVERYTHING: EventFilters = {
+  ...DEFAULT_FILTERS,
+  format: 'online',
+  daysOfWeek: [2, 4],
+  timeOfDay: ['evening'],
+  languages: ['en', 'fr'],
+  cadence: 'WEEKLY',
+  dateRange: {
+    start: DateTime.now().toISODate(),
+    end: DateTime.now().plus({ months: 1 }).toISODate(),
+  },
 }
 
-Default.storyName = 'Search Filters'
+/**
+ * Every question answered, with classes left under each answer. A chosen option is filled; a field
+ * that holds its answer as a value, as each date bound does, is tinted so it still reads as set.
+ * The filters' own field supplies that tint (`FilterQuestion`'s `Highlight`); no input takes it as
+ * a prop.
+ */
+export const EverythingAnswered: Story = {
+  args: { value: EVERYTHING, facets: countsFor(EVERYTHING) },
+}

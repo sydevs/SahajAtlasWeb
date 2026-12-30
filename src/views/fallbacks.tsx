@@ -1,5 +1,5 @@
 import type { FallbackProps } from 'react-error-boundary'
-import type { FallbackAlign, FallbackKind } from '@/components/molecules'
+import type { FallbackKind } from '@/components/organisms'
 import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/shape'
 import type { StackEntry } from '@/lib/shape'
 
@@ -9,7 +9,7 @@ import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
-import { FallbackPanel, ListToolbar } from '@/components/molecules'
+import { FallbackAlert } from '@/components/organisms'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { regionQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
@@ -26,7 +26,7 @@ import {
   SkeletonCalendarControls,
   SkeletonField,
 } from '@/components/organisms/Skeleton/Skeleton'
-import { skeletonShape } from '@/components/organisms/Skeleton/shape'
+import { SKELETON_SHAPES, skeletonView } from '@/components/organisms/Skeleton/shape'
 import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
@@ -50,7 +50,7 @@ import {
 //   0 — the frame (`DrawerChrome`): a header plus a working way back, rebuilt from the URL and
 //       already-cached data. Only total calls — `t()`, a context read, non-suspending cache
 //       reads, and `resolveStack`, which is pure.
-//   1+2 — the message and the offer, layered inside `FallbackPanel` (see its doc comment).
+//   1+2 — the message and the offer, layered inside `FallbackAlert` (see its doc comment).
 
 /**
  * The header a drawer keeps when its view cannot render: every view renders its own `DrawerHeader`
@@ -121,7 +121,7 @@ function DrawerChrome({
         <>
           {rootHeader && (
             <DrawerHeader className="justify-between">
-              <DrawerTitle isPlace title={t('countries.title')} />
+              <DrawerTitle place title={t('countries.title')} />
               <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
                 {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
               </div>
@@ -141,9 +141,9 @@ function DrawerChrome({
           <ExpandSheetButton />
         </DrawerHeader>
         <DrawerToolbar>
-          <ListToolbar>
+          <div className="flex items-center gap-2 px-[calc(var(--spacing-gutter)_-_12px)] py-1">
             <FilterButton />
-          </ListToolbar>
+          </div>
         </DrawerToolbar>
       </>
     )
@@ -167,8 +167,8 @@ function DrawerChrome({
       <DrawerHeader className={CALENDAR_HEADER}>
         {above && <BackButton />}
         <SkeletonCalendarControls
-          backRow={!(above && menusShown)}
-          title={!above}
+          backless={above && menusShown}
+          untitled={above}
           view={entry.view}
         />
       </DrawerHeader>
@@ -194,12 +194,10 @@ function DrawerChrome({
         ) : undefined
       }
       close={entry.kind === 'filters'}
+      pendingTitle={loading && entry.kind === 'region' && !title}
       // A region is a place unless the tree says it is a venue, whose page heading names its
       // city instead (`heading-place.ts`). A place's online classes are headed inline as well.
-      isPlace={
-        (entry.kind === 'region' && region.node?.level !== 'venue') || entry.kind === 'online'
-      }
-      pendingTitle={loading && entry.kind === 'region' && !title}
+      place={(entry.kind === 'region' && region.node?.level !== 'venue') || entry.kind === 'online'}
       subtitle={subtitle}
       title={title}
     />
@@ -247,14 +245,14 @@ export function DrawerLoading() {
   const sheeted = hasMap && !inline
   const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  const shape = skeletonShape({ entry, level: region.node?.level })
+  const { body } = SKELETON_SHAPES[skeletonView({ entry, level: region.node?.level })]
 
   return (
     <>
       <DrawerChrome loading />
       {/* The phone sheet pins Register to its foot once the class arrives, and the inline embed
           puts it under its map. */}
-      <DrawerLoadingBody body={shape.body} cta={!aside && (!hasMap || isWide)} />
+      <DrawerLoadingBody body={body} pinned={aside || (hasMap && !isWide)} />
     </>
   )
 }
@@ -268,25 +266,13 @@ export function DrawerLoading() {
  * This is the loading counterpart of `DrawerErrorBody`/`ErrorPanel` — same split,
  * same reason.
  */
-export function DrawerLoadingBody({ body, cta }: { body: SkeletonBodyKind; cta?: boolean }) {
+export function DrawerLoadingBody({ body, pinned }: { body: SkeletonBodyKind; pinned?: boolean }) {
   return (
     <DrawerBody className={LOADING_BODY_CLIP}>
-      <SkeletonBody body={body} cta={cta} />
+      <SkeletonBody body={body} pinned={pinned} />
     </DrawerBody>
   )
 }
-
-/**
- * Which posture the fallback takes in this view's body. The **list** views put content at the
- * top-left, so a fallback standing in for that list belongs there too; everything else is a single
- * composed panel with no such anchor, so its fallback centres. Derived from the URL rather than
- * passed down, because `DrawerStack` mounts the fallback and the failing view never gets a say.
- */
-const LIST_KINDS = new Set<StackEntry['kind']>(['region', 'online', 'search'])
-
-const fallbackAlign = (kind: StackEntry['kind'] | undefined): FallbackAlign =>
-  // `undefined` is the root — CountriesView, the country index, which is a list.
-  kind === undefined || LIST_KINDS.has(kind) ? 'start' : 'center'
 
 /**
  * Which noun a dead link should name. `not-found` ("what you were looking for") is the honest
@@ -317,7 +303,7 @@ const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
  * Used wherever the view's own chrome is still on screen and still working, so the
  * shared `DrawerChrome` would be a duplicate header.
  *
- * All it adds to the shared `FallbackPanel` is the two things only a routed drawer
+ * All it adds to the shared `FallbackAlert` is the two things only a routed drawer
  * knows: which entity the dead link named, and a geocoder to name another one.
  */
 export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
@@ -333,22 +319,19 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
   const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
 
   return (
-    <FallbackPanel
-      align={fallbackAlign(entry?.kind)}
-      // The root and search chromes lead with a geocoder, and a place's chrome has one under
-      // its title, while a dead link asks for one — so without this check the screen would
-      // draw two: the chrome's and the body's. These are the predicates the chrome uses, so
-      // they cannot disagree about which routes those are.
-      hasSearchChrome={hasSearchChrome(entry)}
+    <FallbackAlert
       kind={kind === 'not-found' ? notFoundKind(entry?.kind) : kind}
       // The thrown developer string is not the headline. It is untranslated text written for
       // a developer, rendered to a viewer inside someone else's page. It survives as report
-      // context only (issue #89). `FallbackPanel` defaults to the sentence.
+      // context only (issue #89). `FallbackAlert` defaults to the sentence.
       reportContext={errorMessage(error) ?? undefined}
       resetErrorBoundary={resetErrorBoundary}
     >
-      <SearchField label={t('errors.page.search_label')} />
-    </FallbackPanel>
+      {/* The root and search chromes lead with a geocoder, and a place's chrome has one under its
+          title, while a dead link asks for one: a second would draw two. These are the predicates
+          the chrome uses, so they cannot disagree about which routes those are. */}
+      {!hasSearchChrome(entry) && <SearchField label={t('errors.page.search_label')} />}
+    </FallbackAlert>
   )
 }
 
@@ -387,7 +370,7 @@ function FrameNearestRegion() {
 /**
  * The ErrorBoundary fallback for a whole view — kept local to the drawer, so one
  * failing view never blanks the stack. Mirrors the top-level ErrorFallback
- * (molecules/Fallbacks): the same classified copy and the same FallbackActions,
+ * (organisms/Fallbacks): the same classified copy and the same ways out,
  * differing only in chrome.
  *
  * Renders `DrawerChrome` above the body, because the view's own header went down

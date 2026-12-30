@@ -17,7 +17,7 @@ const NOOP: Expansion = {
   collapse: () => {},
 }
 
-// The default: nowhere bigger to go — the map-first page, a Ladle story — so a component that never
+// The default: nowhere bigger to go — the map-first page, a Storybook story — so a component that never
 // heard of expansion cannot be broken by it.
 const ExpansionContext = createContext<Expansion>(NOOP)
 
