@@ -1,15 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { ReportIssueFormProps } from '@/components/organisms/ReportIssueForm/ReportIssueForm'
 import type { ReportContext } from '@/lib/report'
 
-import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 // Not in the organisms barrel: only the ReportIssueModal host is.
 import { ReportIssueForm } from '@/components/organisms/ReportIssueForm/ReportIssueForm'
-import { Button } from '@/components/atoms/Button'
-import { Modal, ModalContent } from '@/components/atoms/Modal'
 import { blockSecurityCheck } from '@/mocks/challenge-page'
+import { refuseSubmissions } from '@/mocks/refusal'
 import { mockReportForm, mockRichReportForm } from '@/mocks/report-form'
 
 // What the ReportIssueModal host assembles: the fields a viewer never types.
@@ -38,24 +35,21 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-function ModalHost(props: ReportIssueFormProps) {
-  const [open, setOpen] = useState(false)
+// What a visitor does: say what is wrong, then press Send once the security check has answered.
+const describeAndSend = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
 
-  return (
-    <>
-      <Button color="primary" onClick={() => setOpen(true)}>
-        Report an issue
-      </Button>
-      <Modal open={open} onOpenChange={setOpen}>
-        <ModalContent
-          description="Tell us what's wrong and we'll pass it on to the team."
-          title="Report an issue"
-        >
-          <ReportIssueForm {...props} onClose={() => setOpen(false)} />
-        </ModalContent>
-      </Modal>
-    </>
+  await userEvent.type(
+    await canvas.findByLabelText('What went wrong?'),
+    'The Tuesday class has moved to a new room.',
   )
+
+  const send = await canvas.findByRole('button', { name: 'Send report' })
+
+  await waitFor(() => expect(send).toBeEnabled())
+  await userEvent.click(send)
+
+  return canvas
 }
 
 export const Default: Story = {}
@@ -66,25 +60,6 @@ export const Default: Story = {}
  */
 export const AuthoredFields: Story = {
   args: { form: mockRichReportForm },
-}
-
-/**
- * The form in the real Modal, with its chrome, the portal into the themed root, and the Esc,
- * backdrop and × dismissals the app ships, opened by its button. The modal unmounts its content on close, so reopening
- * starts a fresh form with a new challenge.
- */
-export const InTheModal: Story = {
-  render: (args) => <ModalHost {...args} />,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole('button', { name: 'Report an issue' }),
-    )
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole('dialog', {
-        name: 'Report an issue',
-      }),
-    ).toBeVisible()
-  },
 }
 
 /**
@@ -117,23 +92,29 @@ export const SecurityCheckBlocked: Story = {
 }
 
 /**
+ * The report did not go through: one line above the buttons says so, and what the visitor wrote
+ * stays in the fields for another try.
+ */
+export const Refused: Story = {
+  beforeEach: refuseSubmissions('captcha_unavailable'),
+  play: async ({ canvasElement }) => {
+    const canvas = await describeAndSend(canvasElement)
+
+    await expect(await canvas.findByRole('alert')).toBeVisible()
+    await expect(canvas.getByLabelText('What went wrong?')).toHaveValue(
+      'The Tuesday class has moved to a new room.',
+    )
+  },
+}
+
+/**
  * After a stored report, showing the operator's own confirmation copy when they authored one. The
  * screen follows the mutation's success and nothing else.
  */
 export const ThankYou: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = await describeAndSend(canvasElement)
 
-    await userEvent.type(
-      await canvas.findByLabelText('What went wrong?'),
-      'The Tuesday class has moved to a new room.',
-    )
-
-    const send = await canvas.findByRole('button', { name: 'Send report' })
-
-    // The security check hands its token a moment after the form mounts.
-    await waitFor(() => expect(send).toBeEnabled())
-    await userEvent.click(send)
     await expect(await canvas.findByText(/your report is on its way/)).toBeVisible()
   },
 }

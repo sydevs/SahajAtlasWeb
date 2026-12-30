@@ -12,7 +12,11 @@ const LISTS = 'EventCard|List|ListItem'
  * folder: Storybook folds a file named like its folder into the group itself, and nests the
  * folder's other components under that one.
  */
-const GROUPS: Record<string, string | undefined> = { Fallbacks: undefined, Mapbox: 'Map' }
+const GROUPS: Record<string, string | undefined> = {
+  Fallbacks: undefined,
+  ReportIssueForm: undefined,
+  Mapbox: 'Map',
+}
 
 /**
  * The sidebar, in the order of these entries. A component's place follows the folder its file
