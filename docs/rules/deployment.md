@@ -49,11 +49,15 @@ move ran one site at a time, and the app's own cutover was split from building i
   deleted on 2026-10-30 (#283), so the route back is a Pages project built from scratch, and
   Cloudflare reserves no released `pages.dev` name — the host is first-come-first-served for
   anyone.
-- **`sahajatlas-design`** — the Ladle component playground, on **Workers static assets**.
-  Builds with `pnpm ladle:build` into `build/`, served at `design.sahajatlas.com`.
+- **`sahajatlas-design`** — the Storybook component library, on **Workers static assets**.
+  Builds with `pnpm storybook:build` into `build/`, served at `design.sahajatlas.com`.
   `wrangler.design.jsonc` in the repo root is its config: assets-only (no `main`, unlike the app),
   `not_found_handling: "single-page-application"`, previews on. Workers Builds holds the
   build command and the trigger's branch and path rules.
+  ⚠ **`ladle:build` in `package.json` is an alias of `storybook:build`, for that dashboard
+  command alone**: it read `pnpm ladle:build` when the library moved to Storybook, and it is not
+  ours to change from this repo. Delete the alias once the dashboard says `pnpm storybook:build`
+  and every open branch holds that script.
   The Workers build image honours `.node-version` and `packageManager`: the first build
   (2026-10-13) reported the two this repo pinned that day, `nodejs@22.17.0, pnpm@9.15.0`,
   though its own defaults are newer.
@@ -72,24 +76,10 @@ move ran one site at a time, and the app's own cutover was split from building i
   `gh-readonly-queue/*` and `mockup/*` with `12002 Invalid request body`, although the docs
   show prefix wildcards — so merge-queue and mockup branches do start preview builds here, which
   the Pages app's own rules had excluded while it existed (#266).
-  ⚠ **`pnpm ladle:build` starts with `SWC_NATIVE_BINDING_CACHE_SKIP_SECURITY_CHECK=${WORKERS_CI:+1}`.
-  Without it, no `@swc/core` past 1.16.11 builds here.** Ladle compiles through SWC. From 1.16.12
-  SWC's addon ships compressed and unpacks itself into a cache directory. It refuses any directory
-  whose ancestors another user can write without a sticky bit. Since 2026-11-13 the Workers build
-  image fails that rule for both `~/.cache` and `/tmp`, so every playground build died with
-  `ERR_SWC_NATIVE_CACHE` before Ladle ran (#401). `SWC_NATIVE_BINDING_CACHE=/tmp/…` did not help,
-  because `/tmp` is refused too (#405). Route A from #405, a cache root inside the checkout, was
-  never measured: `~/.cache`'s refusal puts the offending ancestor at or above `$HOME`, which a
-  checkout under `$HOME` inherits. The prefix turns off that one ancestor check, and the addon's
-  integrity check stays on. It does so only where `WORKERS_CI` is set, which Workers Builds
-  injects and nothing else does, so the check stays on locally and in CI. It has to be a
-  script prefix: Ladle loads SWC when it starts, before it reads `.ladle/config.mjs`. GitHub's
-  runners and macOS both pass the check, so `scripts/wrangler-config.test.ts` pins the prefix.
-  WeMeditateWeb's playground resolves the same `@swc/core` and takes the same prefix in
-  sydevs/WeMeditateWeb#236. Only the playground loads SWC — `vite.config.ts` compiles the app
-  through `@vitejs/plugin-react` — so no `sahajatlas-web` deploy rides on this.
 
-Two deploy files live in `public/`, copied into both build outputs, and both govern both sites:
+Two deploy files live in `public/`, copied into `dist/` only. The library has its own pair in
+`.storybook/static/` (`_headers`, `robots.txt`), which Storybook copies into `build/`; `public/` is
+never copied there. Each pair governs its own site:
 
 - **`_headers`** — one site-wide `/*` rule carrying CORS (#91: a font always fetches in CORS
   mode) and `X-Robots-Tag: noindex` (#106), plus `Cache-Control` on `/assets/*`, on the country-flag
@@ -99,14 +89,17 @@ Two deploy files live in `public/`, copied into both build outputs, and both gov
   response could never be replaced.
   ⚠ **No two rules may set the same header name on paths that overlap** — the platform applies
   every matching rule and comma-joins a repeated value, so two would serve `<value>, <value>`.
-  `scripts/deploy-headers.test.ts` holds this before a deploy, and it is why CORS lives in one
-  rule only (#279). ⚠ **Workers static assets add no CORS of their own**, so since #283 this rule
+  `scripts/deploy-headers.test.ts` holds this before a deploy, for both sites' files, and it is
+  why CORS lives in one rule only (#279). ⚠ **Workers static assets add no CORS of their own**, so since #283 this rule
   is the only source of `Access-Control-Allow-Origin` either site serves. Pages used to add it to
   every asset by itself, which is why the requirement was never left resting on a platform
   default.
 - **`robots.txt`** — `Disallow: /`, with an allow-group for link-preview scrapers (#106).
   WeMeditate and the other embedding sites own search, and this build's canonicals point
-  there. Read this file before you change either of the two.
+  there. The library's file carries the `*` group alone: the allow-group buys a link-preview
+  card for a shared event URL, and the library publishes no share URL. Read `public/robots.txt`
+  before you change either. The header spec pins the library's `Disallow: /`
+  and its `noindex`, since the smoke lane reads the app's preview alone.
 
 **The deep-link fallback is `assets.not_found_handling`, not a file.** The standalone
 `BrowserRouter` build needs one — `/search` and `/gb/london` are real paths — while the
@@ -115,22 +108,21 @@ embeddable widget routes off a query parameter on the host's page and needs none
 file, and then the Pages project itself, as above.
 ⚠ **Workers static assets do read `_redirects`, and reject that splat** as an infinite loop
 (API code 100324), failing the whole deploy — and `pnpm check:wrangler` cannot catch it, since
-the dry run never reaches the API. So `pnpm build:worker` and `pnpm ladle:build` each still end
-in an `rm -f <dir>/_redirects`: dormant guards against the file returning. #252 planned to bring
+the dry run never reaches the API. So `pnpm build:worker` still ends
+in an `rm -f dist/_redirects`: a dormant guard against the file returning. The library's build has
+none, because nothing copies a `_redirects` into `build/`. #252 planned to bring
 it back with a `/map  /  301` rule, which a Worker accepts, then withdrew that step and closed —
 the legacy forward already drops `/map`, so no ticket plans the file today. ⚠ **Whichever one
 does has to make that guard selective**, or it deletes the rule along with the splat it is there
 for — which is why
 `scripts/wrangler-config.test.ts` fails the moment the file returns, rather than leaving the
 narrowing to this paragraph. `pnpm build:worker`, not `pnpm build`, is the Workers Builds build
-command for the app (#280); that same spec pins both pairings, since nothing else reads them.
+command for the app (#280); that same spec pins that pairing, since nothing else reads it.
 
-**`public/` is copied into both build outputs** — `dist/` from `pnpm build` and `build/`
-from `pnpm ladle:build` — so both files govern both Workers. That is
-intentional: a component playground is no more a search surface than the app is. Do not
-edit either file "for the app" only — an edit has to hold on both sites. Ladle
-generates its own `index.html`, so our
-`<meta robots>` tag never reaches the playground — the header covers it there instead.
+**The two sites have separate deploy files**: `public/` for `dist/` and `.storybook/static/` for
+`build/`, so an edit to one does not reach the other. Both are `noindex` on purpose: a component
+library is no more a search surface than the app is. Storybook generates its own `index.html`, so
+our `<meta robots>` tag never reaches the library, and the header covers it there instead.
 
 **Source maps are uploaded, then deleted — never deployed** (#130). The site-wide CORS rule
 above is why, together with `/assets/*`'s one-year immutable cache: CORS-open plus that cache
@@ -175,12 +167,12 @@ Each is built so passing proves something real:
 - **`pnpm check:wrangler`** (`wrangler deploy --dry-run`) reads `wrangler.jsonc` and
   `wrangler.design.jsonc`, which nothing else in this repo deploys from — Workers Builds holds
   the dashboard's copy of each path. So a rename, a typo, or an `assets.directory` that drifts
-  from what `pnpm build` or `ladle:build` writes would surface only in a Cloudflare build log,
+  from what `pnpm build` or `storybook:build` writes would surface only in a Cloudflare build log,
   on `main` (#279, #280). It is also what makes the pinned `wrangler` devDependency
   load-bearing rather than autocomplete.
   ⚠ **Each half fails unless its output directory already exists** — `dist/` for the app,
-  `build/` for the playground — because the dry run checks the assets directory, which is the
-  drift case worth catching. Run `pnpm build` and `pnpm ladle:build` first; cold, the failure
+  `build/` for the library — because the dry run checks the assets directory, which is the
+  drift case worth catching. Run `pnpm build` and `pnpm storybook:build` first; cold, the failure
   names a missing directory and reads like a broken gate.
   `scripts/wrangler-config.test.ts` pins which configs the gate names, since a script that
   dry-runs one of them exits 0.

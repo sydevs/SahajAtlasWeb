@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect, vi } from 'vitest'
 
-import { EventDetails, type EventDetailsProps } from './EventDetails'
+import { EventDetails } from './EventDetails'
 
 import { mockEvent, mockEventImages } from '@/mocks/events'
 
@@ -16,7 +16,13 @@ vi.mock('@/components/molecules/QrPoster', () => ({
 }))
 vi.mock('@/components/molecules/ImageGallery', () => ({ ImageGallery: () => <i>images-slot</i> }))
 vi.mock('./EventShareAndReport', () => ({ EventShareAndReport: () => null }))
-vi.mock('./EventRegister', () => ({ EventRegisterBar: () => <i>register-slot</i> }))
+vi.mock('./EventRegister', () => ({
+  EventRegisterBar: () => <i>register-slot</i>,
+  useStickyRegister: () => false,
+}))
+vi.mock('@/hooks/use-locale', () => ({
+  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageCode: 'en' }),
+}))
 vi.mock('@/components/molecules/EventActions', () => ({ EventActions: () => <i>actions-slot</i> }))
 vi.mock('@/components/molecules/EventChips', () => ({ EventChips: () => <i>chips-slot</i> }))
 vi.mock('@/components/molecules/EventFacts', () => ({ EventFacts: () => <i>facts-slot</i> }))
@@ -24,13 +30,7 @@ vi.mock('@/components/molecules/EventFacts', () => ({ EventFacts: () => <i>facts
 vi.mock('./sanitize', () => ({ sanitizeDescription: (html: string) => html }))
 
 const panel = (event = { ...mockEvent, images: mockEventImages }) =>
-  renderToStaticMarkup(
-    <EventDetails
-      basePath="/gb/london/1"
-      event={event}
-      strings={{} as EventDetailsProps['strings']}
-    />,
-  )
+  renderToStaticMarkup(<EventDetails basePath="/gb/london/1" event={event} />)
 
 describe('EventDetails — the poster QR code', () => {
   it('ends the class page, after the images, with the class link', () => {

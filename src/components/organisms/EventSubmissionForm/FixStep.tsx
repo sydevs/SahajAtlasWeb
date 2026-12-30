@@ -18,7 +18,7 @@ import { StepHeading } from './fields'
 import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { Textarea } from '@/components/atoms/Textarea'
-import { FormField } from '@/components/molecules/FormField'
+import { InputField } from '@/components/molecules/InputField'
 import { List } from '@/components/molecules/List'
 import { ListItem } from '@/components/molecules/ListItem'
 import { userSubmissionValueMax } from '@/config/api/mutate'
@@ -47,12 +47,13 @@ export function FixStep({ onAnswer }: { onAnswer: (intent: FixIntent) => void })
       <div className="-mx-gutter">
         <List>
           {FIX_INTENTS.map((intent) => {
-            const { key, icon: Icon } = ANSWERS[intent]
+            const { key, icon } = ANSWERS[intent]
 
             return (
               <ListItem
                 key={intent}
-                icon={<Icon aria-hidden className="text-primary-11" size={20} />}
+                className="icon:text-primary-11"
+                icon={icon}
                 label={t(key)}
                 onClick={() => onAnswer(intent)}
               />
@@ -108,13 +109,13 @@ export const REPORTS = {
 export function NoteStep({
   intent,
   report,
-  errors = {},
+  errors,
   today,
   onReport,
 }: {
   intent: ReportIntent
   report: ListingReport
-  errors?: ListingErrors
+  errors: ListingErrors
   /** `YYYY-MM-DD`: no visit or last class is in the future. */
   today: string
   onReport: (patch: Partial<ListingReport>) => void
@@ -127,70 +128,57 @@ export function NoteStep({
       <StepHeading intro={intro && t(intro)} title={t(title)} />
 
       {intent === 'stopped' && (
-        <FormField
-          as="fieldset"
-          label={t('correction.note.last_question')}
-          name="submit-last-known"
-        >
-          {(control) => (
-            <div className="flex flex-col gap-3">
-              <RadioGroup
-                {...control}
-                name="submit-last-known"
-                options={[
-                  { value: 'unsure', label: t('correction.note.last_unsure') },
-                  { value: 'known', label: t('correction.note.last_known') },
-                ]}
-                value={report.lastClass ? 'known' : 'unsure'}
-                onChange={(value) => onReport({ lastClass: value === 'known' ? today : '' })}
-              />
-              {report.lastClass && (
-                <Input
-                  aria-label={t('submit.a11y.last_date')}
-                  max={today}
-                  type="date"
-                  value={report.lastClass}
-                  onChange={(event) => onReport({ lastClass: event.target.value })}
-                />
-              )}
-            </div>
+        <div className="flex flex-col gap-3">
+          <InputField required label={t('correction.note.last_question')} name="submit-last-known">
+            <RadioGroup
+              name="submit-last-known"
+              options={[
+                { value: 'unsure', label: t('correction.note.last_unsure') },
+                { value: 'known', label: t('correction.note.last_known') },
+              ]}
+              value={report.lastClass ? 'known' : 'unsure'}
+              onChange={(value) => onReport({ lastClass: value === 'known' ? today : '' })}
+            />
+          </InputField>
+          {report.lastClass && (
+            <Input
+              aria-label={t('submit.a11y.last_date')}
+              max={today}
+              type="date"
+              value={report.lastClass}
+              onChange={(event) => onReport({ lastClass: event.target.value })}
+            />
           )}
-        </FormField>
+        </div>
       )}
 
       {intent === 'nobody' && (
-        <FormField optional htmlFor="submit-nobody-on" label={t('correction.note.nobody_date')}>
-          {(control) => (
-            <Input
-              {...control}
-              max={today}
-              type="date"
-              value={report.nobodyOn ?? ''}
-              onChange={(event) => onReport({ nobodyOn: event.target.value })}
-            />
-          )}
-        </FormField>
+        <InputField label={t('correction.note.nobody_date')} name="submit-nobody-on">
+          <Input
+            max={today}
+            type="date"
+            value={report.nobodyOn ?? ''}
+            onChange={(event) => onReport({ nobodyOn: event.target.value })}
+          />
+        </InputField>
       )}
 
-      <FormField
+      <InputField
         error={errors.details && t('correction.note.other_required')}
-        htmlFor="submit-report-details"
         label={t(
           intent === 'other' ? 'correction.note.other_label' : 'correction.note.details_label',
         )}
-        optional={intent !== 'other'}
+        name="submit-report-details"
+        required={intent === 'other'}
       >
-        {(control) => (
-          <Textarea
-            {...control}
-            maxLength={userSubmissionValueMax('note')}
-            placeholder={t(placeholder)}
-            rows={3}
-            value={report[field] ?? ''}
-            onChange={(event) => onReport({ [field]: event.target.value })}
-          />
-        )}
-      </FormField>
+        <Textarea
+          maxLength={userSubmissionValueMax('note')}
+          placeholder={t(placeholder)}
+          rows={3}
+          value={report[field] ?? ''}
+          onChange={(event) => onReport({ [field]: event.target.value })}
+        />
+      </InputField>
     </div>
   )
 }

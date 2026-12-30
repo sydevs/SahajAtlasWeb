@@ -1,0 +1,17 @@
+# The design Worker reads this from `build/`, as the app Worker reads `public/_headers` from
+# `dist/`. The reasons live there; this file carries the rules a Storybook build has URLs for.
+#
+# Everything Vite emits under /assets/ is content-hashed, so the long immutable cache is safe.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The country flags (`scripts/circle-flags.mjs`): unhashed, so a month and never immutable (#148).
+/flags/*
+  Cache-Control: public, max-age=2592000
+
+# ⚠ EXACTLY ONE rule may set Access-Control-Allow-Origin: Workers joins repeated values with a
+# comma (#91). sydevs/SahajCloud#913 reads this library's manifests cross-origin.
+# `X-Robots-Tag` covers every URL a <meta> cannot (#106).
+/*
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: noindex

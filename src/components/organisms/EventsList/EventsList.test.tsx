@@ -7,8 +7,8 @@ import { mockEventSlim } from '@/mocks/events'
 
 // The row is stubbed to print the region it is handed: what the row does with it is
 // `place-line.test.ts`'s, and this spec holds only that the list passes it on.
-vi.mock('@/components/molecules/EventListItem', () => ({
-  EventListItem: ({ listedUnder }: { listedUnder?: number }) => (
+vi.mock('@/components/molecules/EventCard', () => ({
+  EventCard: ({ listedUnder }: { listedUnder?: number }) => (
     <li>listedUnder:{listedUnder ?? 'none'}</li>
   ),
 }))

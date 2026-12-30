@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Anterior",
-    "next": "Próximo",
     "pick_date": "Escolher uma data"
   },
   "common": {
     "loading": "Carregando…",
     "finding_classes": "Buscando aulas…",
-    "expanded_map": "Mapa",
-    "display_language": "Idioma de exibição"
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Ver foto",
     "photo_position": "Foto %{current} de %{total}",
     "previous_photo": "Foto anterior",
     "next_photo": "Próxima foto",
-    "close_photo": "Fechar foto",
     "copy_address": "Copiar endereço"
   },
   "filters": {
-    "remove": "Remover %{label}",
     "search_languages": "Buscar idiomas"
   },
   "search": {
     "results_showing": "Mostrando %{shown} de %{total} aulas",
-    "outside_place": "Alguns resultados estão fora de %{place}.",
-    "dismiss_nearby_prompt": "Fechar"
+    "outside_place": "Alguns resultados estão fora de %{place}."
   },
   "share": {
     "share_on": "Compartilhar no %{platform}",

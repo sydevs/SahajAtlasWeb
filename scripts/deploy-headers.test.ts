@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import { readRepoSource } from '../src/test-support/repo-source'
 
-// ⚠ No two rules in `public/_headers` may set the same header name on paths that overlap (#279).
+// ⚠ No two rules in one `_headers` file may set the same header name on paths that overlap (#279).
 // The platform applies every matching rule and comma-joins a repeated value, so two setting
 // `Access-Control-Allow-Origin` serve `*, *` — the #91 font failure again. ⚠ Workers static assets
 // add no CORS of their own (#283), and the post-deploy smoke lane reads too late to be this.
 
-const HEADERS = readRepoSource('public/_headers')
+// Both Workers' files: the design Worker serves `.storybook/static/`, never `public/`.
+const SITES = [
+  {
+    file: 'public/_headers',
+    known: ['/assets/*', '/flags/*', '/auto.js', '/loader.js', '/embed.js', '/*'],
+  },
+  { file: '.storybook/static/_headers', known: ['/assets/*', '/flags/*', '/*'] },
+]
 
 type Rule = { pattern: string; headers: string[] }
 
@@ -59,24 +66,15 @@ export function overlaps(a: string, b: string): boolean {
   return a === b
 }
 
-describe('public/_headers', () => {
-  const rules = parseRules(HEADERS)
+describe.each(SITES)('$file', ({ file, known }) => {
+  const rules = parseRules(readRepoSource(file))
 
   // Vacuity guards. Every assertion below passes on an empty parse, so a reformat that
   // breaks the parser would turn the whole spec green — the failure `docs/testing.md`
   // calls the hardest kind to notice. These pin what the file is known to contain.
   it('parses the rules it is known to carry', () => {
-    expect(rules.map((rule) => rule.pattern)).toEqual(
-      expect.arrayContaining([
-        '/assets/*',
-        '/flags/*',
-        '/auto.js',
-        '/loader.js',
-        '/embed.js',
-        '/*',
-      ]),
-    )
-    expect(rules.length).toBeGreaterThanOrEqual(6)
+    expect(rules.map((rule) => rule.pattern)).toEqual(expect.arrayContaining(known))
+    expect(rules.length).toBeGreaterThanOrEqual(known.length)
     expect(rules.every((rule) => rule.headers.length > 0)).toBe(true)
   })
 
@@ -86,27 +84,6 @@ describe('public/_headers', () => {
     for (const { pattern } of rules) {
       expect(pattern, `${pattern} is not a literal path or a trailing-* prefix`).toMatch(DECIDABLE)
     }
-  })
-
-  // The guard above can only refuse a pattern the parser recorded. A full-URL pattern —
-  // Cloudflare accepts one — reaches it only because `parseRules` records every unindented
-  // line; dropped instead, its headers would join the rule above and both guards would pass
-  // on a file neither had read.
-  it('records a pattern shape it cannot decide, rather than dropping it', () => {
-    const parsed = parseRules(
-      [
-        '/*',
-        '  X-Robots-Tag: noindex',
-        'https://sahajatlas.com/*',
-        '  Cache-Control: no-store',
-      ].join('\n'),
-    )
-
-    expect(parsed).toEqual([
-      { pattern: '/*', headers: ['x-robots-tag'] },
-      { pattern: 'https://sahajatlas.com/*', headers: ['cache-control'] },
-    ])
-    expect('https://sahajatlas.com/*').not.toMatch(DECIDABLE)
   })
 
   it('never sets one header name on two patterns that can match the same path', () => {
@@ -137,5 +114,40 @@ describe('public/_headers', () => {
     const cors = rules.filter((rule) => rule.headers.includes('access-control-allow-origin'))
 
     expect(cors.map((rule) => rule.pattern)).toEqual(['/*'])
+  })
+})
+
+// The decidability guard can only refuse a pattern the parser recorded. A full-URL pattern —
+// Cloudflare accepts one — reaches it only because `parseRules` records every unindented
+// line; dropped instead, its headers would join the rule above and both guards would pass
+// on a file neither had read.
+it('records a pattern shape it cannot decide, rather than dropping it', () => {
+  const parsed = parseRules(
+    ['/*', '  X-Robots-Tag: noindex', 'https://sahajatlas.com/*', '  Cache-Control: no-store'].join(
+      '\n',
+    ),
+  )
+
+  expect(parsed).toEqual([
+    { pattern: '/*', headers: ['x-robots-tag'] },
+    { pattern: 'https://sahajatlas.com/*', headers: ['cache-control'] },
+  ])
+  expect('https://sahajatlas.com/*').not.toMatch(DECIDABLE)
+})
+
+// The library is no search surface (#106), and the smoke lane reads the app's preview alone.
+describe('the component library refuses indexing', () => {
+  it('sends X-Robots-Tag: noindex on every path', () => {
+    const text = readRepoSource('.storybook/static/_headers')
+    const everyPath = parseRules(text).find((rule) => rule.pattern === '/*')
+
+    expect(everyPath?.headers).toContain('x-robots-tag')
+    expect(text).toMatch(/^\s+X-Robots-Tag: noindex$/m)
+  })
+
+  it('disallows every crawler that reads robots.txt', () => {
+    expect(readRepoSource('.storybook/static/robots.txt')).toMatch(
+      /^User-agent: \*\nDisallow: \/$/m,
+    )
   })
 })

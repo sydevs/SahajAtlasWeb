@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RegistrationForm } from './RegistrationForm'
 
+import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub } from '@/test-support/turnstile-frame'
 
 // Mocked at the SDK boundary, so the real `createRegistration` body mapping runs.
@@ -27,7 +28,7 @@ vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 
@@ -74,12 +75,12 @@ async function registerWith({ tick }: { tick: boolean }) {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <RegistrationForm
-          hasMailingList
-          eventId={4242}
-          eventTitle="Evening meditation"
-          isOnline={false}
-          questions={[]}
-          upcomingDates={[new Date('2030-10-01T18:00:00Z')]}
+          event={{
+            ...mockEvent,
+            id: 4242,
+            offersMailingList: true,
+            registrationQuestions: null,
+          }}
         />
       </QueryClientProvider>,
     )

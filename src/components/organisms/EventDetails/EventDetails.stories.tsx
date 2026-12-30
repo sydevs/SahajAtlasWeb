@@ -1,15 +1,11 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { Event } from '@/types'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-// The organisms barrel does not include EventDetails on purpose. It loads lazily
-// (see organisms/index.ts). Import it from its co-located files instead.
-import { StoryWrapper, StorySection } from '../../ladle'
-
-import { EventDetails } from './EventDetails'
-import { EventHeader } from './EventHeader'
-import { EventRegisterBar } from './EventRegister'
-
-import { useEventDisplay } from '@/hooks/use-event-display'
+// Not in the organisms barrel: it loads lazily, so it is imported from its own files.
+import { EventDetails } from '@/components/organisms/EventDetails/EventDetails'
+import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
+import { EventRegisterBar } from '@/components/organisms/EventDetails/EventRegister'
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
+import { WidgetWidthContext } from '@/config/responsive'
 import {
   mockEvent,
   mockEventCourse,
@@ -19,133 +15,110 @@ import {
   mockEventToday,
 } from '@/mocks/events'
 
-export default { title: 'Organisms' } satisfies StoryDefault
+const meta = {
+  component: EventDetails,
+  args: { event: mockEvent, basePath: `/demo/${mockEvent.id}` },
+  // The full panel anatomy: the header (title) sits above the body, which EventView orders as
+  // chips, facts, Register, actions, About, then images. On a page with no map, where Register
+  // sits in the page: over a map a narrow panel pins it to its foot (`OnAPhoneSheet`).
+  render: (args) => (
+    <WidgetModeContext value={{ ...DEFAULT_WIDGET_MODE, hasMap: false }}>
+      <div className="max-w-md border border-divider">
+        <EventHeader title={args.event.title} />
+        <EventDetails {...args} />
+      </div>
+    </WidgetModeContext>
+  ),
+} satisfies Meta<typeof EventDetails>
 
-// This shows the full panel anatomy. The header (title) sits above the body,
-// which EventView orders as chips, facts, Register, actions, About, then images.
-function Panel({ event, registerInline }: { event: Event; registerInline?: boolean }) {
-  const strings = useEventDisplay(event)
+export default meta
 
-  return (
-    <div className="max-w-md border border-divider">
-      <EventHeader title={event.title} />
-      <EventDetails
-        basePath={`/demo/${event.id}`}
-        event={event}
-        registerInline={registerInline}
-        strings={strings}
-      />
-    </div>
-  )
+type Story = StoryObj<typeof meta>
+
+/** A recurring in-person weekly class. */
+export const Default: Story = {}
+
+/**
+ * The phone sheet over the map: Register leaves the page and pins to the sheet's foot, where the
+ * view draws it, so it stays in reach however far the page scrolls. The action row stays put.
+ */
+export const OnAPhoneSheet: Story = {
+  render: (args) => (
+    // The widget's own width, said outright: with nothing above it the component asks the window,
+    // and this canvas is as wide as the reader's browser.
+    <WidgetWidthContext value={false}>
+      <div className="flex h-[560px] max-w-md flex-col border border-divider">
+        <EventHeader title={args.event.title} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <EventDetails {...args} />
+        </div>
+        <div className="border-t border-divider bg-background px-gutter py-3">
+          <EventRegisterBar basePath={args.basePath} event={args.event} />
+        </div>
+      </div>
+    </WidgetWidthContext>
+  ),
 }
 
-// Register alone, as EventView's sticky footer pins it.
-const RegisterBar = ({ event }: { event: Event }) => (
-  <EventRegisterBar basePath={`/demo/${event.id}`} event={event} strings={useEventDisplay(event)} />
-)
-
-const external: Event = {
-  ...mockEvent,
-  id: 109,
-  title: 'Regional Retreat (external booking)',
-  registrationMode: 'external',
-  externalRegistrationUrl: 'https://example.org/register',
+/** An online class in French: converted times, a hosted-from line, no Directions. */
+export const Online: Story = {
+  args: { event: { ...mockEvent, id: 108, eventType: 'online', languages: ['fr'] } },
 }
 
 /**
- * EventDetails is the redesigned event panel from issue #52. Facts appear as
- * plain text. Register is the only filled call-to-action. Secondary actions
- * appear as labeled tonal circles. Host-authored prose sits below the fold,
- * under "About".
+ * The next session is later today: the when line says so, with no chip.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="A recurring in-person weekly class." title="In Person">
-      <Panel event={mockEvent} />
-    </StorySection>
+export const Today: Story = { args: { event: mockEventToday } }
 
-    <StorySection
-      description="An online event in French — converted times, hosted-from line, no Directions."
-      title="Online"
-    >
-      <Panel event={{ ...mockEvent, id: 108, eventType: 'online', languages: ['fr'] }} />
-    </StorySection>
+/**
+ * A published listing no local coordinator has verified yet. The banner sits directly above
+ * Register, so it is read with the decision to join. It is the class page's alone: the list card
+ * and the map marker carry no mark.
+ */
+export const Unverified: Story = {
+  args: { event: { ...mockEvent, id: 110, verificationStage: 'unverified' } },
+}
 
-    <StorySection
-      description="Next session is later today — the when line says so, with no chip. Unreachable before the fixtures became clock-relative, since a far-future date always resolved to `upcoming`."
-      title="Today"
-    >
-      <Panel event={mockEventToday} />
-    </StorySection>
+/**
+ * A class held only in German, read in English: SahajCloud names it with the auto-title, and About
+ * says it is not offered in English before its description, marked German.
+ */
+export const NotOfferedInThisLanguage: Story = {
+  args: {
+    event: {
+      ...mockEvent,
+      id: 111,
+      languages: ['de'],
+      description: null,
+      translationFallback: 'de',
+    },
+  },
+}
 
-    <StorySection
-      description="A published listing no local coordinator has verified yet. The banner sits directly above Register, so it is read with the decision to join. It is the event page's alone — the same event's list card carries no mark, and neither does its map marker."
-      title="Unverified"
-    >
-      <Panel event={{ ...mockEvent, id: 110, verificationStage: 'unverified' }} />
-    </StorySection>
+/** A bounded course before its first session. */
+export const Course: Story = { args: { event: mockEventCourse } }
 
-    <StorySection
-      description="A class held only in German, read in English: SahajCloud names it with the auto-title, and About says it is not offered in English before its description, marked German. With no description of its own, a class is described in general terms."
-      title="Not offered in this language"
-    >
-      <Panel
-        event={{
-          ...mockEvent,
-          id: 111,
-          languages: ['de'],
-          description: null,
-          translationFallback: 'de',
-        }}
-      />
-    </StorySection>
+/** A course that has started: registration is closed, with a contact-to-join-late helper. */
+export const StartedCourse: Story = { args: { event: mockEventStartedCourse } }
 
-    <StorySection description="A bounded course before its first session." title="Course">
-      <Panel event={mockEventCourse} />
-    </StorySection>
+/** An ended one-off, reached by a direct link: no actions, and See nearby is the way out. */
+export const Ended: Story = { args: { event: mockEventEnded } }
 
-    <StorySection
-      description="A started course — registration closed, contact-to-join-late helper."
-      title="Started course"
-    >
-      <Panel event={mockEventStartedCourse} />
-    </StorySection>
+/** An inactive class has no Register; Contact is the emphasized action. */
+export const Inactive: Story = { args: { event: mockEventInactive } }
 
-    <StorySection
-      description="An ended one-off (direct links only) — no actions; See nearby is the way out."
-      title="Ended"
-    >
-      <Panel event={mockEventEnded} />
-    </StorySection>
-
-    <StorySection
-      description="An inactive event — no Register; Contact is the emphasized action."
-      title="Inactive"
-    >
-      <Panel event={mockEventInactive} />
-    </StorySection>
-
-    <StorySection
-      description="Registration handled off-site: the CTA becomes an external link out to the host's own page rather than opening our drawer."
-      title="External registration"
-    >
-      <Panel event={external} />
-    </StorySection>
-
-    <StorySection
-      description="Register alone, as the mobile sheet's sticky footer renders it. `registerInline={false}` is what the panel passes when Register is pinned to the footer; the action row stays in the panel."
-      title="Register bar"
-    >
-      <div className="flex max-w-md flex-col gap-4">
-        <div className="border border-divider p-3">
-          <RegisterBar event={mockEvent} />
-        </div>
-        <Panel event={mockEvent} registerInline={false} />
-      </div>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Event Details'
+/**
+ * Registration handled off-site: the call to action becomes a link out to the host's own page
+ * rather than opening the app's registration drawer.
+ */
+export const ExternalRegistration: Story = {
+  args: {
+    event: {
+      ...mockEvent,
+      id: 109,
+      title: 'Regional Retreat (external booking)',
+      registrationMode: 'external',
+      externalRegistrationUrl: 'https://example.org/register',
+    },
+  },
+}

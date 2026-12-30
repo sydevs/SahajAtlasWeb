@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Предыдущий",
-    "next": "Следующий",
     "pick_date": "Выберите дату"
   },
   "common": {
     "loading": "Загрузка…",
     "finding_classes": "Ищем занятия…",
-    "expanded_map": "Карта",
-    "display_language": "Язык интерфейса"
+    "expanded_map": "Карта"
   },
   "event": {
     "view_photo": "Открыть фото",
     "photo_position": "Фото %{current} из %{total}",
     "previous_photo": "Предыдущее фото",
     "next_photo": "Следующее фото",
-    "close_photo": "Закрыть фото",
     "copy_address": "Копировать адрес"
   },
   "filters": {
-    "remove": "Удалить: %{label}",
     "search_languages": "Поиск языков"
   },
   "search": {
     "results_showing": "Показано занятий: %{shown} из %{total}",
-    "outside_place": "Некоторые результаты находятся за пределами %{place}.",
-    "dismiss_nearby_prompt": "Скрыть"
+    "outside_place": "Некоторые результаты находятся за пределами %{place}."
   },
   "share": {
     "share_on": "Поделиться: %{platform}",

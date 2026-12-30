@@ -30,12 +30,9 @@ const ALWAYS_ANSWERED = new Set(['submit-type', 'submit-repeats', 'submit-last-k
 
 /** Each field's caption, by the id its error is keyed on, and whether it says "(optional)". */
 const fieldsOf = (html: string) =>
-  [
-    ...html.matchAll(/<label class="text-sm font-medium" for="([^"]+)">(.*?)<\/label>/g),
-    ...html.matchAll(
-      /<legend class="mb-1 text-sm font-medium" id="([^"]+)-label">(.*?)<\/legend>/g,
-    ),
-  ].map(([, key, caption]) => ({ key, optional: caption.includes('(optional)') }))
+  [...html.matchAll(/<label[^>]*? id="([^"]+)-label"[^>]*>(.*?)<\/label>/g)].map(
+    ([, key, caption]) => ({ key, optional: caption.includes('(optional)') }),
+  )
 
 const expectParity = (
   ui: ReactElement,

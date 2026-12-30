@@ -3,12 +3,12 @@ import { DayFilter, FormatFilter, LanguageFilter, MoreFilters, TimeFilter } from
 import { type EventFilters, type FilterFacets } from '@/lib/shape'
 
 export type SearchFiltersProps = {
+  /** Live counts and relevance for each option; without them no option shows a number. */
+  facets?: FilterFacets
   /** The filter values the form edits. */
   value: EventFilters
   /** Called with the next filters on every change. */
   onChange: (filters: EventFilters) => void
-  /** Live counts and relevance. Without them every group but Language shows, with no numbers. */
-  facets?: FilterFacets
 }
 
 /**

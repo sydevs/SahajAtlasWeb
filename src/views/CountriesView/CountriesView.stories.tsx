@@ -1,79 +1,110 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
-import type { StoryFallbackArg } from '@/views/story-harness'
-import type { RegionListItem } from '@/types'
+import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
+import type { ApproxLocation } from '@/lib/approx-location'
+import type { EventSlim, RegionListItem } from '@/types'
 
-import { NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
+import { SeedSearchParams } from '@/storybook'
+import { LOADING, NO_ERROR, VIEW_META, ViewStory, mockEventVariants } from '@/views/story-harness'
 import { countriesQuery } from '@/config/api'
 import { activeLocale } from '@/config/api/client'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
+import { useLocale } from '@/hooks/use-locale'
+import { eventsQuery } from '@/config/api'
 import { useApproxLocation } from '@/config/store'
+import { filtersFromParams } from '@/lib/shape'
 import { mockApproxLocation, mockCountries } from '@/mocks/regions'
 
-export default { title: 'Views' } satisfies StoryDefault
+const meta = { component: CountriesView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
 
-const EXAMPLES = {
-  'All countries': mockCountries,
-  'Single country': mockCountries.slice(0, 1),
-} as const
+export default meta
 
-type ExampleKey = keyof typeof EXAMPLES
+type Story = StoryObj<ViewArgs>
 
 // Where the visitor roughly is, as `/geo.js` would say: a town and its country, the country alone,
 // or nothing.
-const LOCATIONS = {
-  'Guessed town': mockApproxLocation,
-  'Country only': { countryCode: mockApproxLocation.countryCode },
-  None: null,
-} as const
+const GUESSED_TOWN = mockApproxLocation
+const COUNTRY_ONLY = { countryCode: mockApproxLocation.countryCode }
 
-type LocationKey = keyof typeof LOCATIONS
+/** The world list narrowed to online classes, as the "Online classes" entry opens it. */
+const ONLINE = new URLSearchParams('format=online')
+const UNANSWERED = new URLSearchParams()
+
+const onlineClasses = mockEventVariants.map((event) => ({
+  ...event,
+  eventType: 'online' as const,
+  distance: undefined,
+}))
+
+function CountriesCase({
+  location,
+  state,
+  online,
+  surface,
+}: ViewArgs & { location: ApproxLocation | null; state: StoryFallbackArg; online: boolean }) {
+  const { locale } = useLocale()
+
+  return (
+    <ViewStory
+      example={`${JSON.stringify(location)}·${online}`}
+      seed={(client: QueryClient) => {
+        client.setQueryData<RegionListItem[]>(
+          countriesQuery(activeLocale()).queryKey,
+          mockCountries,
+        )
+        client.setQueryData<number>(['online-count'], onlineClasses.length)
+        useApproxLocation.setState({ location, dismissed: false })
+
+        // Narrowed, the list is the matching classes, ranked from the visitor's own town.
+        const [longitude, latitude] = location?.place?.center ?? [0, 0]
+
+        client.setQueryData<EventSlim[]>(
+          eventsQuery(latitude, longitude, filtersFromParams(ONLINE), locale).queryKey,
+          onlineClasses,
+        )
+      }}
+      state={state}
+      surface={surface}
+    >
+      {/* Every case seeds the URL: the decorator's router outlives the story, and a filter left
+          behind would turn the countries into a list nobody seeded. */}
+      <SeedSearchParams params={online ? ONLINE : UNANSWERED}>
+        <CountriesView />
+      </SeedSearchParams>
+    </ViewStory>
+  )
+}
+
+const countriesCase = (
+  location: ApproxLocation | null,
+  { state = NO_ERROR, online = false }: { state?: StoryFallbackArg; online?: boolean } = {},
+): Story => ({
+  render: ({ surface }) => (
+    <CountriesCase location={location} online={online} state={state} surface={surface} />
+  ),
+})
 
 /**
- * CountriesView — the root screen. Its title and filter, the place search with the guessed town
- * under it ("Classes near Cambridge"; "Find my location" opens under the empty field), an "Online
- * classes" entry with its count read from the feed, then the global country list, the visitor's
- * own country first and the rest busiest first.
- *
- * The State control carries no not-found flavour: there is no slug to get wrong at the root, so no
- * dead link reaches it, and what a viewer meets is the first fetch of the session failing. The
- * drawer stack IS mounted here, unlike the app-level fallback, so it renders in the root's own
- * chrome — geocoder, filters, collapse — the panel top-left, where the country list would have been.
+ * The root: the place search with the guessed town under it, the "Online classes" entry, then
+ * every country, the visitor's own first and the rest by size.
  */
-export const Default: Story<{
-  example: ExampleKey
-  location: LocationKey
-  state: StoryFallbackArg
-}> = ({ example, location, state }) => (
-  <ViewStory
-    example={`${example}·${location}`}
-    seed={(client: QueryClient) => {
-      client.setQueryData<RegionListItem[]>(
-        countriesQuery(activeLocale()).queryKey,
-        EXAMPLES[example] ?? [],
-      )
-      useApproxLocation.setState({ location: LOCATIONS[location] ?? null, dismissed: false })
-    }}
-    state={state}
-  >
-    <CountriesView />
-  </ViewStory>
-)
+export const AllCountries = countriesCase(GUESSED_TOWN)
 
-Default.storyName = 'Countries'
-Default.args = { example: 'All countries', location: 'Guessed town', state: NO_ERROR }
-Default.argTypes = {
-  example: {
-    name: 'Example',
-    options: Object.keys(EXAMPLES),
-    control: { type: 'radio' },
-    defaultValue: 'All countries',
-  },
-  location: {
-    name: 'Location',
-    options: Object.keys(LOCATIONS),
-    control: { type: 'radio' },
-    defaultValue: 'Guessed town',
-  },
-  state: stateControl(),
-}
+/** The guess names a country but no town: that country leads the list, with no town to offer. */
+export const CountryOnlyLocation = countriesCase(COUNTRY_ONLY)
+
+/** No guess at all: no place under the field, and the countries keep their own order. */
+export const NoLocation = countriesCase(null)
+
+/**
+ * The world list narrowed to online classes (`/?format=online`), where the "Online classes" entry
+ * leads: the countries give way to the matching classes, and the page heading names them.
+ */
+export const OnlineClasses = countriesCase(GUESSED_TOWN, { online: true })
+
+/**
+ * The drawer's own chrome while the first fetch of the session is read. The root has no
+ * not-found flavour: there is no slug to get wrong, so the failures it meets are the shared fetch
+ * ones, on `Organisms/Fallbacks`.
+ */
+export const Loading = countriesCase(GUESSED_TOWN, { state: LOADING })

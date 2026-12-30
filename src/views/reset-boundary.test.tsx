@@ -13,7 +13,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { listResetKey } from '@/lib/shape'
-import { ResetErrorBoundary } from '@/components/molecules/Fallbacks/ResetErrorBoundary'
+import { ResetErrorBoundary } from '@/components/organisms/Fallbacks/ResetErrorBoundary'
 
 // The seam itself is covered in `src/lib/report*.test.ts`. Here it is mocked, so the
 // question is only whether the boundary CALLS it. The mock is partial, so only the seam is

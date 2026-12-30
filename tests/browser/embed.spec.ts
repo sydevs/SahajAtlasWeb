@@ -63,7 +63,7 @@ test.describe('a map-less embed', () => {
 
   // The 1.9 MB library must not be downloaded by an embed that draws no map. Only the map's first
   // render starts it (`loadMapLib`, #445), so nothing at module scope may import mapbox-gl again
-  // — `FullInterface` imports `Map.tsx` whatever `hasMap` says.
+  // — `FullInterface` imports `Mapbox.tsx` whatever `hasMap` says.
   test('never fetches the mapbox-gl chunk', async ({ page }) => {
     const chunks: string[] = []
     const settled = rendered(page)

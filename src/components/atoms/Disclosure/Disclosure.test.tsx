@@ -27,4 +27,20 @@ describe('Disclosure', () => {
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Shown content')
   })
+
+  it('follows `open` when a parent owns the state, whatever it started as', () => {
+    const shown = renderToStaticMarkup(
+      <Disclosure open title="More">
+        <p>Owned content</p>
+      </Disclosure>,
+    )
+    const hidden = renderToStaticMarkup(
+      <Disclosure defaultOpen open={false} title="More">
+        <p>Owned content</p>
+      </Disclosure>,
+    )
+
+    expect(shown).toContain('Owned content')
+    expect(hidden).not.toContain('Owned content')
+  })
 })

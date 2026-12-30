@@ -6,10 +6,11 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import type { Control, ControllerRenderProps, FieldError, UseFormRegister } from 'react-hook-form'
 
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
+import { RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { USER_SUBMISSION_REFUSAL_KEYS } from './refusal-copy'
@@ -19,9 +20,9 @@ import { Button } from '@/components/atoms/Button'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
 import { ModalBody, ModalFooter } from '@/components/atoms/Modal'
-import { Select, SelectItem } from '@/components/atoms/Select'
+import { Select } from '@/components/atoms/Select'
 import { Textarea } from '@/components/atoms/Textarea'
-import { type FieldControlProps, FormField } from '@/components/molecules/FormField'
+import { InputField } from '@/components/molecules/InputField'
 import api from '@/config/api'
 import { USER_SUBMISSION_VALUE_MAX, refusalCopyKey } from '@/config/api/mutate'
 import { useTurnstile } from '@/hooks/use-turnstile'
@@ -38,28 +39,14 @@ import { REPORT_EMAIL_MAX, REPORT_MESSAGE_MIN } from '@/types/report'
 import { userSubmissionValueMax } from '@/config/api/mutate'
 
 export type ReportIssueFormProps = {
-  /**
-   * The authored form this renders: the operator's own questions, from the
-   * `contact` form named on `sy-atlas-config.reportIssueForm` (issue #216).
-   * The host fetches it, so this component stays presentational.
-   */
+  /** The operator's authored `contact` form, fetched by the host (issue #216). */
   form: ReportForm
-  /**
-   * This is the auto-attached context. The host (ReportIssueModal) assembles
-   * it, rather than this component, so this stays presentational. It
-   * renders in a story or the node test lane without a Router, a query
-   * client, or a live locale.
-   */
+  /** The auto-attached context, assembled by the host so this renders without a Router. */
   context: ReportContext
-  /** Dismiss the enclosing modal — wired to Cancel and to the thank-you screen. */
+  /** Dismisses the enclosing modal. */
   onClose: () => void
-  /** Story-only: start on the thank-you screen rather than the live form. */
+  /** Opens on the thank-you screen rather than the live form, for unit specs. */
   initialSubmitted?: boolean
-  /**
-   * Pre-fill the fields, keyed by `fieldKey` (the field's position), not by
-   * the authored name. Seeded values are validated on mount, so their state shows.
-   */
-  initialValues?: ReportValues
 }
 
 const controlId = (index: number) => `report-field-${index}`
@@ -158,11 +145,11 @@ const AuthoredField = memo(function AuthoredField({
     render: (bound: ControllerRenderProps<ReportValues, string>) => ReactElement,
   ) => <Controller control={control} name={key} render={({ field: bound }) => render(bound)} />
 
-  // The field wires each control (`FieldControlProps`), as it does in every other form. Only the
-  // invalid state is the form's own: a required block with no sentence of ours (`errorCopy`) is
-  // still invalid, though the field has no error text to point at.
-  const authoredControl = (wiring: FieldControlProps) => {
-    const typed = { ...wiring, isInvalid: Boolean(error) }
+  // The field wires each control, as it does in every other form. Only the invalid state is the
+  // form's own: a required block with no sentence of ours (`errorCopy`) is still invalid, though
+  // the field has no error text to point at.
+  const authoredControl = () => {
+    const typed = { invalid: Boolean(error) }
 
     switch (field.blockType) {
       case 'textarea':
@@ -184,27 +171,16 @@ const AuthoredField = memo(function AuthoredField({
             {...typed}
             ref={bound.ref}
             name={bound.name}
+            options={(field.options ?? []).map(({ value, label }) => ({ value, label }))}
             placeholder={field.placeholder ?? undefined}
             value={typeof bound.value === 'string' ? bound.value : ''}
             onBlur={bound.onBlur}
-            onValueChange={bound.onChange}
-          >
-            {(field.options ?? []).map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </Select>
+            onChange={bound.onChange}
+          />
         ))
       case 'checkbox':
         return bindings((bound) => (
-          <Checkbox
-            {...typed}
-            appearance="checkbox"
-            checked={bound.value === true}
-            id={id}
-            onCheckedChange={bound.onChange}
-          >
+          <Checkbox {...typed} checked={bound.value === true} onChange={bound.onChange}>
             {label}
           </Checkbox>
         ))
@@ -224,29 +200,29 @@ const AuthoredField = memo(function AuthoredField({
   }
 
   return (
-    <FormField
-      announceError={false}
+    <InputField
+      silent
       error={errorCopy(field, error, t)}
       help={help}
-      // A checkbox labels itself, so its id keys only the help and error it points at.
-      {...(field.blockType === 'checkbox' ? { name: id } : { htmlFor: id })}
-      label={label}
-      optional={!field.required}
+      // A checkbox draws its own label, so the field shows none.
+      label={field.blockType === 'checkbox' ? undefined : label}
+      name={id}
+      required={Boolean(field.required)}
     >
-      {authoredControl}
-    </FormField>
+      {authoredControl()}
+    </InputField>
   )
 })
 
 /**
  * The report-issue form (issues #79, #103 and #216): the questions an operator authored on
  * SahajCloud, over the auto-attached `context` the viewer never types, behind a Turnstile challenge.
+ * Open it through `ReportIssueModal`, which assembles that context.
  *
  * Submit POSTs a `contact` row NAMING that form to SahajCloud's shared `/api/user-submissions`
  * (sydevs/SahajCloud#695, #813), which verifies the token, screens for spam and hands the message
  * to a delivery job. **The thank-you screen is derived from the mutation's own success and nothing
  * else**: it was once set beside a `window.alert`, so every report "sent" and none went anywhere.
- * This form is reached BECAUSE something already failed, so its failure state must be the honest one.
  *
  * The modal unmounts its content on close, so a reopened form remounts fresh, with a new challenge.
  */
@@ -255,7 +231,6 @@ export function ReportIssueForm({
   context,
   onClose,
   initialSubmitted = false,
-  initialValues,
 }: ReportIssueFormProps) {
   const { t } = useTranslation()
   const {
@@ -273,11 +248,7 @@ export function ReportIssueForm({
   const fields = useMemo(() => renderableFields(form), [form])
   const schema = useMemo(() => reportValuesSchema(fields), [fields])
   const resolver = useMemo(() => zodResolver(schema), [schema])
-  const defaultValues = useMemo(
-    () => ({ ...reportDefaultValues(fields), ...initialValues }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only in effect: RHF reads this once, and `initialValues` is story-only
-    [fields],
-  )
+  const defaultValues = useMemo(() => reportDefaultValues(fields), [fields])
 
   const mutation = useMutation({
     mutationFn: api.sendReport,
@@ -298,7 +269,6 @@ export function ReportIssueForm({
     control,
     register,
     handleSubmit,
-    trigger,
     formState: { errors, isValid },
   } = useForm<ReportValues>({
     resolver,
@@ -308,12 +278,6 @@ export function ReportIssueForm({
     mode: 'onChange',
     defaultValues,
   })
-
-  // Pre-filled values are shown already validated — an empty form still starts clean.
-  useEffect(() => {
-    if (initialValues) void trigger()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: re-validating on every `initialValues` identity change would fight the user's own edits
-  }, [])
 
   if (submitted) {
     // The operator's own confirmation copy, when they authored one. Ours is the fallback, and it
@@ -368,7 +332,7 @@ export function ReportIssueForm({
     >
       <ModalBody>
         <div className="flex flex-col gap-4 py-2">
-          {/* `announceError={false}` on every field, because this form is the shape FormField's
+          {/* `silent` on every field, because this form is the shape InputField's
               default is wrong for (issue #102): it validates on every keystroke and gates Send on
               `isValid`, so there is no failed submit to announce — only an assertive interruption
               on the first character typed. `aria-describedby` still wires each error to its field. */}
@@ -390,30 +354,19 @@ export function ReportIssueForm({
 
           {blocked && (
             <Alert
+              actions={[{ label: t('errors.page.retry'), icon: RotateCw, onClick: retryChallenge }]}
               className="w-full"
               color="secondary"
               description={t('common.form_errors.captcha_blocked')}
               role="alert"
-            >
-              <Button
-                className="mt-2"
-                color="secondary"
-                size="sm"
-                variant="bordered"
-                onClick={retryChallenge}
-              >
-                {t('errors.page.retry')}
-              </Button>
-            </Alert>
+            />
           )}
 
           {/* A failed submit is the one thing here worth interrupting a screen reader for, unlike
-              the field errors above (`announceError={false}`), which fire per keystroke on a form
+              the field errors above (`silent`), which fire per keystroke on a form
               that gates its own submit. The typed message stays in the fields behind this, so the
               retry costs nothing to compose. */}
-          {failed && (
-            <Alert align="start" color="danger" description={failureMessage} role="alert" />
-          )}
+          {failed && <Alert color="danger" description={failureMessage} role="alert" />}
         </div>
       </ModalBody>
 
@@ -428,7 +381,7 @@ export function ReportIssueForm({
         <Button
           color="primary"
           disabled={!isValid || !token}
-          isLoading={mutation.isPending}
+          loading={mutation.isPending}
           type="submit"
           variant="flat"
         >

@@ -150,7 +150,7 @@ export async function announceEmbed(args: {
 
   // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever a
   // domain type happens to hold — see that type for what the implicit version cost. With no loader
-  // nothing was probed: the standalone dev entry and every Ladle story mount the widget directly,
+  // nothing was probed: the standalone dev entry and every Storybook story mount the widget directly,
   // and an app's map is the one surface that reports without one — about our own page.
   const body = observed
     ? { ...observed, locale, ...identity }

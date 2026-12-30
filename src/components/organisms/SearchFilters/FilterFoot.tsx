@@ -59,7 +59,7 @@ export function FilterFoot({
       )}
       {removal && (
         <Button className="min-w-0 flex-1" color="primary" onClick={removal.apply}>
-          <span className="truncate">{removal.label}</span>
+          {removal.label}
         </Button>
       )}
       {count !== 0 && (

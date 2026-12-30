@@ -5,13 +5,14 @@ import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
-import { Spinner } from '@/components/atoms/Spinner'
+import { SpinnerGlyph } from '@/components/atoms/Icons'
 
 export interface LoadMoreProps {
-  /** What the control offers next — `null` when everything is revealed. */
-  more: RevealMore | null
-  /** Rows on screen, and rows reachable — for the polite announcement. */
+  /** What the control offers next. Left out once everything is revealed. */
+  more?: RevealMore
+  /** Rows on screen, for the polite announcement. */
   shown: number
+  /** Rows reachable, for the same announcement. */
   total: number
   /**
    * Whether a reveal has happened yet. The live region is always mounted. A
@@ -45,7 +46,7 @@ export interface LoadMoreProps {
  * The foot of the search results list: the reveal control plus the polite live region that
  * reports the new total.
  *
- * It stays mounted even when `more` is `null`, because the LAST press unmounts the button — a
+ * It stays mounted even with no `more`, because the LAST press unmounts the button — a
  * live region inside it would vanish in the same commit as the change it exists to announce.
  *
  * `more` carries WHICH reveal is on offer. `'farther'` reaches past the distance boundary and is
@@ -68,7 +69,7 @@ export function LoadMore({
 
   // `onReveal` is a fresh closure every render, so a ref holds it and the observer's dependency
   // list stays `auto` alone. Otherwise a fresh IntersectionObserver each render fires at once for
-  // an already-visible target, turning every re-render into another reveal. `EventListItem` uses
+  // an already-visible target, turning every re-render into another reveal. `EventCard` uses
   // the same mount-once-with-a-live-ref shape for the pin highlight.
   const revealRef = useRef(onReveal)
 
@@ -99,7 +100,7 @@ export function LoadMore({
     // under every fully-revealed list.
     <div className={clsx('flex flex-col items-center gap-2 px-gutter', more && 'py-4')}>
       {more && (
-        // Busy, never `disabled`, and not through the Button's own `isLoading`, which also sets
+        // Busy, never `disabled`, and not through the Button's own `loading`, which also sets
         // `disabled`: a browser unfocuses a disabled element, so a keyboard user pressing this
         // would be dropped to <body> and never brought back. `aria-busy` says the same without
         // leaving the tab order, and the parent's `pending` guard makes a second press a no-op.
@@ -111,7 +112,7 @@ export function LoadMore({
           variant="flat"
           onClick={() => onReveal('press')}
         >
-          {loading && <Spinner decorative color="current" size="sm" />}
+          {loading && <SpinnerGlyph aria-hidden className="size-5" />}
           {more === 'farther' ? t('search.results.farther') : t('common.chrome.show_more')}
         </Button>
       )}

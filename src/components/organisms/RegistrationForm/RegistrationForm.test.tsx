@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegistrationForm } from './RegistrationForm'
 
 import { USER_SUBMISSION_VALUE_MAX } from '@/config/api/mutate'
+import { mockEvent } from '@/mocks/events'
 
 // The SDK is stubbed at the boundary, so importing the form's `api` module cannot
 // reach a network client. `@/config/i18n` is stubbed for the same reason — the real
@@ -30,20 +31,18 @@ const consent = vi.hoisted(() => {
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => (key === 'registration.form.privacy_policy' ? consent.text : key),
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 
 const render = (ui: ReactElement) =>
   renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 
+const plain = { ...mockEvent, id: 42, title: 'Evening meditation', registrationQuestions: null }
+
 const form = (
   <RegistrationForm
-    eventId={42}
-    eventTitle="Evening meditation"
-    isOnline={false}
-    questions={['experience', 'questions']}
-    upcomingDates={[new Date('2026-10-01T18:00:00Z')]}
+    event={{ ...plain, registrationQuestions: { experience: true, questions: true } }}
   />
 )
 
@@ -68,37 +67,22 @@ describe('RegistrationForm', () => {
   it('caps the name, which rides in the blob beside the answers', () => {
     const html = render(form)
 
-    expect(html).toMatch(new RegExp(`id="name"[^>]*maxlength="${USER_SUBMISSION_VALUE_MAX}"`, 'i'))
+    expect(html).toMatch(
+      new RegExp(`<input(?=[^>]*\\bid="name")[^>]*maxlength="${USER_SUBMISSION_VALUE_MAX}"`, 'i'),
+    )
   })
 
   // The opt-in spawns a linked subscribe row server-side, and SahajCloud resolves whether any
   // list would receive it. Offering the box where none would is a promise nobody keeps.
   it('offers the mailing-list opt-in only when the event offers a list', () => {
-    const offered = render(
-      <RegistrationForm
-        hasMailingList
-        eventId={42}
-        eventTitle="Evening meditation"
-        isOnline={false}
-        questions={[]}
-        upcomingDates={[new Date('2026-10-01T18:00:00Z')]}
-      />,
-    )
+    const offered = render(<RegistrationForm event={{ ...plain, offersMailingList: true }} />)
 
     expect(offered).toContain('registration.form.subscribe')
     expect(offered).toContain('role="checkbox"')
 
     for (const ui of [
       form,
-      <RegistrationForm
-        key="false"
-        eventId={42}
-        eventTitle="Evening meditation"
-        hasMailingList={false}
-        isOnline={false}
-        questions={[]}
-        upcomingDates={[new Date('2026-10-01T18:00:00Z')]}
-      />,
+      <RegistrationForm key="false" event={{ ...plain, offersMailingList: false }} />,
     ]) {
       const html = render(ui)
 
@@ -156,17 +140,7 @@ describe('RegistrationForm', () => {
   })
 
   it('offers the invite open on the confirmation, with Share and Copy link but no QR code', () => {
-    const html = render(
-      <RegistrationForm
-        initialSubmitted
-        eventId={42}
-        eventTitle="Evening meditation"
-        eventUrl="https://atlas.example/e/42"
-        isOnline={false}
-        questions={[]}
-        upcomingDates={[new Date('2026-10-01T18:00:00Z')]}
-      />,
-    )
+    const html = render(<RegistrationForm initialSubmitted event={plain} />)
 
     expect(html).toMatch(/<h3[^>]*>registration\.form\.invite_friend<\/h3>/)
     // Open as a section, not a disclosure the visitor has to expand first.
@@ -178,6 +152,16 @@ describe('RegistrationForm', () => {
     expect(html).not.toContain('type="submit"')
   })
 
+  // Only an unpublished draft in live preview has no `webUrl`; a heading over nothing to press
+  // is worse than no invite (issue #115).
+  it('leaves the invite out for a class with no link to give', () => {
+    const html = render(<RegistrationForm initialSubmitted event={{ ...plain, webUrl: null }} />)
+
+    expect(html).toContain('registration.form.followup')
+    expect(html).not.toContain('registration.form.invite_friend')
+    expect(html).not.toContain('share.copy_link')
+  })
+
   describe('consent line', () => {
     const consentLine = (html: string) =>
       /<p class="([^"]*)">By registering[\s\S]*?<\/p>/.exec(html)
@@ -186,7 +170,7 @@ describe('RegistrationForm', () => {
       const html = render(form)
 
       expect(html).toMatch(
-        /By registering you agree, in accordance with our <a [^>]*href="https:\/\/wemeditate\.com\/privacy"[^>]*>privacy policy<\/a>\./,
+        /By registering you agree, in accordance with our <a [^>]*href="https:\/\/wemeditate\.com\/privacy"[^>]*>privacy policy<svg[\s\S]*?<\/svg><\/a>\./,
       )
       expect(html).not.toContain('&lt;link&gt;')
 

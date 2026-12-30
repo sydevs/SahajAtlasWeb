@@ -1,47 +1,33 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { Globe } from 'lucide-react'
 
-import { Link } from './Link'
+import { Link } from '@/components/atoms/Link'
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+const meta = {
+  component: Link,
+  args: { href: '/gb/england/cambridge', children: 'Cambridge' },
+} satisfies Meta<typeof Link>
 
-/**
- * Link — a styled link. Internal targets route through react-router. External
- * ones render a plain anchor, with a safe rel and an optional new-tab glyph.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="Colour variants (governed by the global link-colour rule)."
-      title="Colours"
-    >
-      <div className="flex flex-wrap items-center gap-4">
-        <Link color="neutral" href="/">
-          Default
-        </Link>
-        <Link color="foreground" href="/">
-          Foreground
-        </Link>
-        <Link color="primary" href="/">
-          Primary
-        </Link>
-        <Link color="contrast" href="/">
-          Contrast
-        </Link>
-      </div>
-    </StorySection>
+export default meta
 
-    <StorySection title="External (new tab)">
-      <Link isExternal showAnchorIcon href="https://example.com">
-        Opens in a new tab
-      </Link>
-    </StorySection>
+type Story = StoryObj<typeof meta>
 
-    <div />
-  </StoryWrapper>
-)
+/** A place in a line of copy: it takes the text around it, and routes inside the widget. */
+export const Default: Story = {}
 
-Default.storyName = 'Link'
+/** A class's booking page: it opens in a new tab, with a safe `rel`, and says so with the arrow. */
+export const External: Story = {
+  args: { href: 'https://example.com', external: true, children: 'Book on the class website' },
+}
+
+/** A call to action that navigates, drawn as a Button: a class's Website tile. */
+export const AsButton: Story = {
+  args: {
+    href: 'https://example.com',
+    external: true,
+    variant: 'flat',
+    icon: Globe,
+    children: 'Website',
+  },
+}

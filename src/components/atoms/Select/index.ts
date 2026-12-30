@@ -1,1 +1,1 @@
-export { Select, SelectItem, FieldTrigger, fieldChrome } from './Select'
+export { Select, FieldTrigger, fieldChrome } from './Select'

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { mockEventImages } from '../../src/mocks/events'
 import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
 
@@ -20,7 +21,10 @@ async function openLightbox(page: Page) {
   await control(mockEventImages[0].alt!).click()
   await expect(atlas.getByRole('dialog')).toBeFocused()
 
-  return [a11y.event.close_photo, a11y.event.previous_photo, a11y.event.next_photo].map(control)
+  const inDialog = (name: string) =>
+    atlas.getByRole('dialog').getByRole('button', { name, exact: true })
+
+  return [en.common.chrome.close, a11y.event.previous_photo, a11y.event.next_photo].map(inDialog)
 }
 
 // Watched failing with the patch gone: Tab leaves the last control for the host's page, so the

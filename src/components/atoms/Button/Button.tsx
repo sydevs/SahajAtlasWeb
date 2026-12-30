@@ -1,15 +1,16 @@
 import { type ComponentProps, type ReactNode } from 'react'
 
+import { Tooltip } from './Tooltip'
+
 import { tv, type VariantProps } from '@/styles/tv'
-import { Spinner } from '@/components/atoms/Spinner/Spinner'
-import { atlasError, reportInternalError } from '@/lib/report'
-import { isSafeHref } from '@/lib/shape'
+import { type ColorRole, type IconType } from '@/components/atoms/props'
+import { Glyph, SpinnerGlyph } from '@/components/atoms/Icons'
 
 /**
  * The shared control surface. It holds the colour × variant matrix, the size
  * scale, the corner radius, and the icon-only sizing. It is exported because it
- * skins more than one component: Button applies it to its own root, and the
- * Fallbacks contact row skins a `Link` with it. Sharing one recipe keeps
+ * skins more than one component: Button applies it to its own root, and `Link` applies it when
+ * it looks like a button. Sharing one recipe keeps
  * `color`, `variant`, `size`, and `radius` meaning the same thing everywhere.
  *
  * The matrix uses literal classes, not classes built at runtime. Tailwind's
@@ -18,7 +19,7 @@ import { isSafeHref } from '@/lib/shape'
 export const controlSurface = tv({
   base: 'inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap transition-[background,color,opacity]',
   variants: {
-    color: { primary: '', secondary: '', contrast: '', neutral: '' },
+    color: { primary: '', secondary: '', contrast: '', neutral: '', current: '' },
     variant: {
       solid: '',
       flat: '',
@@ -40,6 +41,8 @@ export const controlSurface = tv({
      * that meet take each other's pixels, leaving both short. `lg` is already past the floor.
      */
     size: {
+      /** The small dismiss control: no box of its own, only the glyph and its 44px tap area. */
+      xs: '',
       sm: 'h-8 px-3 text-sm pointer-coarse:h-11',
       md: 'h-10 px-4 text-sm pointer-coarse:h-11',
       lg: 'h-12 px-6 text-base',
@@ -59,7 +62,7 @@ export const controlSurface = tv({
      * titles, where the default flex-shrink squashes the square and the hover surface with
      * it. Independent of `radius` — a square icon button asks for `radius: 'sm'`.
      */
-    isIconOnly: { true: 'shrink-0 px-0', false: '' },
+    iconOnly: { true: 'shrink-0 px-0', false: '' },
   },
   compoundVariants: [
     // solid: a dark brand background with WHITE text in light mode — even a pale secondary
@@ -164,26 +167,26 @@ export const controlSurface = tv({
     { color: 'secondary', variant: 'link', class: 'text-secondary-11' },
     { color: 'contrast', variant: 'link', class: 'text-contrast-11' },
     { color: 'neutral', variant: 'link', class: 'text-foreground' },
+    // ⚠ Dimmed only as far as 3:1 allows on a tinted fill: 3.2:1 at 80% in light mode, 2.3:1 at
+    // 60% (#432). Opacity is also what hover does, so the `focus-ring` is what tells a keyboard
+    // user where they are (#102).
+    {
+      color: 'current',
+      class: 'bg-transparent opacity-80 hover:opacity-100 focus-visible:opacity-100',
+    },
     // A link has no surface to size, so it sits on the line like text. The base's `touch-target`
     // still gives it the 44px tap area on a touch screen.
     { variant: 'link', class: 'h-auto px-0 pointer-coarse:h-auto' },
     // Icon-only controls are square. The width tracks the height from the size
     // scale. So the control stays square, and the circle stays round, at every size.
-    { isIconOnly: true, size: 'sm', class: 'w-8 pointer-coarse:w-11' },
-    { isIconOnly: true, size: 'md', class: 'w-10 pointer-coarse:w-11' },
-    { isIconOnly: true, size: 'lg', class: 'w-12' },
+    { iconOnly: true, size: 'sm', class: 'w-8 pointer-coarse:w-11' },
+    { iconOnly: true, size: 'md', class: 'w-10 pointer-coarse:w-11' },
+    { iconOnly: true, size: 'lg', class: 'w-12' },
     // Icon-only bordered controls keep a slightly heavier 1.5px outline. A 1px
     // hairline looks like a rendering artifact around a small circle. Labelled
     // bordered buttons stay at 1px.
-    { isIconOnly: true, variant: 'bordered', class: 'border-[1.5px]' },
+    { iconOnly: true, variant: 'bordered', class: 'border-[1.5px]' },
   ],
-  defaultVariants: {
-    color: 'neutral',
-    variant: 'solid',
-    size: 'md',
-    radius: 'sm',
-    isIconOnly: false,
-  },
 })
 
 const button = tv({
@@ -198,117 +201,157 @@ const button = tv({
   ],
 })
 
-type ButtonOwnProps = VariantProps<typeof button> & {
-  /**
-   * A toolbar control holding an answer, such as a filter with one chosen: filled in primary. A
-   * `bordered` control fills `solid`; the others keep their variant, taking `primary`'s row. It
-   * says nothing to assistive technology — a toggle still sets `aria-pressed` itself.
-   */
-  selected?: boolean
-  isLoading?: boolean
-  children?: ReactNode
-  className?: string
+type ButtonVariants = VariantProps<typeof button>
+
+type ButtonLook = {
+  /** The palette role that tints it. `current` is for an `Alert` or `Chip`'s dismiss button: it takes the text colour of the surface it sits on. */
+  color?: ColorRole | 'current'
+  /** How much surface it draws. */
+  variant?: ButtonVariants['variant']
+  /** Its height and padding. Every size is at least 44px tall on a touch screen. `xs` is for an `Alert` or `Chip`'s dismiss button. */
+  size?: ButtonVariants['size']
+  /** Its corners: the panel's shared 8px, or fully round. */
+  radius?: ButtonVariants['radius']
 }
 
-// This renders a real <button> by default, or an <a> when given an `href`. Each
-// arm carries its own element props and keyboard semantics. `disabled` is
-// omitted from the anchor arm on purpose. An <a> has no disabled state.
-// Accepting the prop would still typecheck, but it would ship a fully clickable
-// link, since the attribute is inert on an anchor. A disabled link-button should
-// render as a <button> instead.
-export type ButtonProps =
-  | (ButtonOwnProps & Omit<ComponentProps<'button'>, 'color'>)
-  | (ButtonOwnProps & { href: string } & Omit<ComponentProps<'a'>, 'color' | 'disabled'>)
+/** Content: a label with an optional glyph before it, or the glyph alone with the label as its hint. */
+type ButtonContent =
+  | {
+      /** The label. A string truncates with an ellipsis when the control is too narrow for it. */
+      children: ReactNode
+      /** A glyph drawn before the label, at the size that goes with `size`. */
+      icon?: IconType
+      /** Draws the glyph alone. The label becomes its tooltip and its screen-reader name. */
+      iconOnly?: false
+    }
+  // The label is the name, so a second one could only contradict the hint a sighted viewer reads.
+  | { children: string; icon: IconType; iconOnly: true; 'aria-label'?: never }
+
+export type ButtonProps = ButtonLook &
+  ButtonContent & {
+    /** Shows a spinner while the action it started runs. It takes the icon's place. */
+    loading?: boolean
+    /** Fills a toolbar control that holds an answer, such as a filter with one chosen. It says nothing to a screen reader: a toggle still sets `aria-pressed` itself. */
+    selected?: boolean
+  } & Omit<ComponentProps<'button'>, 'color' | 'children'>
 
 /** Where a row of toolbar controls sits: in a view's toolbar, or floating over the map. */
 export type ToolbarVariant = 'inline' | 'floating'
 
+const TOOLBAR_LOOK = {
+  floating: { variant: 'floating', size: 'md', radius: 'full' },
+  inline: { variant: 'bordered', size: 'sm', radius: 'full' },
+  header: { variant: 'ghost', size: 'sm' },
+} as const
+
 /**
- * A toolbar control's look on each surface: a pill lifted off the map, or a smaller, unlifted one
- * beside a toolbar's own controls.
+ * A toolbar control's look on each surface: a pill lifted off the map, a smaller, unlifted one
+ * beside a toolbar's own controls, or a drawer header's quiet icon.
  */
-export const toolbarButton = (surface: ToolbarVariant) =>
-  surface === 'floating'
-    ? ({ variant: 'floating', size: 'md', radius: 'full' } as const)
-    : ({ variant: 'bordered', size: 'sm', radius: 'full' } as const)
+export const toolbarButton = <Surface extends keyof typeof TOOLBAR_LOOK>(surface: Surface) =>
+  TOOLBAR_LOOK[surface]
 
-const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
+// The glyph's font size, which is its edge: one per `size`, a step larger when no label sits
+// beside it. A call site changes one glyph with `icon:text-[Npx]` on the control's `className`.
+const GLYPH_SIZE = {
+  labelled: { xs: 'text-[14px]', sm: 'text-[18px]', md: 'text-[18px]', lg: 'text-[20px]' },
+  only: { xs: 'text-[14px]', sm: 'text-[20px]', md: 'text-[20px]', lg: 'text-[24px]' },
+} as const
+const SPINNER_SIZE = {
+  xs: 'text-[14px]',
+  sm: 'text-[20px]',
+  md: 'text-[20px]',
+  lg: 'text-[32px]',
+} as const
 
-// Button takes a ref so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
-// popover triggers can attach theirs to the underlying element — it rides in each arm's own props,
-// so no cast picks between the two elements. Both arms carry `data-vaul-no-drag`: vaul reads a tap
-// with any movement as a drag and swallows the click.
-export function Button({
-  color,
-  variant,
-  size,
-  radius,
-  isIconOnly,
-  selected = false,
-  isLoading = false,
+type ControlContentProps = {
+  children?: ReactNode
+  icon?: IconType
+  size: NonNullable<ButtonVariants['size']>
+  /** Draws the spinner where the glyph goes, and before a label that has none. */
+  loading?: boolean
+}
+
+/**
+ * What a control draws inside: its glyph at the size that goes with `size`, or the spinner in its
+ * place, then the label. A string label is wrapped so it truncates without clipping the control's
+ * touch target. Shared with `Link`, which can look like a button.
+ */
+export function ControlContent({
   children,
+  icon: Icon,
+  size,
+  loading = false,
+}: ControlContentProps) {
+  const iconOnly = Icon != null && (children == null || children === false)
+  const glyph = Icon && (
+    <Glyph className={GLYPH_SIZE[iconOnly ? 'only' : 'labelled'][size]} icon={Icon} />
+  )
+
+  return (
+    <>
+      {/* The spinner takes the glyph's place, and precedes a label that has none. */}
+      {loading ? <Glyph className={SPINNER_SIZE[size]} icon={SpinnerGlyph} /> : glyph}
+      {typeof children === 'string' ? (
+        <span className="min-w-0 truncate literal-count">{children}</span>
+      ) : (
+        children
+      )}
+    </>
+  )
+}
+
+// Button takes a ref so Radix `asChild` slots and floating-ui popover triggers can attach theirs.
+// It carries `data-vaul-no-drag`: vaul reads a tap with any movement as a drag and swallows the
+// click. ⚠ The defaults are written here, where the Docs page reads them.
+/**
+ * The app's one control, a `<button>`: it runs an action. `solid` is a screen's main action,
+ * `flat` and `bordered` are secondary, `ghost` is for toolbars and headers, `floating` sits over
+ * the map, and `link` reads as text. For anything that navigates, use `Link`, which takes the same
+ * looks.
+ */
+export function Button({
+  children,
+  icon: Icon,
+  color = 'neutral',
+  variant = 'solid',
+  size = 'md',
+  radius = 'sm',
+  iconOnly = false,
+  loading = false,
+  selected = false,
+  disabled,
+  type = 'button',
   className,
   ...props
 }: ButtonProps) {
+  // Holding an answer it fills in primary: an outline fills solid, the others take primary's row.
   const classes = button({
     color: selected ? 'primary' : color,
     variant: selected && variant === 'bordered' ? 'solid' : variant,
     size,
     radius,
-    isIconOnly,
+    iconOnly,
     className,
   })
-  const content = (
-    <>
-      {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
-      {children}
-    </>
-  )
+  // Alone, the glyph is named by the label it does not draw.
+  const name = iconOnly && typeof children === 'string' ? children : undefined
 
-  if ('href' in props && props.href != null) {
-    const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
-
-    // The shared gate, `lib/shape/href.ts`, with the `Link` atom's failure mode rather than
-    // a second one of its own. The `.ics` download never comes through here — `downloadIcs`
-    // (`AddToCalendar`) builds its own `blob:` URL on a detached anchor — so keeping `blob:`
-    // out of the allowed set costs it nothing.
-    if (!isSafeHref(href)) {
-      reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
-
-      // Like `Link`'s span, this one takes NO props: `aria-label`, `id` and `onClick` go the
-      // way of `target` and `rel`, so an `isIconOnly` Button degrades to unnamed content.
-      // Accepted because a refusal is a developer error, found in the report, not a state
-      // the app must design around.
-      return <span className={classes}>{content}</span>
-    }
-
-    return (
-      <a
-        data-vaul-no-drag
-        aria-busy={isLoading || undefined}
-        className={classes}
-        href={href}
-        rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
-        target={target}
-        {...anchorProps}
-      >
-        {content}
-      </a>
-    )
-  }
-
-  const { disabled, type = 'button', ...buttonProps } = props as ComponentProps<'button'>
-
-  return (
+  const control = (
     <button
       data-vaul-no-drag
-      aria-busy={isLoading || undefined}
+      aria-busy={loading || undefined}
+      aria-label={name}
       className={classes}
-      disabled={disabled || isLoading}
+      disabled={disabled || loading}
       type={type}
-      {...buttonProps}
+      {...props}
     >
-      {content}
+      <ControlContent icon={Icon} loading={loading} size={size}>
+        {iconOnly ? undefined : children}
+      </ControlContent>
     </button>
   )
+
+  return name ? <Tooltip text={name}>{control}</Tooltip> : control
 }

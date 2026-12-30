@@ -9,7 +9,7 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
 
 export type ImageGalleryProps = {
-  /** An image without a `url` is skipped. */
+  /** The pictures, in the order the lightbox steps through. ⚠ An image without a `url` is skipped. */
   images: EventImage[]
 }
 
@@ -34,7 +34,7 @@ const focusDialog = (event: Event) => {
 /**
  * A two-column masonry of images, each opening a full-screen lightbox at itself. The lightbox is a
  * Radix Dialog portaled through `overlayContainer()`, so Radix owns the focus trap, Esc and scroll
- * lock, and it stays inside a frame.
+ * lock, and it stays inside a frame. A single image spans the width, and none renders nothing.
  */
 export function ImageGallery({ images }: ImageGalleryProps) {
   const { t, i18n } = useTranslation()
@@ -122,7 +122,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
               </Dialog.Title>
 
               <div className="flex shrink-0 justify-end p-2">
-                <Dialog.Close aria-label={t('event.a11y.close_photo')} className={control}>
+                <Dialog.Close aria-label={t('common.chrome.close')} className={control}>
                   <X size={20} />
                 </Dialog.Close>
               </div>

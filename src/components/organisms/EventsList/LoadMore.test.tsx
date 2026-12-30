@@ -14,7 +14,7 @@ vi.mock('react-i18next', () => ({
         'search.results.farther': 'Show distant events',
         'search.a11y.results_showing': `Showing ${opts?.shown} of ${opts?.total} classes`,
       })[key] ?? key,
-    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {} },
+    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
   }),
 }))
 
@@ -63,7 +63,7 @@ describe('LoadMore', () => {
   })
 
   it('drops the button once everything is revealed', () => {
-    const html = render({ more: null, announce: true })
+    const html = render({ more: undefined, announce: true })
 
     expect(html).not.toContain('<button')
     // The live region survives the button it sat beside. The LAST press is

@@ -61,4 +61,4 @@ not clear-cut.
   brand name appears in any file on its `COPY_FILES` list (#156). It fired once on a comment
   reflowed onto one line. The hyphenated form is safe. The spaced form is not.
 - **Keep each lint ignore narrow and commented** (`docs/rules/mapbox.md`).
-- Ladle renders a story's leading JSDoc as its description.
+- Storybook reads a component's leading JSDoc as its description (`STORYBOOK.md`).

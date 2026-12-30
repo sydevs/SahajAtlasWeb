@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme'
 export type PinPoint = { latitude: number; longitude: number }
 
 export type PinMapProps = {
+  /** Where the pin stands, held by its owner, who passes back every move. */
   point: PinPoint
   /** Called with each new position: all through a drag, and on each arrow key. */
   onMove: (point: PinPoint) => void
@@ -33,7 +34,7 @@ const NUDGES: Record<string, [number, number]> = {
 }
 
 // Larger than a pin on the atlas map, so the move arrows read and a finger finds them.
-const MOVABLE_PIN_SIZE = 1.2
+const MOVABLE_PIN_SCALE = 1.2
 
 // How close to the edge a nudged pin may land before the map follows it. Wider than the pin's own
 // art, so the whole mark stays in view rather than half of it.
@@ -47,7 +48,8 @@ const SPOKEN_PLACES = 5
  * A small map holding one pin the visitor places themselves — the venue's own point, which
  * SahajCloud stores. ⚠ **A pin that only drags fails WCAG 2.5.7**, so the pin is a button the
  * arrow keys move, and a live region speaks where it landed. A drag and a key press call `onMove`
- * alike, so nothing downstream can tell them apart; a drag speaks only where it ends.
+ * alike, so nothing downstream can tell them apart; a drag speaks only where it ends. Use it under
+ * a picked venue address; use `Mapbox` for the atlas map.
  */
 export function PinMap({ point, onMove }: PinMapProps) {
   const { t } = useTranslation()
@@ -141,7 +143,7 @@ export function PinMap({ point, onMove }: PinMapProps) {
               }}
             >
               {/* The contrast colour, since the atlas map highlights this same place in it. */}
-              <MapMarker color="contrast" icon="move" shape="pin" size={MOVABLE_PIN_SIZE} />
+              <MapMarker color="contrast" icon="move" scale={MOVABLE_PIN_SCALE} shape="pin" />
             </button>
           </Marker>
         </ReactMapGL>

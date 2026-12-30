@@ -88,8 +88,8 @@ pnpm test:browser # build for the browser lane, then Playwright against fixtures
 pnpm test:coverage # the unit lane with coverage, failing under its floor (CI's gate job runs this one)
 pnpm size         # eager-payload budget (CI gate — run after pnpm build)
 pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (after pnpm build)
-pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
-pnpm test:a11y    # the accessibility gate, in a browser (CI gate — after pnpm ladle:build)
+pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + storybook:build)
+pnpm test:a11y    # the accessibility gate, in a browser (CI gate — after pnpm storybook:build)
 pnpm format:check # prettier over every file it formats, docs included (CI gate); pnpm format fixes
 pnpm knip         # unused files, exports and deps (CI gate) — delete, un-export, or add a reasoned knip.json entry
 ```
@@ -155,6 +155,10 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   opens over it on request, and the widget adapts to its own box, not the window. Detail and
   reasoning: `src/components/AGENTS.md` (#107, #161, #169). Never put `contain: layout` on the widget's
   scope root.
+- **UI components**: before building or changing UI, look the component up.
+  `pnpm exec storybook tools docs list --no-attach` lists every atom, molecule and organism, and
+  `pnpm exec storybook tools docs show --id <id> --no-attach` gives its description, props and
+  usage examples. Conventions: `STORYBOOK.md`.
 - **Map**: layer definitions live in `src/components/organisms/Mapbox/layers.ts`. Never
   inline layer paint or layout in JSX. Camera control goes through the `MapController`
   seam (`src/hooks/use-map-controller.tsx`), a no-op when `map=false`, so no view needs to
@@ -170,7 +174,7 @@ secrets must never reach client code — the bundle is public.
 ## Deployment
 
 Two Cloudflare sites deploy from this repo, both on Workers static assets: the app,
-`sahajatlas-web`, serving `sahajatlas.com`, and the Ladle playground, `sahajatlas-design`
+`sahajatlas-web`, serving `sahajatlas.com`, and the Storybook component library, `sahajatlas-design`
 (#266, #279, #280, #283). ⚠ `sahajatlas.pages.dev` is withdrawn rather than redirected, and
 claimable by anyone since #283 deleted the project behind it. Source maps are
 uploaded, then deleted — never deployed (#130). Topology, the `public/` deploy files, the
@@ -230,7 +234,7 @@ Validate only what your change can break:
   `pnpm knip` beside it** — the lean gate runs neither, and it is a Protected Path no unattended
   run can extend, so a doc edit or an export nothing imports passes locally and reds the required
   check (#468). Run `pnpm test:browser` when the
-  change reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and
+  change reaches what a host page renders or requests. Leave `storybook:build`, `check:wrangler` and
   smoke to CI unless you are debugging one.
 
 Never add `@testing-library/react` or make jsdom the default — a spec opts in per file with

@@ -1,5 +1,5 @@
-// SahajCloud's responses as they cross the wire, for the browser lane (`tests/browser/`) and Ladle
-// (`.ladle/backend.ts`), which both answer every SahajCloud request from here.
+// SahajCloud's responses as they cross the wire, for the browser lane (`tests/browser/`) and Storybook
+// (`.storybook/backend.ts`), which both answer every SahajCloud request from here.
 //
 // ⚠ **Wire shape, not view-model shape.** The mocks beside this file are what a fetcher RETURNS;
 // these are what it PARSES: dates as ISO strings, regions as one flat tree linked by `parent`, the
@@ -204,7 +204,7 @@ export const sahajCloud = {
  * SahajCloud's answer to one request, by method and path under `/api`, or `undefined` for a
  * request these fixtures do not model — which the browser lane fails a test for, rather than
  * inventing a reply the app could misread as data. `fixtures` swaps in a bigger set of the same
- * shape, as Ladle's demo atlas does (`sahajcloud-demo.ts`).
+ * shape, as Storybook's demo atlas does (`sahajcloud-demo.ts`).
  */
 export function answerSahajCloud(
   request: { method: string; url: URL; authorization?: string | null },

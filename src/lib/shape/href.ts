@@ -37,7 +37,7 @@ export const hasAllowedScheme = (href: unknown): boolean =>
  *   put after the colon: no `tel:` or `mailto:` body executes or crosses an origin, so that is
  *   sound, but it is no reason to retire an upstream check on the value being concatenated.
  * - **Safe is not routable.** `/gb` passes at every anchor, but only `Link` routes it; on a
- *   `Button` it navigates the host document away (see `molecules/Fallbacks/FallbackPanel.tsx`).
+ *   `Button` it navigates the host document away (see `organisms/Fallbacks/FallbackAlert.tsx`).
  */
 export const isSafeHref = (href: unknown): boolean =>
   typeof href === 'string' && (safePath(href) !== undefined || hasAllowedScheme(href))

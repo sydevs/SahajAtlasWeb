@@ -2,7 +2,6 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { ListToolbar } from '@/components/molecules'
 import { regionsQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
 import { regionRoute } from '@/config/api/fetch'
@@ -25,10 +24,14 @@ import {
   useFrameOnTop,
 } from '@/views/shared'
 
-// The search view, at route `/search`. It ranks events by distance from the geocoded place
-// (`?center=lng,lat`), or, absent that, from the map's centre as it opened (`MatchingClasses`),
-// with the active event filters applied — online events included, unless the format filter
-// narrows them out.
+/**
+ * The distance-ranked results screen, at route `/search`: the geocoder header over the event list,
+ * with the Filters and Sort toolbar in a band between them, outside the scroll container.
+ *
+ * It ranks events by distance from the geocoded place (`?center=lng,lat`), or, absent that, from
+ * the map's centre as it opened (`MatchingClasses`), with the active event filters applied —
+ * online events included, unless the format filter narrows them out.
+ */
 export function SearchView() {
   const [searchParams] = useSearchParams()
   const center = parseCenter(searchParams.get('center'))
@@ -59,10 +62,10 @@ export function SearchView() {
           carrying them away — the list pages as you scroll, so the one moment Filters
           and Sort matter most is the moment a body-mounted toolbar would be gone. */}
       <DrawerToolbar>
-        <ListToolbar>
+        <div className="flex items-center gap-2 px-[calc(var(--spacing-gutter)_-_12px)] py-1">
           <FilterButton />
           <CalendarButton inlineOnly to={calendarPath} />
-        </ListToolbar>
+        </div>
       </DrawerToolbar>
       <DrawerBody fitSheet>
         <MatchingClasses near={center} searched={center !== undefined} />

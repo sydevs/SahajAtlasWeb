@@ -1,4 +1,4 @@
-// A bigger atlas on top of the SahajCloud fixtures, for Ladle's interactive widget (`.ladle/backend.ts`):
+// A bigger atlas on top of the SahajCloud fixtures, for Storybook's interactive widget (`.storybook/backend.ts`):
 // enough countries, regions, cities and classes that every list in the widget scrolls. The
 // browser lane keeps reading `sahajcloud.ts` alone, so nothing here moves a scenario.
 //

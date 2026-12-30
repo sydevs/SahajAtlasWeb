@@ -142,9 +142,9 @@ describe('forwardRef', () => {
     ['src/views/probe.test.tsx', DYNAMIC],
     ['src/test-support/probe.ts', IMPORTED],
     // The React outside `src/`, which no block below the global one matches:
-    // `.ladle/react-map-gl.tsx` shims a component whose real version is a `forwardRef`, and a
+    // `.storybook/` holds React files outside `src/` that import components with a `forwardRef`, and a
     // root config is where the next one would be reached for.
-    ['.ladle/probe.tsx', IMPORTED],
+    ['.storybook/probe.tsx', IMPORTED],
     ['tests/browser/probe.ts', NAMESPACED],
     ['probe.config.ts', DYNAMIC],
   ])('is refused in %s', async (path, code) => {
@@ -247,6 +247,7 @@ describe('document.head', () => {
 describe('a layer', () => {
   const REACT = "import { useState } from 'react'\n\nexport default useState\n"
   const I18N = "import { useTranslation } from 'react-i18next'\n\nexport { useTranslation }\n"
+  const QUERY = "import { useQuery } from '@tanstack/react-query'\n\nexport { useQuery }\n"
 
   it('keeps React out of src/lib, an owner file included', async () => {
     expect(await reports('no-restricted-imports', REACT, 'src/lib/probe.ts')).toHaveLength(1)
@@ -272,17 +273,26 @@ describe('a layer', () => {
   // An owner is per layer entry, so the Link atom keeps every other ban on its directory.
   it('keeps the other layer bans on an owner of one', async () => {
     expect(
-      await reports('no-restricted-imports', I18N, 'src/components/atoms/Link/Link.tsx'),
+      await reports('no-restricted-imports', QUERY, 'src/components/atoms/Link/Link.tsx'),
     ).toHaveLength(1)
   })
 
-  it('keeps translation out of an atom, and lets a molecule translate', async () => {
-    const atom = 'src/components/atoms/Probe/Probe.tsx'
+  // An atom supplies its own screen-reader words ("Close", "Loading"), so it may translate.
+  it('keeps data fetching out of an atom and a molecule, and lets both translate', async () => {
+    const STORE = "import { useMapStore } from '@/config/store'\n\nexport { useMapStore }\n"
 
-    expect(await reports('no-restricted-imports', I18N, atom)).toHaveLength(1)
-    expect(
-      await reports('no-restricted-imports', I18N, 'src/components/molecules/Probe/Probe.tsx'),
-    ).toEqual([])
+    for (const tier of ['atoms', 'molecules']) {
+      const path = `src/components/${tier}/Probe/Probe.tsx`
+
+      expect(await reports('no-restricted-imports', QUERY, path)).toHaveLength(1)
+      expect(await reports('no-restricted-imports', STORE, path)).toHaveLength(1)
+      expect(await reports('no-restricted-imports', I18N, path)).toEqual([])
+    }
+
+    const organism = 'src/components/organisms/Probe/Probe.tsx'
+
+    expect(await reports('no-restricted-imports', QUERY, organism)).toEqual([])
+    expect(await reports('no-restricted-imports', STORE, organism)).toEqual([])
   })
 })
 
@@ -305,5 +315,108 @@ describe('the smaller bans on shipped code', () => {
     expect(await problems(code, 'src/components/atoms/Probe/Probe.tsx')).toHaveLength(1)
     expect(await problems(code, 'src/components/atoms/Probe/Probe.stories.tsx')).toEqual([])
     expect(await problems(code, 'src/views/Probe.tsx')).toEqual([])
+  })
+})
+
+describe('the component rules', () => {
+  const atom = 'src/components/atoms/Probe/Probe.tsx'
+  const story = 'src/components/atoms/Probe/Probe.stories.tsx'
+  const props = (body: string) => `export type ProbeProps = { ${body} }\n`
+  const NODE = "import type { ReactNode } from 'react'\n\n"
+  const DRAW = (jsx: string) => `export function Probe() {\n  return ${jsx}\n}\n`
+
+  it.each([
+    ['Props 2', props('isOpen?: boolean')],
+    ['Props 2', props('showArrow?: boolean')],
+    ['Props 2', props('onValueChange?: (value: string) => void')],
+    ['Props 4', props('name?: string | null')],
+    ['Props 5', props('defaultValue?: string')],
+    ['Props 5', props('onOpenChange?: (open: boolean) => void')],
+    ['Props 5', props('options: string[]')],
+    ['Props 6', NODE + props('title?: ReactNode')],
+    ['Props 7', props('iconSize?: number')],
+    ['Props 8', props('closeLabel?: string')],
+    [
+      'Props 3',
+      'export function Probe({ arrow = true }: { arrow?: boolean }) {\n  return arrow\n}\n',
+    ],
+    ['Props 3', 'export const Probe = ({ arrow = true }: { arrow?: boolean }) => arrow\n'],
+    [
+      'Props 3',
+      "import { tv } from '@/styles/tv'\n\nexport const probe = tv({ base: 'p-1', defaultVariants: {} })\n",
+    ],
+    [
+      'Props 2',
+      "import { tv } from '@/styles/tv'\n\nexport const probe = tv({ variants: { isOpen: { true: 'p-1' } } })\n",
+    ],
+    ['Props 7', DRAW('<Probe icon={<svg />} />')],
+    ['Props 4', DRAW('<a href="/x" target="_blank" />')],
+    ['pass no `htmlFor`', DRAW('<label htmlFor="x" />')],
+    ['as `actions`', DRAW('<Alert>\n      <Button />\n    </Alert>')],
+  ])('refuses what breaks %s: %j', async (rule, code) => {
+    const [problem, ...rest] = await problems(code, atom)
+
+    expect(problem?.message).toContain(rule)
+    expect(rest).toEqual([])
+  })
+
+  it('leaves the shapes the rules ask for alone', async () => {
+    const code =
+      "import type { ChoiceOption } from '@/components/atoms/props'\n\n" +
+      props(
+        'label: string; options: ChoiceOption[]; loading?: boolean; name?: string; onSelect?: (value: string) => void',
+      ) +
+      'export function Probe({ loading = false }: { loading?: boolean }) {\n  return loading\n}\n' +
+      'export const helper = ({ deep = true }: { deep?: boolean }) => deep\n'
+
+    expect(await problems(code, atom)).toEqual([])
+  })
+
+  it('lets the shared types declare the shared props', async () => {
+    const code = props('defaultValue?: string; onOpenChange?: (open: boolean) => void')
+
+    expect(await problems(code, 'src/components/atoms/props.ts')).toEqual([])
+  })
+
+  it('holds a screen to the names and leaves its header rich text', async () => {
+    const view = 'src/views/Probe.tsx'
+
+    expect(await problems(NODE + props('title?: ReactNode'), view)).toEqual([])
+    expect(await problems(props('isOpen?: boolean'), view)).toHaveLength(1)
+  })
+
+  it('refuses `argTypes` in a story, bar a line that says why', async () => {
+    const meta = (lead: string) => `export const meta = {\n${lead}  argTypes: {},\n}\n`
+    const [problem] = await problems(meta(''), story)
+
+    expect(problem?.message).toContain('Stories 3')
+    expect(
+      await problems(
+        meta(
+          '  // eslint-disable-next-line no-restricted-syntax -- a control the kit cannot draw\n',
+        ),
+        story,
+      ),
+    ).toEqual([])
+    expect(await problems(meta(''), atom)).toEqual([])
+  })
+
+  it('sorts a props type into the groups, and no other type', async () => {
+    const order = (name: string) =>
+      reports(
+        'perfectionist/sort-object-types',
+        `export type ${name} = { className?: string; color?: string; label: string }\n`,
+        atom,
+      )
+
+    expect(await order('ProbeProps')).not.toEqual([])
+    expect(await order('ProbeShape')).toEqual([])
+    expect(
+      await reports(
+        'perfectionist/sort-object-types',
+        'export type ProbeProps = { label: string; color?: string; value?: string; onChange?: (value: string) => void; disabled?: boolean; onClose?: () => void; id?: string; className?: string }\n',
+        atom,
+      ),
+    ).toEqual([])
   })
 })

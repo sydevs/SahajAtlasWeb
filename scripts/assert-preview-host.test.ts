@@ -20,9 +20,9 @@ describe('appPreviewHost', () => {
 
   // The real sibling, read off its own config: a derived `${WORKER}-design` would stop naming it
   // at the next rename. ⚠ This case pins that config read, not the anchor — since #266 renamed
-  // the app Worker the playground shares only the `sahajatlas-` stem with it, so every defect
+  // the app Worker the library shares only the `sahajatlas-` stem with it, so every defect
   // this file catalogues refuses it anyway. The next case is the one that discriminates.
-  it('refuses the sibling Ladle playground, whose deploy is not what we smoke-test', () => {
+  it('refuses the sibling Storybook component library, whose deploy is not what we smoke-test', () => {
     expect(PLAYGROUND).toBeTruthy()
     expect(appPreviewHost(`https://pr-1-${PLAYGROUND}.${WORKERS_SUBDOMAIN}`, WORKER)).toBeNull()
   })

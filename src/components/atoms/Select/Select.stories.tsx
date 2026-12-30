@@ -1,89 +1,44 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { expect, userEvent, within } from 'storybook/test'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { Select } from '@/components/atoms/Select'
+import { OVERLAY_STORY } from '@/storybook'
 
-import { Select, SelectItem } from './Select'
+const meta = {
+  component: Select,
+  parameters: { frame: 'panel' },
+  args: {
+    'aria-label': 'Class time',
+    placeholder: 'Choose a time…',
+    options: [
+      { value: 'sat', label: 'Saturday morning' },
+      { value: 'sun', label: 'Sunday evening' },
+      { value: 'wed', label: 'Wednesday evening' },
+    ],
+    value: '',
+  },
+} satisfies Meta<typeof Select>
 
-export default {
-  title: 'Atoms / Inputs',
-} satisfies StoryDefault
+export default meta
 
-const options = [
-  { value: 'sat', label: 'Saturday morning' },
-  { value: 'sun', label: 'Sunday evening' },
-  { value: 'wed', label: 'Wednesday evening' },
-]
+type Story = StoryObj<typeof meta>
 
-/** Select — a Radix select whose listbox portals into the themed widget root. */
-export const Default: Story = () => {
-  const [value, setValue] = useState('sat')
+/** The registration form's choice of a first class. */
+export const Default: Story = {}
 
-  return (
-    <StoryWrapper>
-      <StorySection
-        description="Controlled value; listbox portals into the theme root."
-        title="Select"
-      >
-        <div className="max-w-xs">
-          <Select aria-label="Class time" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+export const Disabled: Story = { args: { disabled: true, value: 'sat' } }
 
-      <StorySection
-        description="`isInvalid` danger-borders the trigger + sets aria-invalid (pair with an aria-describedby error message); `disabled` dims the trigger and blocks it; with no value the placeholder shows."
-        title="States"
-      >
-        <div className="flex max-w-md flex-col gap-3">
-          <Select isInvalid aria-label="Invalid" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-          <Select disabled aria-label="Disabled" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-          <Select aria-label="Empty" placeholder="Choose a time…">
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+/** A field that failed its check. */
+export const Invalid: Story = { args: { invalid: true } }
 
-      <StorySection
-        description="`highlight` primary-tints the trigger to flag an active/used field (no layout shift)."
-        title="Highlighted"
-      >
-        <div className="max-w-xs">
-          <Select highlight aria-label="Class time" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+/** The listbox, which only a visitor's press can reach. */
+export const Open: Story = {
+  parameters: { ...OVERLAY_STORY },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
 
-      <div />
-    </StoryWrapper>
-  )
+    await userEvent.click(await body.findByRole('combobox', { name: 'Class time' }))
+    await expect(await body.findByRole('option', { name: 'Sunday evening' })).toBeVisible()
+  },
 }
-
-Default.storyName = 'Select'

@@ -1,21 +1,16 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Event } from '@/types'
+import type { EventActionsProps } from '@/components/molecules/EventActions/EventActions'
 
 import { useEffect } from 'react'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-
-import { EventActions } from './EventActions'
-
+import { EventActions } from '@/components/molecules/EventActions'
 import { useApproxLocation } from '@/config/store'
-import { useEventDisplay } from '@/hooks/use-event-display'
 import { mockEvent } from '@/mocks/events'
+import { OVERLAY_STORY } from '@/storybook'
 
-export default { title: 'Molecules' } satisfies StoryDefault
-
-// Share opens the device's sheet where there is one, as in Safari, so the preview drops it to show
-// the networks' popover everywhere. Scoped to this Ladle session; the shipped widget never imports
-// a story.
+// Share opens the device's sheet where there is one, as in Safari, so the examples drop it to show
+// the networks' popover everywhere. Scoped to Storybook; the shipped widget never imports a story.
 try {
   if (typeof navigator !== 'undefined' && 'share' in navigator) {
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined })
@@ -24,101 +19,60 @@ try {
   // Not overridable here — the popover still opens once the native call fails.
 }
 
-// A representative viewer country per world region: the popover's networks order themselves from
-// it (`useViewerCountry`). `Default` carries none and falls back to the universal set.
-const REGIONS: Record<string, string | undefined> = {
-  Default: undefined,
-  Russia: 'RU',
-  'East Asia': 'JP',
-  'South Asia': 'IN',
-  'Southeast Asia': 'ID',
-  'Middle East': 'AE',
-  Europe: 'DE',
-  Americas: 'US',
-  Africa: 'NG',
-  Oceania: 'AU',
-}
-
 const online: Event = { ...mockEvent, id: 201, eventType: 'online' }
-const noWebsite: Event = { ...mockEvent, id: 202, website: null }
-const noContact: Event = { ...mockEvent, id: 203, contactPhone: null, contactName: null }
 const inactive: Event = { ...mockEvent, id: 204, inactive: true }
 
-// The drawer panel is about 384px wide, with a 24px gutter, so its content box is about 336px:
-// the default width here. 272px is a 320px phone's sheet less its gutters. The row must fit its
-// set on one line at both, never wrapping.
-function Panel({ event, width = 336 }: { event: Event; width?: 272 | 336 }) {
+// The panel frame is 384px, so `px-6` gives the 336px content box. 272px is a 320px phone's sheet
+// less its gutters. The row must fit its set on one line at both, never wrapping.
+function Panel({
+  event,
+  unshared,
+  country,
+  narrow = false,
+}: EventActionsProps & { country?: string; narrow?: boolean }) {
+  // The popover's networks order themselves from the viewer's country (`useViewerCountry`).
+  useEffect(() => {
+    useApproxLocation.setState({ location: country ? { countryCode: country } : null })
+  }, [country])
+
   return (
-    <div
-      className={`${width === 272 ? 'w-[272px]' : 'w-[336px]'} rounded-lg border border-divider py-3`}
-    >
-      <EventActions event={event} strings={useEventDisplay(event)} />
+    <div className={`${narrow ? 'mx-auto w-[272px]' : 'px-6'} py-3`}>
+      <EventActions event={event} unshared={unshared} />
     </div>
   )
 }
 
+const meta = {
+  component: EventActions,
+  args: { event: mockEvent },
+  parameters: { frame: 'panel', ...OVERLAY_STORY },
+  render: (args) => <Panel {...args} />,
+} satisfies Meta<typeof EventActions>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
 /**
- * EventActions — the secondary action row above an event's Register CTA: quiet grey
- * buttons, an icon beside each label. The display resolver chooses the set per state.
- * Contact and Website appear only when the CMS carries them. Directions appears only for
- * a physical venue. Directions opens a menu of map services and Contact a menu with the host's
- * number, WhatsApp and Copy number. Share opens the device's share sheet, or here the region's
- * networks and Copy link in a popover. Switch the Region control to watch both menus reorder.
+ * The full set (Directions, Website, Contact, Share) on one line. Directions opens a menu of map
+ * services and Contact a menu with the host's number, WhatsApp and Copy number. Share opens the
+ * region's networks and Copy link in a popover.
  */
-export const Default: Story<{ region: string }> = ({ region }) => {
-  const code = REGIONS[region]
+export const Default: Story = {}
 
-  useEffect(() => {
-    useApproxLocation.setState({ location: code ? { countryCode: code } : null })
-  }, [code])
+/** An online class: no Directions, since there is no venue to route to. */
+export const Online: Story = { args: { event: online } }
 
-  return (
-    <StoryWrapper>
-      <StorySection
-        description="The full set — Directions · Website · Contact · Share — on one line; in the panel the icons go above the labels so none is cut."
-        title="Physical event"
-      >
-        <Panel event={mockEvent} />
-      </StorySection>
+/** A listing that is not running: no Register exists, so Contact leads. */
+export const Inactive: Story = { args: { event: inactive } }
 
-      <StorySection
-        description="Online events drop Directions (no venue to route to)."
-        title="Online"
-      >
-        <Panel event={online} />
-      </StorySection>
+/**
+ * A 320px phone's sheet: four labels do not fit one line, so every icon sits above its label.
+ */
+export const Narrow: Story = { render: (args) => <Panel {...args} narrow /> }
 
-      <StorySection description="An event with no website in the CMS." title="Without website">
-        <Panel event={noWebsite} />
-      </StorySection>
-
-      <StorySection description="An event with no contact phone." title="Without contact">
-        <Panel event={noContact} />
-      </StorySection>
-
-      <StorySection
-        description="A 320px phone: a label that would be cut puts every icon above its label."
-        title="Narrow, without website"
-      >
-        <Panel event={noWebsite} width={272} />
-      </StorySection>
-
-      <StorySection description="Inactive: no Register exists." title="Inactive">
-        <Panel event={inactive} />
-      </StorySection>
-
-      <div />
-    </StoryWrapper>
-  )
-}
-
-Default.storyName = 'Event Actions'
-Default.args = { region: 'Default' }
-Default.argTypes = {
-  region: {
-    name: 'Region',
-    options: Object.keys(REGIONS),
-    control: { type: 'select' },
-    defaultValue: 'Default',
-  },
-}
+/**
+ * A viewer in India: the Share popover's networks and the Directions menu reorder for the viewer's
+ * country. Open each one.
+ */
+export const ViewerInIndia: Story = { render: (args) => <Panel {...args} country="IN" /> }

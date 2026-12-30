@@ -33,19 +33,17 @@ const SOURCE_FILES = sourceFiles({ includeStories: true })
 const VIEWPORT_CALLERS: Record<string, string> = {
   'config/responsive.ts':
     'defines the hooks, and is the fallback inside `useIsWide` for the case where there is nothing to measure',
-  'components/atoms/Drawer/Drawer.stories.tsx':
-    'a Ladle story is the whole page, so the viewport genuinely is its container',
 }
 
 /**
  * The call sites that read the measured signal. `DrawerStack`'s direction is the original fix
- * (#107); `EventView`'s sticky bar follows it so the two cannot disagree; `CalendarView` joined in
+ * (#107); the class page's sticky Register follows it so the two cannot disagree; `CalendarView` joined in
  * #331, since a viewport read would draw Month boxes a 320px column cannot fit; and the camera
  * padding joined in #169, once containment broke "a map exists" implying "it spans the viewport".
  */
 const CONTAINER_CALLERS = [
   'views/DrawerStack/DrawerStack.tsx',
-  'views/EventView/EventView.tsx',
+  'components/organisms/EventDetails/EventRegister.tsx',
   'views/CalendarView/CalendarView.tsx',
   'hooks/use-map-controller-mapbox.tsx',
 ]
@@ -121,8 +119,6 @@ describe('the container-vs-viewport decision table', () => {
  * reads were invisible to a `window.`-anchored scan. A CLOSED list, for the same reason the hooks.
  */
 const RAW_VIEWPORT_READERS: Record<string, string> = {
-  // The width of the box a control's label opens in, when no frame owns it, to pick its side.
-  'components/atoms/HoverLabel/HoverLabel.tsx': 'grows a label rightward when the left has no room',
   // The height of the window a frameless phone sheet sits in, shared by the sheet, the boot panel
   // and the camera that pads around it.
   'config/responsive.ts': "caps the sheet's stops by the window (`sheetBoxHeight`)",

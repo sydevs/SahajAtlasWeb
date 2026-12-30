@@ -1,1 +1,1 @@
-export { Alert } from './Alert'
+export { Alert, type AlertAction } from './Alert'

@@ -5,7 +5,7 @@
 // lives here instead, in `<locale>.json`, machine-translated by whoever adds it. Translators never
 // see these, and adding one needs no SahajCloud change.
 //
-// Each file holds `<group>.<key>`, mounted at `<group>.a11y.<key>`, so `t('calendar.a11y.next')`
+// Each file holds `<group>.<key>`, mounted at `<group>.a11y.<key>`, so `t('calendar.a11y.pick_date')`
 // reads one exactly as it reads a SahajCloud string. The rule is the path: a key with an `a11y`
 // segment comes from here, and SahajCloud declares none.
 import type { TranslationTree } from '@/types'

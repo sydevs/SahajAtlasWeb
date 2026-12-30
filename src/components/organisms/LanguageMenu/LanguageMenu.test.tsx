@@ -19,10 +19,10 @@ vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ t: (key: string) => key, locale: state.locale }),
 }))
 
-const render = (listed: string[], locale: string, header?: { isIconOnly: true }) => {
+const render = (listed: string[], locale: string, variant?: 'header') => {
   Object.assign(state, { listed, locale })
 
-  return renderToStaticMarkup(<LanguageMenu header={header} />)
+  return renderToStaticMarkup(<LanguageMenu variant={variant} />)
 }
 
 describe('LanguageMenu', () => {
@@ -35,7 +35,7 @@ describe('LanguageMenu', () => {
   it('shows the current language’s code, and names it in itself for a screen reader', () => {
     const html = render(['en', 'fr', 'pt-BR'], 'fr')
 
-    expect(html).toContain('common.a11y.display_language')
+    expect(html).toContain('common.chrome.display_language')
     expect(html).toContain('lang="fr">Français</span>')
     expect(html).toMatch(/<\/span>FR<svg/)
     // A regional language reads as the listed one it resolves to.
@@ -43,8 +43,8 @@ describe('LanguageMenu', () => {
   })
 
   it('names a header’s icon-only control in full', () => {
-    expect(render(['en', 'de'], 'de', { isIconOnly: true })).toContain(
-      'aria-label="common.a11y.display_language: Deutsch"',
+    expect(render(['en', 'de'], 'de', 'header')).toContain(
+      'aria-label="common.chrome.display_language: Deutsch"',
     )
   })
 })

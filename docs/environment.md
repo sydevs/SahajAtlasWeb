@@ -115,9 +115,9 @@ dashboard, per Workers Builds trigger (`docs/rules/deployment.md`).
    - ⚠ **Workers Builds keys them per trigger** (#280), and a preview trigger inherits nothing
      from a production one. The `sahajatlas` Pages project held its own copies per environment
      until #283 moved the domain off it.
-4. **`sahajatlas-design` (the Ladle playground, #279): do NOT add them.** It builds through
-   `.ladle/vite.config.ts`, which never loads the root config, so the plugin cannot run there.
-   Verified: with all three variables set, `pnpm ladle:build` still emits no maps, uploads
+4. **`sahajatlas-design` (the Storybook component library, #279): do NOT add them.** It builds through
+   `.storybook/vite.config.ts`, which never loads the root config, so the plugin cannot run there.
+   Verified: with all three variables set, `pnpm storybook:build` still emits no maps, uploads
    nothing, and its output carries no token. The Vite config is the reason, not the platform.
    `wrangler.design.jsonc` declares no `vars`: they are runtime-only, and this target runs no
    Worker code.

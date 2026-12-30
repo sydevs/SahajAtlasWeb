@@ -65,6 +65,17 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A button that shows only an icon names itself, and a notice holds its own next steps.** ([#749])
+  Pointing at or focusing an icon-only button (Back, Close, Filters, the calendar's arrows, the × on
+  a notice or on a chosen filter) shows its name in a small label beside it. Escape closes an open
+  label first, so closing the map under one can take a second press. A notice's next steps ("Try
+  again", "Report an issue", "Online classes", "Call Anna (+44 …)") are links inside the notice,
+  an empty or failed panel's notice sits at the top of its panel (it was centred on a class page,
+  the calendar and the filters), and "No classes within 50 km" also offers the online classes. A
+  menu's rows are 48px tall on a touch screen (were 36px), and a chosen filter's chip has the 8px
+  corner of every other chip. The first load is about 8 KiB heavier. Six of these labels read in
+  English in every language until SahajCloud's next sync translates them. No parameter, origin or
+  CSP change.
 - **A `?locale=` on your page's URL no longer outranks the script's `locale` when it names a
   language you did not list.** ([#739]) A page pinned to `locale=fr` stays French under `?locale=de`;
   one listing `locale=fr,de` opens in German. Without a script `locale` it still wins as before.
@@ -2274,3 +2285,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#736]: https://github.com/sydevs/SahajAtlasWeb/pull/736
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
+[#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749

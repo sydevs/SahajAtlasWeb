@@ -1,26 +1,30 @@
+import type { FieldStateProps } from '@/components/atoms/props'
+
 import { type ComponentProps } from 'react'
 
+import { useFieldControl } from '@/components/atoms/field-context'
 import { fieldChrome } from '@/components/atoms/Select'
 
-// A native text input on the shared field chrome (`fieldChrome`). It is one
-// styled surface for the registration form and the filter date bounds. It
-// replaces hand-rolled `<input>` and `fieldChrome(...)` call sites. It
-// takes a ref, so react-hook-form's `register` works. `isInvalid` swaps
-// to the danger border and sets `aria-invalid`. The atom owns the error
-// affordance: pair it with an `aria-describedby` that points at the field's
-// error text. `highlight` primary-tints an active field.
-export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
-  isInvalid?: boolean
-  highlight?: boolean
-}
+// It replaces hand-rolled `<input>` and `fieldChrome(...)` call sites, and takes a ref so
+// react-hook-form's `register` works.
+export type InputProps = Omit<ComponentProps<'input'>, 'size'> & FieldStateProps
 
-export function Input({ isInvalid, highlight, className, ref, ...props }: InputProps) {
+/**
+ * A native text input on the shared field chrome, for the registration form and the filter date
+ * bounds. It renders a bare `<input>` and takes its name from the caller, so give it an
+ * `aria-label` or a `<label>`. For a choice among fixed options use `Select`, and for several
+ * lines of text `Textarea`.
+ */
+export function Input({ invalid: ownInvalid, className, ref, ...props }: InputProps) {
+  const { invalid, highlight, ...wiring } = useFieldControl({ ...props, invalid: ownInvalid })
+
   return (
     <input
       ref={ref}
-      aria-invalid={isInvalid || undefined}
-      className={fieldChrome({ isInvalid, highlight, className })}
+      aria-invalid={invalid || undefined}
+      className={fieldChrome({ invalid, highlight, className })}
       {...props}
+      {...wiring}
     />
   )
 }

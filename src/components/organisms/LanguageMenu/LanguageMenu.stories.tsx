@@ -1,55 +1,55 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { expect, userEvent, within } from 'storybook/test'
 
-import { StorySection, StoryWrapper } from '../../ladle'
-
-import { LanguageMenu } from './LanguageMenu'
-
-import embed from '@/config/embed'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import { atlasConfigQuery } from '@/config/api/fetch'
+import embed from '@/config/embed'
+import { queryClient } from '@/config/query-client'
+import { useLocalePick } from '@/config/store'
+import { OVERLAY_STORY } from '@/storybook'
 
-export default { title: 'Organisms' } satisfies StoryDefault
+// What the loader and SahajCloud would hand over: the host's list on its script, and the set
+// SahajCloud publishes. The menu draws nothing without both.
+function offerLanguages() {
+  const { config } = embed
+  const { queryKey } = atlasConfigQuery()
 
-/**
- * The atlas's own language, where a host lists several on its script (`locale=en,fr,de`). Each
- * row it ends: a toolbar's, the map's floating buttons, and a drawer header's icons. Picking
- * stores the choice; the app applies it, so the button here keeps naming the language it opened in.
- */
-export const Default: Story = () => {
-  const client = useQueryClient()
-
-  // What the loader and SahajCloud would hand over: the host's list, and the published set.
-  useState(() => {
-    embed.config = { ...embed.config, locale: 'en,fr,de' }
-    client.setQueryData(atlasConfigQuery().queryKey, {
-      availableLocales: ['en', 'fr', 'de'],
-      reportIssueForm: null,
-    })
-
-    return null
+  embed.config = { ...config, locale: 'en,fr,de' }
+  queryClient.setQueryData(queryKey, {
+    availableLocales: ['en', 'fr', 'de'],
+    reportIssueForm: null,
   })
 
-  return (
-    <StoryWrapper>
-      <StorySection title="In a toolbar">
-        <div className="flex justify-end">
-          <LanguageMenu />
-        </div>
-      </StorySection>
-      <StorySection title="Over the map">
-        <div className="flex justify-end rounded-lg bg-gray-4 p-4">
-          <LanguageMenu variant="floating" />
-        </div>
-      </StorySection>
-      <StorySection title="In a drawer header">
-        <div className="flex justify-end">
-          <LanguageMenu header={{ isIconOnly: true, size: 'sm', variant: 'ghost' }} />
-        </div>
-      </StorySection>
-    </StoryWrapper>
-  )
+  return () => {
+    embed.config = config
+    queryClient.removeQueries({ queryKey })
+    useLocalePick.setState({ picked: null })
+  }
 }
 
-Default.storyName = 'Language Menu'
+const meta = {
+  component: LanguageMenu,
+  beforeEach: offerLanguages,
+  parameters: { ...OVERLAY_STORY },
+} satisfies Meta<typeof LanguageMenu>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** Ending a toolbar's row: the globe, the current language's code and a chevron. */
+export const Default: Story = {}
+
+/**
+ * The menu open: each listed language named in itself, with a check on the current one. A pick is
+ * stored for the app to apply, so the button here keeps naming the language it opened in.
+ */
+export const Open: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await body.findByRole('button', { name: /display language/i }))
+    await expect(await body.findByRole('menuitemradio', { name: 'Français' })).toBeVisible()
+  },
+}

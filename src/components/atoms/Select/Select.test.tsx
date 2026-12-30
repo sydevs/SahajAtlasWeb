@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { FieldTrigger, Select, SelectItem, fieldChrome } from './Select'
+import { FieldTrigger, Select, fieldChrome } from './Select'
+
+import { FieldContext } from '@/components/atoms/field-context'
 
 const classes = (props: Parameters<typeof fieldChrome>[0]) => fieldChrome(props).split(' ')
 
@@ -21,11 +23,13 @@ describe('the field height', () => {
 
 // A closed Radix Select renders its trigger and nothing else, so the trigger's own markup is
 // readable here — the listbox is a portal, and `docs/testing.md` holds why that is jsdom's job.
-const fieldTrigger = renderToStaticMarkup(<FieldTrigger highlight>Any language</FieldTrigger>)
+const fieldTrigger = renderToStaticMarkup(
+  <FieldContext value={{ highlight: true }}>
+    <FieldTrigger>Any language</FieldTrigger>
+  </FieldContext>,
+)
 const selectTrigger = renderToStaticMarkup(
-  <Select placeholder="Any language">
-    <SelectItem value="a">A</SelectItem>
-  </Select>,
+  <Select options={[{ value: 'a', label: 'A' }]} placeholder="Any language" />,
 )
 
 const chevronIn = (markup: string) => markup.match(/<svg[^>]*lucide-chevron-down[^>]*>/)?.[0]

@@ -1,31 +1,33 @@
 import type { TFunction } from 'i18next'
-import type { UserSubmissionErrorCode } from '@/config/api/mutate'
-import type { ReportContext } from '@/lib/report'
 import type {
   BuiltEventSubmission,
   FixIntent,
   ListingDraft,
   ListingReport,
   ListingSection,
-  ListingSender,
   ListingStep,
-  PickedPlace,
   ReportIntent,
+  ScheduleFields,
 } from '@/lib/event-submission'
 import type { ListingChecks, ListingErrors } from '@/lib/listing-checks'
-import type { Event } from '@/types'
+import type { Event, Region } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { type Ref, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type Ref, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Check } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { CircleCheck, RotateCw } from 'lucide-react'
 
 import { type PossibleDuplicate, CheckStep, revertRow } from './CheckStep'
 import { CONTACT_MAX } from './fields'
 import { DetailsStep } from './DetailsStep'
 import { useChecksReady, useListingChecks } from './use-checks'
+import { useFeedHints } from './use-feed-hints'
+import { usePickedPlaceOnMap } from './use-picked-place'
+import { usePossibleDuplicates } from './use-possible-duplicates'
 import { FixStep, NoteStep } from './FixStep'
 import { PlaceStep } from './PlaceStep'
 import { TimeStep } from './TimeStep'
@@ -36,64 +38,37 @@ import { DrawerBody, DrawerFooter, useDrawerMode } from '@/components/atoms/Draw
 import eventSubmissionApi from '@/config/api/event-submission'
 import { refusalCopyKey, userSubmissionValueMax } from '@/config/api/mutate'
 import { USER_SUBMISSION_REFUSAL_KEYS } from '@/components/organisms/ReportIssueForm/refusal-copy'
+import { useListingDraft } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
 import { useTurnstile } from '@/hooks/use-turnstile'
 import {
-  EMPTY_REPORT,
   LISTING_STEPS,
   buildEventSubmission,
   draftPlace,
+  draftPreviewSchedule,
+  draftToPatch,
   featureToPlace,
   fixStep,
   hasReport,
   isReportIntent,
+  nearestTimeZone,
+  previewEvent,
+  searchProximity,
   todayIn,
 } from '@/lib/event-submission'
+import { buildReportContext } from '@/lib/report'
 import { formatDate, viewerTimeZone } from '@/lib/time'
 import { tv } from '@/styles/tv'
 
 export type EventSubmissionFormProps = {
-  /** A new listing, or a correction to the published class `correction` names. */
-  correction?: { event: Event; baseDraft: ListingDraft }
-  draft: ListingDraft
-  step: ListingStep
-  onChange: (patch: Partial<ListingDraft>) => void
-  onStep: (step: ListingStep) => void
-  /** The submitter's address and note, kept beside the draft so an Edit round trip keeps them. */
-  sender: ListingSender
-  onSender: (patch: Partial<ListingSender>) => void
-  /** Whether Check has already been reached, as the owner records it. */
-  reviewed?: boolean
-  /** A correction's report: what no field holds. */
-  report?: ListingReport
-  onReport?: (patch: Partial<ListingReport>) => void
-  /** The answer to "What needs fixing?" being worked on, and the owner's way to record one. */
-  intent?: FixIntent | null
-  onAnswer?: (intent: FixIntent, step: ListingStep) => void
-  /** Whether the submission has been accepted. The form then shows its receipt. */
-  sent: boolean
-  onSent: () => void
+  /** The published class being corrected. Left out, the flow adds a new class. */
+  event?: Event
+  /** The flow's own route, which the previewed listing carries as its path. */
+  path: string
+  /** The place the flow opened from, whose centre is where the place search starts. */
+  region?: Pick<Region, 'center'>
+  /** Leaves the flow, from the receipt's button. */
   onClose: () => void
-  /** The context the visitor never types: the route, the host page, the locale. */
-  context: ReportContext
-  /** The draft as it will publish, for the schedule's words. The view builds it. */
-  listing: Event
-  /** Where the place searches start: the region the flow opened from. */
-  proximity?: { lng: number; lat: number }
-  /** The zone a picked place implies, when one can be told. */
-  timeZoneFor?: (place: PickedPlace) => string | undefined
-  /** The languages offered on Details, beyond the ones already chosen. */
-  languageOptions?: string[]
-  /**
-   * Listed classes this new one may duplicate — at about the same place, meeting at the same time
-   * (`possibleDuplicates`) — which Check names until the sender says it is a different class.
-   */
-  duplicates?: PossibleDuplicate[]
-  /** The ids the sender said are a different class; the admins' note says so. */
-  distinct?: number[]
-  onDistinct?: (ids: number[]) => void
-  /** Story-only: open Check showing this refusal, without a real request. */
-  initialRefusal?: UserSubmissionErrorCode | 'unknown'
 }
 
 /**
@@ -101,46 +76,93 @@ export type EventSubmissionFormProps = {
  * listing read back, and the sender's own address. A correction asks "What needs fixing?" first,
  * opens only the step that fixes it, and its Check lists only what changes.
  *
- * It edits a draft its view owns and sends it as a `proposal` submission. It renders the drawer's
+ * It reads and writes the session in `useListingDraft` and sends it as a `proposal` submission.
+ * Its view opens that session, and with none open it renders nothing. It renders the drawer's
  * body and footer, so Continue and Send stay in reach while the step scrolls.
  */
-export function EventSubmissionForm({
-  correction,
+export function EventSubmissionForm(props: EventSubmissionFormProps) {
+  const draft = useListingDraft((state) => state.draft)
+
+  return draft && <Flow {...props} draft={draft} />
+}
+
+/** The published class a correction fixes, with the draft it started from. */
+type Correction = { event: Event; baseDraft: ListingDraft }
+
+function Flow({
   draft,
-  step,
-  onChange,
-  onStep,
-  reviewed = false,
-  sender,
-  onSender,
-  report = EMPTY_REPORT,
-  onReport = () => {},
-  intent = null,
-  onAnswer = () => {},
-  sent,
-  onSent,
+  event,
+  path,
+  region,
   onClose,
-  context,
-  listing,
-  proximity,
-  timeZoneFor,
-  languageOptions = [],
-  duplicates = [],
-  distinct = [],
-  onDistinct = () => {},
-  initialRefusal,
-}: EventSubmissionFormProps) {
+}: EventSubmissionFormProps & { draft: ListingDraft }) {
   const { t } = useTranslation()
+  const { opened, step, reviewed, intent, report, sent } = useListingDraft(
+    useShallow((state) => ({
+      opened: state.base,
+      step: state.step,
+      reviewed: state.reviewed,
+      intent: state.intent,
+      report: state.report,
+      sent: state.sent,
+    })),
+  )
+  const { update, setStep, answer: openAnswer, setReport } = useListingDraft.getState()
   // Errors show once a step has been attempted, never while it is first being filled in.
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
-  const base = correction?.baseDraft
+  // Only a correction opens with a base, the draft its changes are read against.
+  const base = (event && opened) ?? undefined
+  const correction: Correction | undefined = event && base ? { event, baseDraft: base } : undefined
   const checks = useListingChecks()
+  const hints = useFeedHints()
   const body = useRef<HTMLDivElement>(null)
+
+  // Typing re-renders the fields at once and lets the listing's words catch up.
+  const shown = useDeferredValue(draft)
+  const basePatch = useMemo(() => (base ? draftToPatch(base) : undefined), [base])
+  const scheduleFields: ScheduleFields = {
+    firstDate: shown.firstDate,
+    startTime: shown.startTime,
+    endTime: shown.endTime,
+    repeats: shown.repeats,
+    weekdays: shown.weekdays,
+    interval: shown.interval,
+    monthlyBy: shown.monthlyBy,
+    endsOn: shown.endsOn,
+    endDate: shown.endDate,
+    timeZone: shown.timeZone,
+  }
+  const scheduleKey = JSON.stringify(scheduleFields)
+  const schedule = useMemo(
+    () => draftPreviewSchedule(scheduleFields),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the fields' values: the draft object is new on every keystroke
+    [scheduleKey],
+  )
+  const listing = useMemo(
+    () =>
+      previewEvent(shown, {
+        path,
+        title: shown.title.trim() || event?.title || '',
+        base: event && base ? { event, draft: base, patch: basePatch } : undefined,
+        schedule,
+      }),
+    [shown, event, base, basePatch, schedule, path],
+  )
+
+  // Only a new class: a correction's page already shows the class it corrects.
+  usePickedPlaceOnMap(correction ? null : shown)
+  // Only a new in-person class can duplicate a listed one: an online class meets nowhere, and a
+  // correction already names the class it corrects. Read on Check alone, where the answer shows:
+  // every earlier step would otherwise walk the whole feed again for a result nothing reads.
+  const duplicates = usePossibleDuplicates(
+    !correction && step === 'review' && shown.eventType === 'offline' ? shown.address : null,
+    schedule,
+  )
 
   const inline = useDrawerMode() === 'inline'
   // Every screen's body — the steps, Check and the receipt — takes the ref and this class.
   const bodyScroll = inline ? 'scroll-mt-[var(--sy-stick-top,0px)]' : ''
-  const shown = useRef<string | null>(null)
+  const onScreen = useRef<string | null>(null)
 
   // Each screen opens at its top: the panel keeps one scrolling body across steps, so it would
   // otherwise open the next one wherever the last was left. Inline the page scrolls instead, so a
@@ -149,10 +171,10 @@ export function EventSubmissionForm({
   useLayoutEffect(() => {
     const node = body.current
     const screen = `${sent ? 'sent' : step}:${intent ?? ''}`
-    const first = shown.current === null
-    const moved = shown.current !== screen
+    const first = onScreen.current === null
+    const moved = onScreen.current !== screen
 
-    shown.current = screen
+    onScreen.current = screen
     if (!node || !moved) return
     if (!inline) node.scrollTop = 0
     else if (!first && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: 'start' })
@@ -172,7 +194,7 @@ export function EventSubmissionForm({
     : LISTING_STEPS[index - 1]
   const go = (next: ListingStep) => {
     setAttempted(null)
-    onStep(next)
+    setStep(next)
   }
 
   const advance = async () => {
@@ -190,11 +212,12 @@ export function EventSubmissionForm({
     // A building picked by its name lends that name, where the visitor has not typed their own.
     const named = building && (newBuilding || !draft.venueName.trim())
 
-    onChange({
+    update({
       [key]: place,
-      // Without a nearby class to lend one: a correction keeps the class's own zone, whose
-      // schedule would otherwise move by the difference; a new listing takes the visitor's.
-      timeZone: timeZoneFor?.(place) ?? base?.timeZone ?? viewerTimeZone(),
+      // A class already on the map nearby lends its zone. Without one, a correction keeps the
+      // class's own zone, whose schedule would otherwise move by the difference; a new listing
+      // takes the visitor's.
+      timeZone: nearestTimeZone(place, hints.points) ?? base?.timeZone ?? viewerTimeZone(),
       ...(newBuilding && { venueName: '' }),
       ...(named && { venueName: building.slice(0, CONTACT_MAX) }),
     })
@@ -202,15 +225,15 @@ export function EventSubmissionForm({
 
   const answer = (next: FixIntent) => {
     // A report is kept as soon as it is answered, so its Check lists it even with nothing typed.
-    if (next === 'stopped') onReport({ stopped: true })
-    if (next === 'nobody') onReport({ nobodyOn: report.nobodyOn ?? '' })
-    if (next === 'other') onReport({ other: report.other ?? '' })
+    if (next === 'stopped') setReport({ stopped: true })
+    if (next === 'nobody') setReport({ nobodyOn: report.nobodyOn ?? '' })
+    if (next === 'other') setReport({ other: report.other ?? '' })
     setAttempted(null)
-    onAnswer(next, fixStep(next))
+    openAnswer(next, fixStep(next))
   }
 
   const removeReport = (which: ReportIntent) =>
-    onReport(
+    setReport(
       which === 'stopped'
         ? { stopped: false, lastClass: '', stoppedNote: '' }
         : which === 'nobody'
@@ -251,28 +274,20 @@ export function EventSubmissionForm({
         bodyClassName={bodyScroll}
         bodyRef={body}
         checksReady={checksReady}
-        context={context}
         correction={correction}
-        distinct={distinct}
         draft={draft}
         duplicates={duplicates}
-        initialRefusal={initialRefusal}
         listing={listing}
         report={report}
-        sender={sender}
-        onChange={onChange}
-        onDistinct={onDistinct}
         onInvalid={(invalid) => {
           setAttempted(invalid)
-          onStep(invalid)
+          setStep(invalid)
         }}
         onInvalidReport={() => {
           setAttempted('note')
-          onAnswer('other', 'note')
+          openAnswer('other', 'note')
         }}
         onRemoveReport={removeReport}
-        onSender={onSender}
-        onSent={onSent}
         onStep={go}
       />
     )
@@ -282,8 +297,8 @@ export function EventSubmissionForm({
     <form
       noValidate
       className="contents"
-      onSubmit={(event) => {
-        event.preventDefault()
+      onSubmit={(submitted) => {
+        submitted.preventDefault()
         if (step !== 'fix') void advance()
       }}
     >
@@ -304,7 +319,7 @@ export function EventSubmissionForm({
             intent={intent}
             report={report}
             today={todayIn(draft.timeZone)}
-            onReport={onReport}
+            onReport={setReport}
           />
         )}
         {step === 'where' && (
@@ -314,8 +329,8 @@ export function EventSubmissionForm({
             errors={errors}
             keepsLink={base?.eventType === 'online'}
             listing={listing}
-            proximity={proximity}
-            onChange={onChange}
+            proximity={searchProximity(region?.center)}
+            onChange={update}
             onPick={pick}
           />
         )}
@@ -325,18 +340,18 @@ export function EventSubmissionForm({
             draft={draft}
             errors={errors}
             listing={listing}
-            onChange={onChange}
+            onChange={update}
           />
         )}
         {step === 'details' && (
           <DetailsStep
             checks={checks}
-            copyOffered={!correction?.event.translationFallback}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
-            languageOptions={languageOptions}
-            onChange={onChange}
+            languageOptions={hints.languages}
+            withheld={Boolean(event?.translationFallback)}
+            onChange={update}
           />
         )}
       </DrawerBody>
@@ -431,30 +446,22 @@ function StepProgress({
 /** The form's hold on each screen's body, to bring its top into view (`EventSubmissionForm`). */
 type ScreenBody = { bodyRef: Ref<HTMLDivElement>; bodyClassName: string }
 
-type ReviewProps = Pick<
-  EventSubmissionFormProps,
-  | 'correction'
-  | 'draft'
-  | 'listing'
-  | 'sender'
-  | 'onSender'
-  | 'onSent'
-  | 'onChange'
-  | 'context'
-  | 'initialRefusal'
-> & {
+type ReviewProps = {
+  correction?: Correction
+  draft: ListingDraft
+  /** The draft as it will publish, for the schedule's words. */
+  listing: Event
+  /** Listed classes this new one may duplicate, which Check names. */
   duplicates: PossibleDuplicate[]
-  distinct: number[]
-  onDistinct: (ids: number[]) => void
   report: ListingReport
+  /** The form's checks, so Send refuses what Continue would. */
+  checksReady: () => Promise<ListingChecks>
   onStep: (step: ListingStep) => void
   /** A step a submit would be refused at: the form opens it, flagged. */
   onInvalid: (step: ListingSection) => void
   /** "Something else" with no words: the form opens it, flagged. */
   onInvalidReport: () => void
   onRemoveReport: (intent: ReportIntent) => void
-  /** The form's checks, so Send refuses what Continue would. */
-  checksReady: () => Promise<ListingChecks>
 } & ScreenBody
 
 /**
@@ -467,22 +474,19 @@ function Review({
   draft,
   listing,
   report,
-  sender,
-  onSender,
-  onSent,
-  onChange,
   onStep,
   onInvalid,
   onInvalidReport,
   onRemoveReport,
-  context,
   duplicates,
-  distinct,
-  onDistinct,
-  initialRefusal,
   bodyRef,
   bodyClassName,
 }: ReviewProps) {
+  const { sender, distinct } = useListingDraft(
+    useShallow((state) => ({ sender: state.sender, distinct: state.distinct })),
+  )
+  const { update, setSender, markDistinct, markSent } = useListingDraft.getState()
+  const { pathname } = useLocation()
   const { t } = useTranslation()
   const { formatLocale, locale } = useLocale()
   const [emailError, setEmailError] = useState(false)
@@ -531,9 +535,10 @@ function Review({
         senderEmail: sender.email.trim(),
         note: note || undefined,
         turnstileToken: captcha,
-        context,
+        // The route, host page and locale the visitor never types.
+        context: buildReportContext({ path: pathname, locale }),
       }),
-    onSuccess: onSent,
+    onSuccess: markSent,
     // The token in hand is spent whatever the refusal was, so the retry needs a fresh one.
     onError: resetChallenge,
   })
@@ -572,31 +577,22 @@ function Review({
 
   // Every refusal renders a sentence: a code this build does not know reads as a send failure.
   const refusal =
-    (initialRefusal !== undefined || mutation.isError) &&
+    mutation.isError &&
     t(
       refusalCopyKey(
-        initialRefusal ?? mutation.error,
+        mutation.error,
         USER_SUBMISSION_REFUSAL_KEYS,
         'common.form_errors.send_failed',
       ),
     )
   const blocked = challengeStatus === 'blocked' && (
     <Alert
+      actions={[{ label: t('errors.page.retry'), icon: RotateCw, onClick: retryChallenge }]}
       className="w-full"
       color="secondary"
       description={t('common.form_errors.captcha_blocked')}
       role="alert"
-    >
-      <Button
-        className="mt-2"
-        color="secondary"
-        size="sm"
-        variant="bordered"
-        onClick={retryChallenge}
-      >
-        {t('errors.page.retry')}
-      </Button>
-    </Alert>
+    />
   )
 
   return (
@@ -631,14 +627,14 @@ function Review({
           emailError={emailError}
           listing={listing}
           noteMax={noteMax}
-          problem={refusal && <Alert color="danger" description={refusal} role="alert" size="sm" />}
+          problem={refusal && <Alert color="danger" description={refusal} role="alert" />}
           sender={sender}
-          onDistinct={onDistinct}
+          onDistinct={markDistinct}
           onEdit={onStep}
           onMore={() => onStep('fix')}
           onRemoveReport={onRemoveReport}
-          onSender={onSender}
-          onUndo={(rowId) => base && onChange(revertRow(rowId, base))}
+          onSender={setSender}
+          onUndo={(rowId) => base && update(revertRow(rowId, base))}
         />
       </DrawerBody>
       <DrawerFooter className="flex justify-between gap-2 border-t border-divider px-gutter py-3">
@@ -652,7 +648,7 @@ function Review({
         <Button
           color="primary"
           disabled={!token}
-          isLoading={mutation.isPending}
+          loading={mutation.isPending}
           type="submit"
           variant="solid"
         >
@@ -752,7 +748,7 @@ function Done({
         ref={bodyRef}
         className={`flex flex-col items-start gap-3 px-gutter pt-4 pb-6 ${bodyClassName}`}
       >
-        <Check aria-hidden className="text-primary-11" size={32} />
+        <CircleCheck aria-hidden className="text-primary-11" size={32} />
         <h3 className="text-lg font-semibold">{t(heading)}</h3>
         <p className="text-sm">{city ? t(body, { city }) : t(bodyNoCity)}</p>
       </DrawerBody>

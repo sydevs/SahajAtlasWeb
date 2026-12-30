@@ -86,3 +86,28 @@ describe('loadMapLib', () => {
     })
   })
 })
+
+describe('resendSources', () => {
+  it('hands each GeoJSON source the data it holds, and leaves the others alone', async () => {
+    const { resendSources } = await import('./map-lib')
+    const events = { type: 'FeatureCollection', features: [] }
+    const source = (data?: unknown) => ({ serialize: () => ({ data }), setData: vi.fn() })
+    const sources = { events: source(events), remote: source(), composite: source('tiles') }
+    const map = {
+      getStyle: () => ({
+        sources: {
+          events: { type: 'geojson' },
+          remote: { type: 'geojson' },
+          composite: { type: 'vector' },
+        },
+      }),
+      getSource: (id: keyof typeof sources) => sources[id],
+    }
+
+    resendSources(map as unknown as Parameters<typeof resendSources>[0])
+
+    expect(sources.events.setData).toHaveBeenCalledExactlyOnceWith(events)
+    expect(sources.remote.setData).not.toHaveBeenCalled()
+    expect(sources.composite.setData).not.toHaveBeenCalled()
+  })
+})

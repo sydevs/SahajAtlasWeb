@@ -37,7 +37,7 @@ const STOCK = {
 
 const STOCK_IDS = Object.keys(STOCK) as (keyof typeof STOCK)[]
 
-// The Ladle `shrimataji.org` preset's primary, and `palette.test.ts`'s seed.
+// The Storybook `shrimataji.org` preset's primary, and `palette.test.ts`'s seed.
 const MAROON = '#64032e'
 
 describe('markerColors', () => {
@@ -50,7 +50,7 @@ describe('markerColors', () => {
   })
 
   it('answers with one shared object when nothing is seeded', () => {
-    // Identity, not equality. `Map.tsx` memoises this and the registration
+    // Identity, not equality. `Mapbox.tsx` memoises this and the registration
     // effect depends on it, so an equal-but-new object would cost an
     // unbranded embed a re-subscription and four rebuilt SVGs.
     expect(markerColors({})).toBe(DEFAULT_MARKER_COLORS)

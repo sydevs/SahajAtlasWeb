@@ -12,6 +12,7 @@ import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
 import api, { clientQuery } from './config/api'
 import embed from './config/embed'
+import { surfaceOf } from './config/mode'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
 import { bootLocale } from './config/locale'
@@ -30,7 +31,8 @@ import { adoptStyles } from './styles/sheet'
 // ⚠ Both by folder path, never a tier barrel: a barrel carries everything it re-exports into
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
-import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
+import { ErrorFallback } from './components/organisms/Fallbacks/ErrorFallback'
+import { ResetErrorBoundary } from './components/organisms/Fallbacks/ResetErrorBoundary'
 import { LegacyLinks } from './legacy-links'
 import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
@@ -173,8 +175,8 @@ function BootShell({ children }: { children: ReactNode }) {
 /**
  * What a path embed shows while it reads the prefix. ⚠ **Not `null`, and not `BootFallback`
  * either**: the richer panel draws the route's own chrome, and the prefix is what the router is
- * still waiting for. `Spinner` is an atom and calls no `useTranslation`, so unlike a view it
- * cannot suspend inside a Suspense fallback, which would throw.
+ * still waiting for. `Spinner` reads one word i18next holds from boot (`initAsync: false`), so
+ * unlike a view it cannot suspend inside a Suspense fallback, which would throw.
  */
 function BootSurface() {
   return (
@@ -188,14 +190,14 @@ function BootSurface() {
 
 /**
  * What it shows when the record cannot be read for any reason but a refused key: the same screen,
- * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`canReport` is
- * false as a surface limit, not as policy** — `ReportIssueModal`'s host mounts inside `App` and
+ * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`unreportable` is
+ * a surface limit, not policy** — `ReportIssueModal`'s host mounts inside `App` and
  * portals inside the theme root, and neither exists yet here, so the action would open nothing.
  */
 function BootFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <BootShell>
-      <ErrorFallback canReport={false} error={error} resetErrorBoundary={onRetry} />
+      <ErrorFallback unreportable error={error} resetErrorBoundary={onRetry} />
     </BootShell>
   )
 }
@@ -356,12 +358,11 @@ function Atlas({
       <div ref={adoptLayer} className="overlay-layer *:pointer-events-auto" popover="manual" />
       {themeRoot && layer && (
         <App
-          inline
           apiKey={config.key ?? ''}
-          hasMap={hasMap}
           linkable={linkable}
           prefix={mount.current.prefix}
           routing={attested}
+          surface={surfaceOf(true, hasMap)}
         />
       )}
     </div>

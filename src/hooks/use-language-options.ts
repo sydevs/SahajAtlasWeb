@@ -1,11 +1,11 @@
-import type { CheckboxGroupOption } from '@/components/molecules/CheckboxGroup'
+import type { ChoiceOption } from '@/components/atoms/props'
 
 import { useMemo } from 'react'
 
 import { useLocale } from '@/hooks/use-locale'
 
 /** Language codes as picker options, each labelled once in the UI locale and sorted by it. */
-export function useLanguageOptions(codes: readonly string[]): CheckboxGroupOption[] {
+export function useLanguageOptions(codes: readonly string[]): ChoiceOption[] {
   const { locale, languageLabel } = useLocale()
 
   return useMemo(() => {

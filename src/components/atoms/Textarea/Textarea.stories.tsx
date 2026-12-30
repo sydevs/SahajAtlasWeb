@@ -1,71 +1,23 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { Textarea } from '@/components/atoms/Textarea'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+// Every example carries its own `aria-label`: the atom renders a bare `<textarea>` and takes its
+// name from the caller, and the accessibility gate reads these pages (#432).
+const meta = {
+  component: Textarea,
+  parameters: { frame: 'panel' },
+  args: { 'aria-label': 'What went wrong?', placeholder: 'What went wrong?', rows: 4 },
+} satisfies Meta<typeof Textarea>
 
-import { Textarea } from './Textarea'
+export default meta
 
-export default {
-  title: 'Atoms / Inputs',
-} satisfies StoryDefault
+type Story = StoryObj<typeof meta>
 
-/** Textarea — the multiline sibling of Input, sharing one field-chrome recipe. */
-export const Default: Story = () => {
-  const [value, setValue] = useState('')
+/** The report-an-issue form's details field. */
+export const Default: Story = {}
 
-  return (
-    <StoryWrapper>
-      <StorySection description="A plain multiline input." title="Default">
-        <div className="max-w-sm">
-          <Textarea
-            aria-label="Anything you'd like us to know?"
-            placeholder="Anything you'd like us to know?"
-            rows={4}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-        </div>
-      </StorySection>
+export const Disabled: Story = { args: { disabled: true, defaultValue: 'The map did not load.' } }
 
-      <StorySection
-        description="`highlight` primary-tints an active/used field."
-        title="Highlighted"
-      >
-        <div className="max-w-sm">
-          <Textarea
-            highlight
-            aria-label="Note"
-            defaultValue="A note that's been filled in."
-            rows={4}
-          />
-        </div>
-      </StorySection>
-
-      <StorySection
-        description="`isInvalid` swaps to the danger border + sets aria-invalid (pair with an aria-describedby error message)."
-        title="Invalid"
-      >
-        <div className="max-w-sm">
-          <Textarea
-            isInvalid
-            aria-describedby="bio-error"
-            aria-label="Bio"
-            defaultValue="Too short"
-            rows={4}
-          />
-        </div>
-      </StorySection>
-
-      <StorySection description="Disabled." title="Disabled">
-        <div className="max-w-sm">
-          <Textarea disabled aria-label="Read only field" defaultValue="Read only" rows={4} />
-        </div>
-      </StorySection>
-
-      <div />
-    </StoryWrapper>
-  )
-}
-
-Default.storyName = 'Textarea'
+/** The field after a failed check. */
+export const Invalid: Story = { args: { invalid: true, defaultValue: 'Too short' } }

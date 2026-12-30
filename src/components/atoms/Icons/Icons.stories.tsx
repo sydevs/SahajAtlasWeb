@@ -1,113 +1,68 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import {
-  ArrowUpRight,
-  CalendarClock,
-  CalendarDays,
-  CalendarPlus,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CircleOff,
-  Copy,
-  Download,
-  Ellipsis,
-  Expand,
-  Flag,
-  Funnel,
-  FunnelX,
-  Globe,
-  Info,
-  Link,
-  List,
-  LoaderCircle,
-  LocateFixed,
-  MapIcon,
-  MapPin,
-  MessageCircle,
-  MessageSquare,
-  Monitor,
-  Moon,
-  MoonStar,
-  Navigation,
-  Phone,
-  PhoneOutgoing,
-  Plus,
-  Search,
-  Share,
-  Sun,
-  Sunrise,
-  TriangleAlert,
-  UserRound,
-  UserX,
-  X,
-} from 'lucide-react'
+import { CalendarDays, Globe, MapPin } from 'lucide-react'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { ChevronForward, Glyph, MeditateFigure } from '@/components/atoms/Icons'
+import { ICONS, OUR_ICONS } from '@/storybook/icons'
 
-import { MeditateFigure } from './MeditateFigure'
+const meta = {
+  component: MeditateFigure,
+  parameters: {
+    controls: { disable: true },
+    docs: {
+      description: {
+        component: [
+          'Every glyph the app draws, passed to an atom as a component (`icon={Check}`). Most are',
+          "Lucide's; `atoms/Icons` adds the ones Lucide lacks or that must mirror in a right-to-left",
+          'page. A glyph is 1em square and takes the text colour, so its size is the font size and its',
+          'colour is the text colour around it.',
+          '',
+          'Need one that is not here? [Browse all Lucide icons](https://lucide.dev/icons/), then add it',
+          'to the gallery in the same change that first uses it.',
+        ].join('\n'),
+      },
+    },
+  },
+} satisfies Meta<typeof MeditateFigure>
 
-import { Button } from '@/components/atoms/Button'
+export default meta
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+type Story = StoryObj<typeof meta>
 
-/**
- * The gallery shows the icons the app ACTUALLY RENDERS, never a curated subset of Lucide: an icon
- * earns its row by being used, and the button below covers everything else.
- *
- * ⚠ Keep this list in step with the imports in app code, excluding stories and tests. Watch
- * `Video` and `Calendar`: both appear in `Chip.stories.tsx` only, so neither belongs here.
- */
-const ICONS = [
-  { name: 'ArrowUpRight', Icon: ArrowUpRight },
-  { name: 'CalendarClock', Icon: CalendarClock },
-  { name: 'CalendarDays', Icon: CalendarDays },
-  { name: 'CalendarPlus', Icon: CalendarPlus },
-  { name: 'Check', Icon: Check },
-  { name: 'ChevronDown', Icon: ChevronDown },
-  { name: 'ChevronLeft', Icon: ChevronLeft },
-  { name: 'ChevronRight', Icon: ChevronRight },
-  { name: 'CircleOff', Icon: CircleOff },
-  { name: 'Copy', Icon: Copy },
-  { name: 'Download', Icon: Download },
-  { name: 'Ellipsis', Icon: Ellipsis },
-  { name: 'Expand', Icon: Expand },
-  { name: 'Flag', Icon: Flag },
-  { name: 'Funnel', Icon: Funnel },
-  { name: 'FunnelX', Icon: FunnelX },
-  { name: 'Globe', Icon: Globe },
-  { name: 'Info', Icon: Info },
-  { name: 'Link', Icon: Link },
-  { name: 'List', Icon: List },
-  { name: 'LoaderCircle', Icon: LoaderCircle },
-  { name: 'LocateFixed', Icon: LocateFixed },
-  { name: 'MapIcon', Icon: MapIcon },
-  { name: 'MapPin', Icon: MapPin },
-  { name: 'MessageCircle', Icon: MessageCircle },
-  { name: 'MessageSquare', Icon: MessageSquare },
-  { name: 'Monitor', Icon: Monitor },
-  { name: 'Moon', Icon: Moon },
-  { name: 'MoonStar', Icon: MoonStar },
-  { name: 'Navigation', Icon: Navigation },
-  { name: 'Phone', Icon: Phone },
-  { name: 'PhoneOutgoing', Icon: PhoneOutgoing },
-  { name: 'Plus', Icon: Plus },
-  { name: 'Search', Icon: Search },
-  { name: 'Share', Icon: Share },
-  { name: 'Sun', Icon: Sun },
-  { name: 'Sunrise', Icon: Sunrise },
-  { name: 'TriangleAlert', Icon: TriangleAlert },
-  { name: 'UserRound', Icon: UserRound },
-  { name: 'UserX', Icon: UserX },
-  { name: 'X', Icon: X },
-] as const
+const Tile = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="flex w-24 flex-col items-center gap-2 text-center">
+    <span className="text-[28px]">{children}</span>
+    <span className="text-xs text-gray-11">{label}</span>
+  </div>
+)
 
-// Every icon is drawn with `currentColor`, so it inherits the surrounding
-// text color. One glyph serves every palette role. `text-{role}-11` is the
-// readable on-surface step for the brand roles. Neutral text uses `text-gray-12`.
+/** Every Lucide glyph the app renders, by the name it imports. */
+export const Lucide: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-6">
+      {ICONS.map(({ name, Icon }) => (
+        <Tile key={name} label={name}>
+          <Glyph icon={Icon} />
+        </Tile>
+      ))}
+    </div>
+  ),
+}
+
+/** The glyphs of our own: the meditating figure, the chevrons that mirror in a right-to-left page, and the spinner. */
+export const Ours: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-6">
+      {OUR_ICONS.map(({ name, Icon }) => (
+        <Tile key={name} label={name}>
+          <Glyph icon={Icon} />
+        </Tile>
+      ))}
+    </div>
+  ),
+}
+
+// `text-{role}-11` is the readable on-surface step for the brand roles; neutral text is `gray-12`.
 const PALETTE = [
   { name: 'primary', className: 'text-primary-11' },
   { name: 'secondary', className: 'text-secondary-11' },
@@ -115,102 +70,50 @@ const PALETTE = [
   { name: 'neutral', className: 'text-gray-12' },
 ] as const
 
-/** Icons — the Lucide glyphs the app renders, as a labelled gallery at size 28. */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="Every Lucide glyph the app renders today — one grid, one stroke weight, outline only. This list is the app's usage, not a selection: an icon appears here once something imports it."
-      title="Gallery"
-    >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap gap-6">
-          {ICONS.map(({ name, Icon }) => (
-            <div key={name} className="flex w-24 flex-col items-center gap-2 text-center">
-              <Icon size={28} />
-              <span className="text-xs text-gray-11">{name}</span>
-            </div>
-          ))}
-        </div>
+/** A glyph draws in the text colour, so it takes each palette role from the text around it. */
+export const Colours: Story = {
+  render: () => (
+    <div className="flex flex-col gap-3 text-[18px]">
+      {PALETTE.map(({ name, className }) => (
+        <span key={name} className={`flex items-center gap-2 ${className}`}>
+          <Glyph icon={CalendarDays} />
+          <Glyph icon={MapPin} />
+          <Glyph icon={Globe} />
+          <span className="text-sm font-medium">{name}</span>
+        </span>
+      ))}
+    </div>
+  ),
+}
 
-        {/* Reaching for a glyph the app does not use yet is the common case. The
-            answer is upstream, not a longer list here. See the docblock on ICONS. */}
-        <div className="flex flex-col items-start gap-2">
-          <Button
-            href="https://lucide.dev/icons/"
-            rel="noopener noreferrer"
-            size="sm"
-            target="_blank"
-            variant="bordered"
-          >
-            Browse all Lucide icons
-            <ArrowUpRight size={16} />
-          </Button>
-          <p className="text-xs text-gray-11">
-            Need one that isn&apos;t here? Take it from the full catalogue, then add it to this
-            gallery in the same change that first uses it.
-          </p>
-        </div>
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="The one glyph that is not Lucide's: the We Meditate app's meditating figure, a brand mark, on the first screen's Online classes row."
-      inContext={true}
-      title="Brand mark"
-    >
-      <div className="flex w-24 flex-col items-center gap-2 text-center">
-        <MeditateFigure size={28} />
-        <span className="text-xs text-gray-11">MeditateFigure</span>
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="Icons are drawn with `currentColor`, so they take the text color of whatever they sit in — the same glyph on each palette role."
-      inContext={true}
-      title="Colour inheritance"
-    >
-      <div className="flex flex-col gap-3">
-        {PALETTE.map(({ name, className }) => (
-          <span key={name} className={`flex items-center gap-2 ${className}`}>
-            <CalendarDays size={18} />
-            <MapPin size={18} />
-            <Globe size={18} />
-            <span className="text-sm font-medium">{name}</span>
+/** A glyph follows the font size: the same icon at 12, 16, 20 and 24px, set by `text-[…]`. */
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex items-end gap-6">
+      {['text-[12px]', 'text-[16px]', 'text-[20px]', 'text-[24px]'].map((size) => (
+        <div key={size} className="flex flex-col items-center gap-2">
+          <span className={size}>
+            <Glyph icon={MapPin} />
           </span>
-        ))}
-      </div>
-    </StorySection>
+          <span className="text-xs text-gray-11">{size}</span>
+        </div>
+      ))}
+    </div>
+  ),
+}
 
-    <StorySection
-      description="Directional glyphs mirror under RTL. Lucide has no equivalent of the old `flipRtl`, so each directional call site carries `rtl:-scale-x-100` itself."
-      inContext={true}
-      title="Direction"
-    >
-      <div className="flex items-center gap-6" dir="rtl">
-        <ChevronRight className="rtl:-scale-x-100" size={24} />
+/** The directional glyphs under `dir="rtl"`: a chevron that points forward mirrors with the page. */
+export const Mirrored: Story = {
+  render: () => (
+    <div className="flex items-center gap-6 text-[24px]">
+      <span className="flex items-center gap-2" dir="ltr">
+        <Glyph icon={ChevronForward} />
+        <span className="text-sm text-gray-11">dir=&quot;ltr&quot;</span>
+      </span>
+      <span className="flex items-center gap-2" dir="rtl">
+        <Glyph icon={ChevronForward} />
         <span className="text-sm text-gray-11">dir=&quot;rtl&quot;</span>
-      </div>
-    </StorySection>
-
-    <StorySection inContext={true} title="Examples">
-      <div className="flex flex-col gap-3">
-        <span className="flex items-center gap-2 text-gray-12">
-          <MapPin size={18} />
-          London, United Kingdom
-        </span>
-        <span className="flex items-center gap-2 text-gray-12">
-          <CalendarDays size={18} />
-          Every Tuesday, 7:00 PM
-        </span>
-        <span className="flex items-center gap-2 text-gray-12">
-          <PhoneOutgoing size={18} />
-          +44 20 1234 5678
-        </span>
-      </div>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Icons'
+      </span>
+    </div>
+  ),
+}

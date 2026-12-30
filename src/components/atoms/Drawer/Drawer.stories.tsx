@@ -1,89 +1,96 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-
+import { Button } from '@/components/atoms/Button'
 import {
   Drawer,
   DrawerBody,
-  DrawerClose,
   DrawerContent,
   DrawerFooter,
   DrawerHeader,
-} from './Drawer'
-
-import { Button } from '@/components/atoms/Button'
-import { useIsWideViewport } from '@/config/responsive'
-
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+} from '@/components/atoms/Drawer'
+import { DrawerClose, type DrawerProps } from '@/components/atoms/Drawer/Drawer'
+import { OVERLAY_STORY } from '@/storybook'
 
 const SNAP_POINTS = ['96px', '300px', 0.97]
 
-/**
- * Drawer — a vaul-based drawer that portals into the themed widget root. It
- * shows a left fixed-width panel at ≥md, and a bottom snap-point sheet on
- * mobile. Resize to see the crossing. It is non-modal, so this background
- * stays interactive. In the app, DrawerStack renders a single drawer wired to
- * the URL. It simulates the parent drawers as static peek cards behind it,
- * instead of real nested drawers.
- */
-export const Default: Story = () => {
-  // The story is the whole page, so the viewport IS this drawer's container. In
-  // the app, DrawerStack instead measures its own box (`useIsWide`).
-  const direction = useIsWideViewport() ? 'left' : 'bottom'
-  const isBottom = direction === 'bottom'
-
-  const [open, setOpen] = useState(false)
-  const [snap, setSnap] = useState<number | string | null>(SNAP_POINTS[1])
-
+// What a view puts in a drawer: a title band, a body with the app's gutters, and a footer bar.
+function Place({ children }: { children?: ReactNode }) {
   return (
-    <StoryWrapper>
-      <StorySection
-        description="Opens as a fixed left panel at ≥md and a snap-point bottom sheet below — resize to see the crossing. Non-modal, so this page stays interactive behind it."
-        title="Anchored"
-      >
-        <div className="flex h-64 items-center justify-center">
-          <Button color="primary" onClick={() => setOpen(true)}>
-            Open drawer
-          </Button>
+    <DrawerContent aria-label="Pune">
+      <DrawerHeader>
+        <div className="min-w-0">
+          <h2 className="text-xl">Pune</h2>
+          <div className="truncate text-sm text-gray-11">Maharashtra, India</div>
         </div>
-      </StorySection>
-
-      <Drawer
-        activeSnapPoint={isBottom ? snap : undefined}
-        direction={direction}
-        open={open}
-        setActiveSnapPoint={isBottom ? setSnap : undefined}
-        snapPoints={isBottom ? SNAP_POINTS : undefined}
-        onOpenChange={setOpen}
-      >
-        <DrawerContent aria-label="Pune">
-          <DrawerHeader>
-            <h2 className="text-lg font-semibold">Pune</h2>
-          </DrawerHeader>
-          <DrawerBody>
-            <p className="text-sm text-gray-11">
-              A vaul drawer: non-modal (the content behind stays interactive),
-              {isBottom ? ' snap-pointed on mobile,' : ' a fixed-width left panel on desktop,'}{' '}
-              portaled into the themed widget root.
-            </p>
-          </DrawerBody>
-          <DrawerFooter>
-            <div className="flex justify-end p-3">
-              <DrawerClose>
-                <Button variant="flat">Close</Button>
-              </DrawerClose>
-            </div>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-
-      <div />
-    </StoryWrapper>
+      </DrawerHeader>
+      <DrawerBody className="px-gutter py-4">
+        {children ?? (
+          <p className="text-sm text-gray-11">
+            A non-modal drawer: the map and the content behind it stay interactive.
+          </p>
+        )}
+      </DrawerBody>
+      <DrawerFooter className="border-t border-divider px-gutter py-3">
+        <DrawerClose>
+          <Button variant="flat">Done</Button>
+        </DrawerClose>
+      </DrawerFooter>
+    </DrawerContent>
   )
 }
 
-Default.storyName = 'Drawer'
+// A drawer is open while it is mounted, so the story mounts it, and a dismissal unmounts it.
+function Harness(args: DrawerProps) {
+  const [open, setOpen] = useState(true)
+
+  return (
+    <>
+      <Button color="primary" onClick={() => setOpen(true)}>
+        Open drawer
+      </Button>
+      {open && <Drawer {...args} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+const meta = {
+  component: Drawer,
+  parameters: { docs: { story: { ...OVERLAY_STORY.docs.story, height: '720px' } } },
+  args: {
+    children: <Place />,
+    direction: 'left',
+  },
+  render: (args) => <Harness {...args} />,
+} satisfies Meta<typeof Drawer>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** A place's panel over the map on a wide screen: the fixed left panel, closed by swipe, Esc or a click outside. */
+export const Default: Story = {}
+
+/** The phone sheet: it rests at a peek, a middle stop or nearly full, and is dragged between them. */
+export const BottomSheet: Story = {
+  args: { direction: 'bottom' },
+  render: function Render(args) {
+    const [snap, setSnap] = useState<number | string | null>(SNAP_POINTS[1])
+
+    return (
+      <Harness
+        {...args}
+        activeSnapPoint={snap}
+        setActiveSnapPoint={setSnap}
+        snapPoints={SNAP_POINTS}
+      />
+    )
+  },
+}
+
+/** The calendar's Month: the panel fills the whole frame, minus the floating margins. */
+export const Fill: Story = { args: { fill: true } }
+
+/** The filters over the calendar: a modal panel on the right, dragged only by its handle. */
+export const FilterPanel: Story = { args: { direction: 'right', modal: true } }

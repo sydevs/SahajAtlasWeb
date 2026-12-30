@@ -33,5 +33,6 @@ export const popoverPanel = tv({
       full: '',
     },
   },
+  // eslint-disable-next-line no-restricted-syntax -- a recipe several components share has no signature of its own to hold a default
   defaultVariants: { surface: 'subtle' },
 })

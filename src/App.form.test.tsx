@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App'
 import atlasAuth from '@/config/api/auth'
+import { type Surface, surfaceOf } from '@/config/mode'
 import { queryClient } from '@/config/query-client'
 
 const getClient = vi.hoisted(() => vi.fn())
@@ -56,7 +57,7 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-const formFor = async (props: { hasMap?: boolean; inline?: boolean }) => {
+const formFor = async (props: { surface?: Surface }) => {
   root = createRoot(container)
 
   await act(async () => {
@@ -76,10 +77,17 @@ describe('the form App renders', () => {
   })
 
   it('is inline where the entry asks for it', async () => {
-    expect(await formFor({ inline: true })).toBe('inline')
+    expect(await formFor({ surface: 'inline' })).toBe('inline')
   })
 
-  it('is inline without a map, whatever the entry asked: there is no map to put first', async () => {
-    expect(await formFor({ hasMap: false })).toBe('inline')
+  it('is inline without a map', async () => {
+    expect(await formFor({ surface: 'no-map' })).toBe('inline')
+  })
+
+  it('has no map-first surface without a map: there is no map to put first', () => {
+    expect(surfaceOf(false, false)).toBe('no-map')
+    expect(surfaceOf(true, false)).toBe('no-map')
+    expect(surfaceOf(true, true)).toBe('inline')
+    expect(surfaceOf(false, true)).toBe('expanded')
   })
 })

@@ -3,9 +3,8 @@ import { ChevronDown, Funnel, FunnelX } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
-import { switchSurface } from '@/components/atoms/Checkbox'
+import { switchSurface } from '@/components/atoms/Switch'
 import { Popover } from '@/components/atoms/Popover'
-import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
@@ -32,18 +31,12 @@ const MAX_NAMED = 2
 
 export type FilterMenusProps = {
   /**
-   * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, across its top (`TopFilters`, `FullInterface`).
+   * What the row does where it runs out of room: `stack` wraps onto more lines, `fit` gives way to
+   * one Filters button, and `collapse` is always that one button.
    */
+  layout?: 'stack' | 'fit' | 'collapse'
+  /** Whether the buttons sit in a toolbar or float over the map. */
   variant?: ToolbarVariant
-  /**
-   * Inline only, the inline embed's toolbar row (`InlineColumns`): on one line where it fits its
-   * box, and one Filters button opening every question in a modal where it would wrap. At the
-   * start where the embed stacks (a phone), at the end beside a list.
-   */
-  fit?: boolean
-  /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
-  collapse?: boolean
 }
 
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
@@ -123,7 +116,6 @@ function FilterMenu({
       fitHeight
       align="end"
       aria-label={label}
-      role="dialog"
       trigger={(props) => (
         <Button
           {...props}
@@ -132,7 +124,8 @@ function FilterMenu({
           color="neutral"
           selected={filled}
         >
-          <span className="min-w-0 truncate">
+          {/* `literal-count`: Button turns the "(7)" ligature off for a plain string only. */}
+          <span className="min-w-0 truncate literal-count">
             {summary ? (
               <>
                 <span className="sr-only">{label}: </span>
@@ -166,12 +159,17 @@ function FilterPanelButton() {
 
   return (
     <>
-      <Button {...toolbarButton('inline')} selected={count > 0} onClick={() => setOpen(true)}>
-        <Funnel aria-hidden size={16} />
-        <span className="literal-count">{label}</span>
+      <Button
+        {...toolbarButton('inline')}
+        className="icon:text-[16px]"
+        icon={Funnel}
+        selected={count > 0}
+        onClick={() => setOpen(true)}
+      >
+        {label}
       </Button>
       <Modal open={open} onOpenChange={setOpen}>
-        <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
+        <ModalContent title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
           <FilterPanel onDone={() => setOpen(false)} />
         </ModalContent>
@@ -212,20 +210,18 @@ function FilterPanel({ onDone }: { onDone: () => void }) {
  * classes, then When and Class language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs: the page
  * is the place. They read and write the URL (`useEventFilters`, `useSetFilters`), and every tap
- * applies at once. A
- * button with an answer is filled and names it ("Tue · Evening").
+ * applies at once. A button with an answer is filled and names it ("Tue · Evening"). `inline` is
+ * the smaller toolbar row (the calendar's); `floating` lifts the buttons off the map. `fit` and
+ * `collapse` are the inline embed's row, beside its list and stacked over it.
  */
-export function FilterMenus({
-  variant = 'inline',
-  fit = false,
-  collapse = false,
-}: FilterMenusProps) {
+export function FilterMenus({ variant = 'inline', layout = 'stack' }: FilterMenusProps) {
   const { t } = useLocale()
   const value = useEventFilters()
   const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
+  const stacked = layout === 'stack'
 
   const whenCount =
     value.daysOfWeek.length +
@@ -250,20 +246,19 @@ export function FilterMenus({
     <span
       className={clsx(
         'flex',
-        fit && '@max-sy-cols:order-last',
+        !stacked && '@max-sy-cols:order-last',
         variant === 'floating' && 'absolute end-full top-0 me-2',
       )}
     >
-      <HoverLabel text={t('filters.chrome.clear')}>
-        <Button
-          isIconOnly
-          {...toolbarButton(variant)}
-          aria-label={t('filters.chrome.clear')}
-          onClick={onClear}
-        >
-          <FunnelX aria-hidden size={variant === 'floating' ? 18 : 16} />
-        </Button>
-      </HoverLabel>
+      <Button
+        {...toolbarButton(variant)}
+        iconOnly
+        className={variant === 'floating' ? 'icon:text-[18px]' : 'icon:text-[16px]'}
+        icon={FunnelX}
+        onClick={onClear}
+      >
+        {t('filters.chrome.clear')}
+      </Button>
     </span>
   )
 
@@ -274,7 +269,7 @@ export function FilterMenus({
       // map's own Helvetica.
       className={clsx(
         'flex items-center gap-2',
-        fit ? 'flex-nowrap' : 'flex-wrap',
+        stacked ? 'flex-wrap' : 'flex-nowrap',
         variant === 'floating' ? 'relative justify-center font-sans' : 'justify-end',
       )}
       role="group"
@@ -310,10 +305,10 @@ export function FilterMenus({
     </div>
   )
 
-  return fit ? (
-    <FitOrCollapse collapse={collapse} collapsed={<FilterPanelButton />} row={row} />
-  ) : (
+  return stacked ? (
     row
+  ) : (
+    <FitOrCollapse collapse={layout === 'collapse'} collapsed={<FilterPanelButton />} row={row} />
   )
 }
 

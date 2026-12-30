@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Προηγούμενο",
-    "next": "Επόμενο",
     "pick_date": "Επιλογή ημερομηνίας"
   },
   "common": {
     "loading": "Φόρτωση…",
     "finding_classes": "Αναζήτηση μαθημάτων…",
-    "expanded_map": "Χάρτης",
-    "display_language": "Γλώσσα εμφάνισης"
+    "expanded_map": "Χάρτης"
   },
   "event": {
     "view_photo": "Προβολή φωτογραφίας",
     "photo_position": "Φωτογραφία %{current} από %{total}",
     "previous_photo": "Προηγούμενη φωτογραφία",
     "next_photo": "Επόμενη φωτογραφία",
-    "close_photo": "Κλείσιμο φωτογραφίας",
     "copy_address": "Αντιγραφή διεύθυνσης"
   },
   "filters": {
-    "remove": "Αφαίρεση: %{label}",
     "search_languages": "Αναζήτηση γλωσσών"
   },
   "search": {
     "results_showing": "Εμφανίζονται %{shown} από %{total} μαθήματα",
-    "outside_place": "Ορισμένα αποτελέσματα βρίσκονται εκτός %{place}.",
-    "dismiss_nearby_prompt": "Απόρριψη"
+    "outside_place": "Ορισμένα αποτελέσματα βρίσκονται εκτός %{place}."
   },
   "share": {
     "share_on": "Κοινοποίηση: %{platform}",

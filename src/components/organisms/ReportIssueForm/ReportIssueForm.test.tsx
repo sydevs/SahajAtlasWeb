@@ -40,7 +40,7 @@ vi.mock('react-i18next', () => ({
         'errors.report.sent': 'Thank you — your report is on its way to the team.',
         'errors.report.message_min': `Please write at least ${opts?.min} characters.`,
       })[key] ?? key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 

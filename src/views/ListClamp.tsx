@@ -72,9 +72,15 @@ export function ListClamp({ children }: { children: ReactNode }) {
           <List>{children}</List>
         </div>
         {clamped && (
-          <div
+          // A press on the fade opens the lists too. A row the cut leaves a sliver of would
+          // otherwise still take a press, on less than the 44px a finger needs. The button
+          // below is the one a keyboard and a screen reader meet.
+          <button
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-(--sy-surface,var(--color-background)) to-transparent"
+            className="absolute inset-x-0 bottom-0 h-20 cursor-default bg-linear-to-t from-(--sy-surface,var(--color-background)) to-transparent"
+            tabIndex={-1}
+            type="button"
+            onClick={openAll}
           />
         )}
       </div>

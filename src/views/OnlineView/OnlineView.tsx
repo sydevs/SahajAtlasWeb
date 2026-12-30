@@ -3,8 +3,8 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody } from '@/components/atoms/Drawer'
-import { ActiveFilterChips, EventListItem } from '@/components/molecules'
-import { FilterNotice } from '@/components/organisms'
+import { ActiveFilterChips, EventCard } from '@/components/molecules'
+import { FallbackAlert } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
@@ -21,13 +21,24 @@ import { pageHeader } from '@/views/nav-names'
 import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
 import { ListClamp } from '@/views/ListClamp'
 
-// The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
-// events rolled up under a region, on their own, so the region page's list stays a clean set
-// of places. It reuses the parent region's already-cached data (`['region', slug, locale]`, so
-// navigating here is usually a cache hit), and frames the map to the nearest region it can
-// frame — online events have no location of their own. `path` is this drawer's own route, so each event nests under
-// it, and dismissing an event returns here.
-export function OnlineView({ regionSlug, path }: { regionSlug: string; path: string }) {
+/**
+ * A region's online classes as a flat list, at route `<region-path>/online`, reached from the
+ * region's "Online classes" card. The placeless online events roll up here, so the region page's
+ * list stays a clean set of places.
+ *
+ * It reuses the parent region's cached data (`['region', slug, locale]`), and frames the map to
+ * the nearest region it can frame, since online events have no location. `path` is this drawer's
+ * own route, so each event nests under it and dismissing an event returns here.
+ */
+export function OnlineView({
+  regionSlug,
+  path,
+}: {
+  /** The slug of the region whose route this is, the segment before `/online`. */
+  regionSlug: string
+  /** This drawer's own route, `<region-path>/online`, which the events under it nest beneath. */
+  path: string
+}) {
   const { t } = useTranslation()
   const { countryName, locale } = useLocale()
   const { frameRegion } = useMapController()
@@ -55,7 +66,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   )
 
   // The roll-up's title, naming its region, from the rule its loading chrome reads too. Inline, the
-  // page heading says the same, so it gives way there (`isPlace`).
+  // page heading says the same, so it gives way there (`place`).
   const { title } = pageHeader('online', {
     t,
     place: region,
@@ -75,17 +86,17 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
 
   return (
     <>
-      <NavHeader isPlace actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
+      <NavHeader place actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
       <DrawerBody fitSheet>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (
-          <FilterNotice kind="no-match" />
+          <FallbackAlert kind="no-match" />
         ) : events.length === 0 ? (
           <EmptyEventList />
         ) : (
           <ListClamp>
             {events.map((event) => (
-              <EventListItem key={event.id} event={event} listedUnder={region.id} />
+              <EventCard key={event.id} event={event} listedUnder={region.id} />
             ))}
           </ListClamp>
         )}

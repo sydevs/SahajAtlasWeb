@@ -66,7 +66,7 @@ describe('BrandTheme', () => {
   })
 
   it('unpaints its root when it unmounts', () => {
-    // Standalone and in Ladle the root is `<html>`, which outlives the widget: a palette left on
+    // Standalone the root is `<html>`, which outlives the widget: a palette left on
     // it themed every later story's portals.
     mount({ primary: '#64032e' })
     cleanup?.()
@@ -165,8 +165,8 @@ describe('BrandTheme', () => {
  * feed and WebGL for three lines of wiring.
  */
 describe('the wiring', () => {
-  it('is what Map.tsx does with the palette', () => {
-    const source = readRepoSource('src/components/organisms/Mapbox/Map.tsx')
+  it('is what Mapbox.tsx does with the palette', () => {
+    const source = readRepoSource('src/components/organisms/Mapbox/Mapbox.tsx')
 
     expect(source).toContain('useBrandPalette()')
     expect(source).toContain('markerColors(palette)')

@@ -2,13 +2,12 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { ChevronDown } from 'lucide-react'
 
+import { type OpenProps } from '@/components/atoms/props'
 import { reveal } from '@/components/atoms/Drawer/reveal'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { tv } from '@/styles/tv'
 
-// A row that opens to show more, for content most visitors never need. Radix owns
-// `aria-expanded`, `aria-controls` and the open state. The panel is unmounted while closed, so
-// what it holds (and anything it loads) waits until someone opens it.
+// Radix owns `aria-expanded`, `aria-controls` and the open state.
 const disclosure = tv({
   slots: {
     root: 'border-t border-divider',
@@ -19,26 +18,31 @@ const disclosure = tv({
   },
 })
 
-export type DisclosureProps = {
-  /** The row's label, always visible. */
-  title: ReactNode
-  /** What the row opens to. Mounted only while open. */
+export type DisclosureProps = OpenProps & {
+  /** What the row opens to. */
   children: ReactNode
-  defaultOpen?: boolean
-  /** Told on every open and close. */
-  onOpenChange?: (open: boolean) => void
+  /** The row's label, always visible. */
+  title: string
   className?: string
 }
 
+/**
+ * A row that opens to show more, for content most visitors never need, such as the QR code
+ * under a class's share options. The panel is unmounted while closed, so what it holds, and
+ * anything it loads, waits until someone opens it. Start it open for a row a visitor most likely
+ * came to read. For a menu of actions use `Menu`, and for a floating panel use `Popover`.
+ */
 export function Disclosure({
-  title,
   children,
-  defaultOpen,
+  title,
+  open: controlled,
+  defaultOpen = false,
   onOpenChange,
   className,
 }: DisclosureProps) {
   const { root, trigger, chevron, panel } = disclosure()
-  const [open, setOpen] = useState(defaultOpen ?? false)
+  const [own, setOwn] = useState(defaultOpen)
+  const open = controlled ?? own
   const rootRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
 
@@ -68,7 +72,7 @@ export function Disclosure({
       className={root({ className })}
       open={open}
       onOpenChange={(next) => {
-        setOpen(next)
+        setOwn(next)
         onOpenChange?.(next)
       }}
     >

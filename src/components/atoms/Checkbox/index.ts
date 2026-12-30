@@ -1,1 +1,1 @@
-export { Checkbox, switchSurface } from './Checkbox'
+export { Checkbox } from './Checkbox'

@@ -11,7 +11,7 @@ import {
   preferredLocale,
 } from './i18n-options'
 
-// `i18n-options` is the side-effect-free config shared by the app's instance, `i18n.ts`, and the Ladle story instance.
+// `i18n-options` is the side-effect-free config shared by the app's instance, `i18n.ts`, and the Storybook story instance.
 // So its Ruby-style `%{...}` interpolation, shared with SahajCloud, which owns every string, and its `en` fallback can never drift between the two.
 // This suite boots a standalone instance with inline resources to lock that contract.
 

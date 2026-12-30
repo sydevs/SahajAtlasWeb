@@ -19,7 +19,7 @@ export default defineConfig({
     // folder — it would run duplicate or foreign specs.
     // One line: `scripts/select-unit-specs.test.ts` reads this array back as JSON.
     // prettier-ignore
-    exclude: ['node_modules', 'dist', 'build', '.ladle', 'tests/smoke/**', 'tests/browser/**', '.claude/worktrees/**'],
+    exclude: ['node_modules', 'dist', 'build', '.storybook', 'tests/smoke/**', 'tests/browser/**', '.claude/worktrees/**'],
     // Vitest's 5-second default flaked for specs that walk the whole tree (`href.test.ts` parses
     // the AST of every `src/**/*.tsx`) and for jsdom specs mounting a Radix dialog: 5 to 7 seconds
     // under parallel load, so a slower CI runner needs more room. No spec here waits on a network
@@ -40,7 +40,7 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/**/*.{test,spec}.{ts,tsx}',
         'src/**/*.stories.tsx',
-        'src/components/ladle/**',
+        'src/storybook/**',
         'src/views/story-harness.tsx',
         'src/mocks/**',
         'src/test-support/**',

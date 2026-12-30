@@ -1,5 +1,4 @@
 import type { TranslationKey } from '@/types/i18next'
-import type { IcsEventInput } from '@/lib/ics'
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
 
 import {
@@ -16,7 +15,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
-import { Check } from 'lucide-react'
+import { Check, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -26,10 +25,10 @@ import { Alert } from '@/components/atoms/Alert'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Link } from '@/components/atoms/Link'
 import { Input } from '@/components/atoms/Input'
-import { Select, SelectItem } from '@/components/atoms/Select'
+import { Select } from '@/components/atoms/Select'
 import { Textarea } from '@/components/atoms/Textarea'
 import { AddToCalendar } from '@/components/molecules/AddToCalendar'
-import { FormField } from '@/components/molecules/FormField'
+import { InputField } from '@/components/molecules/InputField'
 import { INPUT_REFUSAL_KEYS } from '@/components/organisms/ReportIssueForm/refusal-copy'
 import { ShareContent } from '@/components/molecules/ShareContent'
 import api from '@/config/api'
@@ -41,9 +40,10 @@ import {
 import livePreview from '@/config/live-preview/protocol'
 import { classifyError } from '@/lib/report'
 import { formatDate, formatLongDate, formatRelativeDate } from '@/lib/time'
-import { splitInlineLink } from '@/lib/shape'
+import { enabledQuestions, eventTimeZone, isOnline, splitInlineLink } from '@/lib/shape'
 import { useRegistrationDraft } from '@/config/store'
 import {
+  type Event,
   type NameRefusal,
   RecurrenceType,
   Registration,
@@ -51,7 +51,9 @@ import {
   RegistrationQuestionName,
   RegistrationSchema,
 } from '@/types'
+import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
+import { useShareUrl } from '@/hooks/use-share-url'
 import { useTurnstile } from '@/hooks/use-turnstile'
 import { useViewerCountry } from '@/hooks/use-viewer-country'
 
@@ -71,7 +73,7 @@ const STATE_MESSAGE_KEYS: Record<EventRegistrationErrorCode, TranslationKey> = {
 /**
  * Every code a `RegistrationRefusedError` can carry, so a caller finds a refusal's copy once. It
  * splits in two only so the half above stays total over the SYNCED union. `event_not_found` borrows
- * the sentence the fallback panel shows for a class that cannot be joined — the event left the
+ * the sentence the fallback alert shows for a class that cannot be joined — the event left the
  * caller's view since the read — and the three input refusals the report form's own words (#259).
  */
 const REFUSAL_MESSAGE_KEYS: Record<RegistrationErrorCode, TranslationKey> = {
@@ -142,7 +144,7 @@ function ConsentNote({ text }: { text: string }) {
       {parts.before}
       <Link
         data-vaul-no-drag
-        isExternal
+        external
         className="underline underline-offset-2"
         href={PRIVACY_POLICY_URL}
       >
@@ -179,79 +181,30 @@ const refusedField = (
 }
 
 export type RegistrationFormProps = {
-  eventId: number
-  upcomingDates: Date[]
-  questions: RegistrationQuestionName[]
-  isOnline: boolean
-  eventTitle: string
-  /**
-   * The event's link, for the confirmation screen's invite-a-friend block. **Optional**, and the
-   * block drops without it (issue #115): an event with no canonical page, on a host page the widget
-   * routes off-URL on, has no URL identifying it, and the host page's own address would send the
-   * friend to somebody's article. `ShareContent` keeps its `url` REQUIRED for the same reason.
-   */
-  eventUrl?: string
-  /**
-   * Export primitives for the confirmation screen's add-to-calendar block (issue #105). Optional,
-   * and deliberately NOT an `Event`: the form stays config-driven, so RegistrationView builds this
-   * from the full event doc, which is also the only place that HAS the exclusion and untilDate
-   * fields the trimmed feed omits. Absent, the block does not render.
-   */
-  calendar?: Omit<IcsEventInput, 'from'>
-  /** This is the zone the starting-date options render in — the event's
-   *  own zone for physical events, the viewer's zone for online events
-   *  (issue #52 time contract). */
-  timeZone?: string
-  /** This is the event's recurrence (DAILY, WEEKLY, or MONTHLY), so the
-   *  starting-date labels read in the class's own cadence ("Next week" and
-   *  "Next month," for example). */
-  recurrenceType?: RecurrenceType | null
-  /**
-   * Whether this event's region, an ancestor of it, or the atlas fallback offers a mailing list.
-   * The opt-in box renders only when this is `true` — never where no list would receive the
-   * subscription.
-   */
-  hasMailingList?: boolean
-  /** Called once the registration is accepted, so the view can retitle its header. */
-  onSubmitted?: () => void
-  /**
-   * Where the Register bar renders: the drawer footer the view keeps beside its body, so the
-   * button stays on screen while the fields scroll. `null` while that footer has not mounted
-   * yet, which renders no bar. Absent, the bar ends the form itself.
-   */
+  /** The class registered for: its dates, questions, zone and links all come from it. */
+  event: Event
+  /** The drawer footer that holds Register; `null` until it mounts, and absent it ends the form. */
+  // eslint-disable-next-line no-restricted-syntax -- `null` and absent are different states, as the comment says
   registerSlot?: HTMLElement | null
-  /** Start in the post-submit confirmation state — for previewing that screen in a
-   *  story without a real submission. Defaults to false (the live form). */
+  /** Called once the registration is accepted. */
+  onSubmitted?: () => void
+  /** Opens on the confirmation screen without a submission, for unit specs. */
   initialSubmitted?: boolean
-  /**
-   * Story-only: render this refusal as if SahajCloud had just returned it. The story
-   * builds the error, because the playground has no solved challenge to submit through
-   * and no SDK boundary to reject at — unlike `RegistrationForm.submit.test.tsx`.
-   */
+  /** Shows this refusal as if SahajCloud had just returned it, for unit specs. */
   initialRefusal?: RegistrationRefusedError
 }
 
 /**
- * This is the event registration form: generic and config-driven, with no
- * Event coupling. It owns the form state, the createRegistration mutation,
- * and the confirmation, error, and online-notice states. It renders as plain
- * content in the RegistrationView drawer body — the drawer supplies the
- * chrome, and the footer the Register bar renders into.
+ * The registration form for a class the app registers people for itself: date, name and email,
+ * the privacy note, then the thank-you and share screen once accepted. It owns the form state and
+ * the mutation, and renders as plain content in the registration drawer's body. Where a class is
+ * registered for elsewhere, the class page links out instead (`EventRegisterBar`).
  *
  * The drawer unmounts its content on close, so this remounts fresh on each
  * reopen. It needs no manual reset-on-close.
  */
 export function RegistrationForm({
-  eventId,
-  upcomingDates,
-  timeZone,
-  recurrenceType,
-  questions,
-  isOnline,
-  eventTitle,
-  eventUrl,
-  calendar,
-  hasMailingList = false,
+  event,
   onSubmitted,
   registerSlot,
   initialSubmitted = false,
@@ -260,6 +213,43 @@ export function RegistrationForm({
   const [submitted, setSubmitted] = useState(initialSubmitted)
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
+  const { display, surfaces } = useEventDisplay(event)
+  const eventId = event.id
+  const online = isOnline(event)
+  const timeZone = eventTimeZone(event)
+  const questions = useMemo(() => enabledQuestions(event), [event])
+  // One answer for both places the confirmation puts a URL, the calendar entry and the invite
+  // block, so they cannot word the same class two ways. `undefined` where there is no honest
+  // link (issue #115): both then degrade, rather than carry the host page's address.
+  const eventUrl = useShareUrl(event.webUrl, event.path)
+
+  // Starting dates roll past finished occurrences like the resolver's `next` (data cached before
+  // a session would preselect one that already ended), falling back to that `next` when the
+  // precomputed list is empty. A course binds to its full run: the first session alone.
+  const nextMillis = display.next?.toMillis()
+  const { futureDates, upcomingDates } = useMemo(() => {
+    const listed = event.schedule?.upcomingDates ?? []
+    const ahead = listed.filter((date) => date.getTime() >= (nextMillis ?? Infinity))
+    const futureDates = ahead.length === 0 && nextMillis != null ? [new Date(nextMillis)] : ahead
+
+    return {
+      futureDates,
+      upcomingDates: display.kind === 'course' ? futureDates.slice(0, 1) : futureDates,
+    }
+  }, [event.schedule?.upcomingDates, nextMillis, display.kind])
+
+  // The confirmation's calendar export (issue #105), from the FULL event doc, whose schedule
+  // carries the exclusions and end date the trimmed feed omits. `futureDates`, so it cannot
+  // anchor on a finished session; no location online, where the where line names the host's
+  // town; and the minted feed address, which carries a signed token (`lib/ics.ts`).
+  const calendar = event.schedule && {
+    id: event.id,
+    title: event.title,
+    schedule: { ...event.schedule, upcomingDates: futureDates },
+    location: online ? undefined : surfaces.page.where,
+    url: eventUrl,
+    calendarFeedUrl: event.calendarFeedUrl,
+  }
   const queryClient = useQueryClient()
   // The Register bar can render outside the form, in the drawer footer, so it names its form.
   const formId = useId()
@@ -394,7 +384,7 @@ export function RegistrationForm({
   // A field refusal is already said, and announced, on its field.
   const showAlert = refusal != null && !refusedField(refusal, questions)
 
-  const onlineNotice = isOnline && (
+  const onlineNotice = online && (
     <Alert
       color="primary"
       description={t('event.display.online_joining_note')}
@@ -414,7 +404,7 @@ export function RegistrationForm({
         color="primary"
         disabled={isPreview || !token}
         form={formId}
-        isLoading={mutation.isPending}
+        loading={mutation.isPending}
         size="lg"
         type="submit"
         variant="solid"
@@ -457,7 +447,7 @@ export function RegistrationForm({
                   ? t('registration.form.confirm_email', { email: registered.email })
                   : undefined
               }
-              icon={<Check size={20} />}
+              icon={Check}
               role="status"
               title={
                 registered
@@ -474,9 +464,7 @@ export function RegistrationForm({
 
           {onlineNotice}
 
-          {/* `calendar` is optional, so the form stays generic: it takes export
-              primitives from RegistrationView, never an Event (issue #105). It anchors on
-              the session actually submitted, or on the next occurrence when the
+          {/* Anchored on the session actually submitted, or on the next occurrence when the
               confirmation is previewed rather than earned. */}
           {calendar && <AddToCalendar event={{ ...calendar, from: registered?.startingAt }} />}
 
@@ -484,7 +472,7 @@ export function RegistrationForm({
               confirmation screen than one that simply does not offer it. */}
           {eventUrl && (
             <InviteFriend>
-              <ShareContent country={country} label={eventTitle} url={eventUrl} />
+              <ShareContent country={country} label={event.title} url={eventUrl} />
             </InviteFriend>
           )}
         </div>
@@ -493,9 +481,9 @@ export function RegistrationForm({
           <RegistrationFields
             control={control}
             errors={errors}
-            hasMailingList={hasMailingList}
+            mailingList={event.offersMailingList === true}
             questions={questions}
-            recurrenceType={recurrenceType}
+            recurrenceType={event.schedule?.recurrenceType ?? undefined}
             register={register}
             timeZone={timeZone}
             trigger={trigger}
@@ -512,29 +500,19 @@ export function RegistrationForm({
 
           {challengeStatus === 'blocked' && !isPreview && (
             <Alert
+              actions={[{ label: t('errors.page.retry'), icon: RotateCw, onClick: retryChallenge }]}
               className="w-full"
               color="secondary"
               description={t('common.form_errors.captcha_blocked')}
               role="alert"
-            >
-              <Button
-                className="mt-2"
-                color="secondary"
-                size="sm"
-                variant="bordered"
-                onClick={retryChallenge}
-              >
-                {t('errors.page.retry')}
-              </Button>
-            </Alert>
+            />
           )}
 
-          {/* A refusal is not a malfunction, so it states its reason on its
-              own, without the "Something went wrong" framing or the
-              endpoint's English message, and without the error colour. */}
+          {/* A refusal states its own reason, without the "Something went wrong" framing or the
+              endpoint's English message. */}
           {showAlert && (
             <Alert
-              color={refusalMessage ? 'secondary' : 'danger'}
+              color="danger"
               description={failureDescription && t(failureDescription)}
               role="alert"
               title={t(refusalMessage ?? 'errors.page.generic')}
@@ -602,24 +580,16 @@ function LabeledInput({
 }: {
   /** The HTML autofill token, so a phone offers the visitor's own name or email. */
   autoComplete?: string
-  label: ReactNode
+  label: string
   maxLength?: number
-  error?: ReactNode
+  error?: string
   type?: string
   registration: UseFormRegisterReturn
 }) {
   return (
-    <FormField error={error} htmlFor={registration.name} label={label}>
-      {(control) => (
-        <Input
-          {...control}
-          autoComplete={autoComplete}
-          maxLength={maxLength}
-          type={type}
-          {...registration}
-        />
-      )}
-    </FormField>
+    <InputField required error={error} label={label} name={registration.name}>
+      <Input autoComplete={autoComplete} maxLength={maxLength} type={type} {...registration} />
+    </InputField>
   )
 }
 
@@ -627,32 +597,30 @@ function LabeledTextarea({
   label,
   maxLength,
   error,
-  optional,
   registration,
 }: {
-  label: ReactNode
+  label: string
   maxLength?: number
-  error?: ReactNode
-  optional?: boolean
+  error?: string
   registration: UseFormRegisterReturn
 }) {
   return (
-    <FormField error={error} htmlFor={registration.name} label={label} optional={optional}>
-      {(control) => <Textarea {...control} maxLength={maxLength} rows={3} {...registration} />}
-    </FormField>
+    <InputField error={error} label={label} name={registration.name}>
+      <Textarea maxLength={maxLength} rows={3} {...registration} />
+    </InputField>
   )
 }
 
 type RegistrationFieldsProps = {
   upcomingDates: Date[]
-  timeZone?: string
-  recurrenceType?: RecurrenceType | null
+  timeZone: string
+  recurrenceType?: RecurrenceType
   questions: RegistrationQuestionName[]
-  hasMailingList: boolean
   register: UseFormRegister<RegistrationInput>
   trigger: UseFormTrigger<RegistrationInput>
   control: Control<RegistrationInput, unknown, Registration>
   errors: FieldErrors<RegistrationInput>
+  mailingList: boolean
 }
 
 function RegistrationFields({
@@ -660,7 +628,7 @@ function RegistrationFields({
   timeZone,
   recurrenceType,
   questions,
-  hasMailingList,
+  mailingList,
   register,
   trigger,
   control,
@@ -699,31 +667,24 @@ function RegistrationFields({
 
   return (
     <div className="flex flex-col gap-4">
-      <FormField
+      <InputField
+        required
         error={errors.startingAt && t('registration.errors.first_class')}
-        htmlFor={startingAt.name}
         label={t('registration.form.first_class')}
+        name={startingAt.name}
       >
         {/* `startingAt.ref` is what makes a failed submit MOVE (issue #102): react-hook-form
             focuses the first invalid field, but only one it holds a ref for. A dropdown,
             so choosing a date never pushes the fields below it down. */}
-        {(wiring) => (
-          <Select
-            {...wiring}
-            ref={startingAt.ref}
-            name={startingAt.name}
-            value={(startingAt.value as unknown as string | undefined) ?? ''}
-            onBlur={startingAt.onBlur}
-            onValueChange={startingAt.onChange}
-          >
-            {startingDates.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </Select>
-        )}
-      </FormField>
+        <Select
+          ref={startingAt.ref}
+          name={startingAt.name}
+          options={startingDates}
+          value={(startingAt.value as unknown as string | undefined) ?? ''}
+          onBlur={startingAt.onBlur}
+          onChange={startingAt.onChange}
+        />
+      </InputField>
 
       <LabeledInput
         autoComplete="name"
@@ -759,7 +720,6 @@ function RegistrationFields({
       {questions.map((question, index) => (
         <LabeledTextarea
           key={index}
-          optional
           error={errorCopy(errors.questions?.[question], t)}
           label={t(`registration.questions.${question}`)}
           maxLength={USER_SUBMISSION_VALUE_MAX}
@@ -767,17 +727,16 @@ function RegistrationFields({
         />
       ))}
 
-      {hasMailingList && (
+      {mailingList && (
         <Controller
           control={control}
           name="subscribe"
           render={({ field }) => (
             <Checkbox
-              appearance="checkbox"
               checked={field.value === true}
               className="text-sm"
               id={field.name}
-              onCheckedChange={field.onChange}
+              onChange={field.onChange}
             >
               {t('registration.form.subscribe')}
             </Checkbox>
@@ -801,13 +760,12 @@ const RELATIVE_UNIT: Record<RecurrenceType, 'days' | 'weeks' | 'months'> = {
 }
 
 /** A session in the zone its options are written in: the class's own, or the viewer's. */
-const inClassZone = (date: Date, timeZone: string | undefined) =>
-  DateTime.fromJSDate(date).setZone(timeZone ?? 'local')
+const inClassZone = (date: Date, timeZone: string) => DateTime.fromJSDate(date).setZone(timeZone)
 
 function dateOptions(
   dates: Date[],
-  recurrenceType: RecurrenceType | null | undefined,
-  timeZone: string | undefined,
+  recurrenceType: RecurrenceType | undefined,
+  timeZone: string,
   formatLocale: string,
 ): { value: string; label: string }[] {
   const unit = recurrenceType ? RELATIVE_UNIT[recurrenceType] : undefined

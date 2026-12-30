@@ -3,35 +3,36 @@ import { useTranslation } from 'react-i18next'
 
 import { Alert } from '@/components/atoms/Alert'
 import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
-import { EventSummary, FallbackPanel } from '@/components/molecules'
+import { EventCard } from '@/components/molecules'
+import { FallbackAlert } from '@/components/organisms'
 import { EventRegisterBar } from '@/components/organisms/EventDetails/EventRegister'
 import { RegistrationForm } from '@/components/organisms/RegistrationForm'
 import { useIsWideWidget } from '@/config/responsive'
 import { useWidgetMode } from '@/config/mode'
 import { useEventDisplay } from '@/hooks/use-event-display'
-import { useShareUrl } from '@/hooks/use-share-url'
-import { enabledQuestions, eventTimeZone, isOnline, isUnverified } from '@/lib/shape'
+import { isUnverified } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { useEventFromPath, useFrameEventOnTop } from '@/views/shared'
 
-// The registration form for an event, at route `<event-path>/register`. The event's Register
-// CTA reaches this view, and the route is deep-linkable, so the resolver gates it. A closed,
-// ended, full, or inactive event renders its state message, never an operative form. An
-// external-mode event renders the link-out CTA, never the native form. The CMS enforces the
-// same four refusals server-side (SahajCloud#601: `POST /register` answers 409 with a
-// machine-readable `code`). So this gate is now the fast path, not the only one. A submission
-// that races the state change is still refused, and RegistrationForm maps the code back to the
-// same copy this renders.
+/**
+ * The registration form for an event, at route `<event-path>/register`: the event summary card over
+ * the form, or the link-out CTA for an externally-registered event, then the post-submit
+ * confirmation.
+ *
+ * The event's Register CTA reaches this view, and the route is deep-linkable, so the resolver
+ * gates it. A closed, ended, full, or inactive event renders its state message, never an
+ * operative form. The CMS enforces the same four refusals server-side (SahajCloud#601: `POST
+ * /register` answers 409 with a machine-readable `code`), so this gate is the fast path, not the
+ * only one. RegistrationForm maps the code back to the same copy this renders.
+ */
 export function RegistrationView({
   eventPath,
-  initialSubmitted,
 }: {
+  /** The route of the event being registered for, the route minus its `/register` segment. */
   eventPath: string
-  /** Preview-only: start the native form on its confirmation screen (see stories). */
-  initialSubmitted?: boolean
 }) {
   const { t } = useTranslation()
-  const [submitted, setSubmitted] = useState(Boolean(initialSubmitted))
+  const [submitted, setSubmitted] = useState(false)
   // The footer the form's Register bar renders into, a sibling of the body so it stays on screen
   // while the fields scroll. On a phone sheet it pins to the viewport edge, as EventView's does.
   const [registerSlot, setRegisterSlot] = useState<HTMLDivElement | null>(null)
@@ -40,13 +41,7 @@ export function RegistrationView({
   const pinned = hasMap && !isWide
 
   const { data: event } = useEventFromPath(eventPath)
-  const strings = useEventDisplay(event)
-  const { display, blockedMessage, surfaces } = strings
-  // One answer serves both surfaces the confirmation screen puts a URL on — the calendar
-  // entry and the invite-a-friend block — so they cannot word the same event two ways. This is
-  // `undefined` where there is no honest link (issue #115). Both then degrade, rather than
-  // carry the host page's address.
-  const eventUrl = useShareUrl(event.webUrl, event.path)
+  const { display, blockedMessage } = useEventDisplay(event)
 
   useFrameEventOnTop(event)
 
@@ -55,49 +50,7 @@ export function RegistrationView({
   // here gets the same link-out CTA (or closed state) as the event panel.
   const external = event.registrationMode === 'external'
 
-  // Selectable starting dates roll past finished occurrences exactly like the resolver's `next`
-  // (data cached pre-session would otherwise preselect a session that already ended), falling back
-  // to the resolved next occurrence when the precomputed list is empty. Courses bind to the FULL
-  // run — locked to the first session.
-  const nextMillis = display.next?.toMillis() ?? Number.POSITIVE_INFINITY
-  let futureDates = (event.schedule?.upcomingDates ?? []).filter(
-    (date) => date.getTime() >= nextMillis,
-  )
-
-  if (futureDates.length === 0 && display.next) futureDates = [display.next.toJSDate()]
-
-  const selectableDates = display.kind === 'course' ? futureDates.slice(0, 1) : futureDates
-
-  // Calendar-export inputs for the confirmation screen (issue #105), built HERE because this view
-  // holds the FULL event doc: `getEventDoc` selects the whole `schedule` group, so it carries the
-  // exclusions, untilDate, monthDay and weekdayOfMonth the trimmed feed omits. A feed event would
-  // silently export a series missing its cancelled sessions and its end date.
   const formShowing = open && !external && !submitted
-
-  const calendarExport = event.schedule
-    ? {
-        id: event.id,
-        title: event.title,
-        // The FILTERED dates, so the export cannot anchor on a session that has already
-        // finished — the same guard the date picker above needed, and the one thing
-        // `lib/ics.ts` cannot re-derive on its own.
-        schedule: { ...event.schedule, upcomingDates: futureDates },
-        // The page's where line, and only for a PHYSICAL event: online, that line reads "hosted
-        // from <somewhere>", where the class originates rather than anywhere the viewer goes, and
-        // as a calendar LOCATION it would send them to a city they have no business in. The join
-        // link rides in the event page's description, since the CMS delivers it after registration.
-        location: isOnline(event) ? undefined : surfaces.page.where,
-        // The SAME resolution the share block uses, so the two cannot disagree about this event's
-        // link. `webUrl` is `SafeUrlSchema` (`.nullish().catch(null)`), so passing it raw would
-        // leave the export with no link back for exactly the events whose CMS url is missing or
-        // non-http. `lib/ics.ts` takes `url` as nullish and omits the `URL:` line instead.
-        url: eventUrl,
-        // The address SahajCloud minted for this class, never one composed here:
-        // it carries a signed token (`lib/ics.ts`). Null for a class whose feed
-        // address did not come back, which renders the download row alone.
-        calendarFeedUrl: event.calendarFeedUrl,
-      }
-    : undefined
 
   return (
     <>
@@ -112,28 +65,12 @@ export function RegistrationView({
         {/* The class's summary leads every state and stays put when the form gives way to the
             confirmation. Without its muted lines: the form asks which date, and the
             confirmation names the one chosen, which may not be the next. */}
-        <EventSummary
-          boxed
-          hideSubtext
-          className="form-column mb-4"
-          event={event}
-          strings={strings}
-        />
+        <EventCard boxed className="form-column mb-4" event={event} />
 
         {open && !external ? (
           <RegistrationForm
-            calendar={calendarExport}
-            eventId={event.id}
-            eventTitle={event.title}
-            eventUrl={eventUrl}
-            hasMailingList={event.offersMailingList === true}
-            initialSubmitted={initialSubmitted}
-            isOnline={isOnline(event)}
-            questions={enabledQuestions(event)}
-            recurrenceType={event.schedule?.recurrenceType}
+            event={event}
             registerSlot={registerSlot}
-            timeZone={eventTimeZone(event)}
-            upcomingDates={selectableDates}
             onSubmitted={() => setSubmitted(true)}
           />
         ) : external && !blockedMessage ? (
@@ -142,24 +79,23 @@ export function RegistrationView({
           // register slot, so it falls through to the state message below rather than
           // rendering an empty EventRegisterBar (issue #52).
           <div className="form-column py-4">
-            <EventRegisterBar basePath={eventPath} event={event} strings={strings} />
+            <EventRegisterBar basePath={eventPath} event={event} />
           </div>
         ) : (
           // Full, ended, or registration closed: the class is real, it just cannot be joined from
           // here — the same shape as every other screen with nothing to act on, so it renders
           // through the shared panel, the reason in the neutral register then ONE next step. A
           // person can still let someone into a full class, so the organiser's number leads.
-          <FallbackPanel
-            align="start"
-            contact={
-              event.contactPhone
-                ? { phone: event.contactPhone, name: event.contactName }
-                : undefined
-            }
+          <FallbackAlert
             kind="unavailable"
             // `useEventDisplay` owns the status→copy table and its tests. This row's own
             // sentence is only the generic behind it.
             message={blockedMessage ?? undefined}
+            offer={
+              event.contactPhone
+                ? { kind: 'contact', phone: event.contactPhone, name: event.contactName }
+                : undefined
+            }
           />
         )}
 
@@ -171,7 +107,6 @@ export function RegistrationView({
             className="form-column mt-4"
             color="contrast"
             description={t('event.display.unverified_note')}
-            size="sm"
             title={t('event.display.unverified_title')}
           />
         )}
