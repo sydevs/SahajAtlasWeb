@@ -155,7 +155,10 @@ const DYNAMIC_KEYS = [
   ...REFUSAL_KEYS,
 ]
 
-const LITERAL_KEYS = [...allSource.matchAll(/\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/g)].map((m) => m[1])
+/** A `t()` call on a literal key — the one shape both sweeps below read. */
+const LITERAL_CALL = /\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/
+
+const LITERAL_KEYS = [...allSource.matchAll(new RegExp(LITERAL_CALL, 'g'))].map((m) => m[1])
 
 /** The names an object literal's own properties give, or `undefined` where one is not a plain name. */
 const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined => {
@@ -167,17 +170,17 @@ const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined => {
 }
 
 /**
- * Every `t('<key>', { … })` in the source: where it sits, the key, and the names it passes.
+ * Every `t('<key>')` in the source, with values or without: where it sits, the key, and the names
+ * it passes. No second argument passes no names, which is how a declared `%{…}` nobody fills reds.
  *
- * ⚠ **A literal key beside a literal object only.** A key read from a variable is invisible, so
- * **no `ERROR_POLICY` row is covered** — `t(policy.messageKey, values)` (`FallbackAlert.tsx`),
- * `search.country_site.title`'s `%{country}` included.
+ * ⚠ **A literal key only**, so **no `ERROR_POLICY` row is covered** — `t(policy.messageKey,
+ * values)` (`FallbackAlert.tsx`), `search.country_site.title`'s `%{country}` included.
  */
 const valueCalls = files
   // Parsed, not grepped, for `reads.inventory.test.ts`'s reason: a regex over the braces reads an
   // identifier out of a nested call or a ternary as a passed name. Only the files whose text holds
   // such a call are parsed, and the floor below refuses a prefilter that stops matching.
-  .filter((path) => /\bt\(\s*'[a-z_][a-zA-Z0-9_.]*'\s*,/.test(readSource(path)))
+  .filter((path) => LITERAL_CALL.test(readSource(path)))
   .flatMap((path) => {
     const source = parseSource(path)
     const found: { where: string; key: string; names: string[] }[] = []
@@ -190,8 +193,8 @@ const valueCalls = files
       ) {
         const [key, options] = node.arguments
 
-        if (key && ts.isStringLiteral(key) && options && ts.isObjectLiteralExpression(options)) {
-          const names = namesOf(options)
+        if (key && ts.isStringLiteral(key) && (!options || ts.isObjectLiteralExpression(options))) {
+          const names = options ? namesOf(options) : []
 
           if (names) found.push({ where: at(source, node), key: key.text, names })
         }
