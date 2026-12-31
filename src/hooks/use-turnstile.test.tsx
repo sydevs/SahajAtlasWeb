@@ -377,9 +377,9 @@ describe('useTurnstile', () => {
 
     const first = frame()
 
-    // A translation bundle landing re-renders the form around this hook. Anything in the effect's
-    // dependencies that moves per render would mount a fresh challenge and drop a solved token,
-    // which the visitor sees as Submit going dead after they passed the check.
+    // A value that moves per render in the effect's dependencies mounts a fresh challenge and
+    // drops a solved token — Submit going dead after the visitor passed the check. A `t` from a
+    // hook is one, which is why the frame's name reads the singleton instead.
     await act(async () => root.render(<Probe />))
 
     expect(frame()).toBe(first)
