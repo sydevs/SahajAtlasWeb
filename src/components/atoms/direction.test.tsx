@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DirectionProvider, useDirection } from './direction'
 import { Menu } from './Menu'
+import { Select } from './Select'
 import { ToggleGroup } from './ToggleGroup'
 
 import i18n from '@/config/i18n'
@@ -94,5 +95,17 @@ describe('right to left', () => {
     )
 
     expect(document.querySelector<HTMLElement>('[role="menu"]')?.dir).toBe('rtl')
+  })
+
+  it('lays a select out from the right', async () => {
+    await act(async () =>
+      root.render(
+        <DirectionProvider dir="rtl">
+          <Select aria-label="Pick" options={options} />
+        </DirectionProvider>,
+      ),
+    )
+
+    expect(host.querySelector<HTMLElement>('[role="combobox"]')?.dir).toBe('rtl')
   })
 })
