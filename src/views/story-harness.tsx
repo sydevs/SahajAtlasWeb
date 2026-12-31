@@ -11,9 +11,9 @@ import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
 import { type Surface, WidgetModeContext, type WidgetMode } from '@/config/mode'
 import { clientQuery, geojsonQuery, regionsQuery } from '@/config/api'
-import { activeLocale } from '@/config/api/client'
 import atlasAuth from '@/config/api/auth'
 import { WidgetWidthContext, useIsWide } from '@/config/responsive'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
@@ -240,6 +240,7 @@ export function ViewHarness({
   path,
   children,
 }: ViewHarnessProps) {
+  const locale = useServedLocale()
   const host = useContext(HostBackgroundContext)
   // A token-less environment gets the map-less arm: a canvas that cannot load tiles
   // previews nothing and fills the console with Mapbox errors.
@@ -256,8 +257,8 @@ export function ViewHarness({
     // (so the nearby prompt renders) for every view, into an ISOLATED client — staleTime and gcTime
     // Infinity, no retry — so every read resolves from cache and no story pings the absent backend.
     // The region tree is global because anything filter-adjacent reads it; `seed` layers the rest.
-    c.setQueryData(geojsonQuery(activeLocale()).queryKey, mockGeojson)
-    c.setQueryData(regionsQuery(activeLocale()).queryKey, mockRegionNodes)
+    c.setQueryData(geojsonQuery(locale).queryKey, mockGeojson)
+    c.setQueryData(regionsQuery(locale).queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
     useApproxLocation.setState({ location: mockApproxLocation })
     seed?.(c)

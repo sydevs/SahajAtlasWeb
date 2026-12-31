@@ -69,7 +69,7 @@ describe('applyLocale', () => {
   it('applies a cached bundle with no await in between', async () => {
     getQueryData.mockReturnValue({ common: { ok: 'Fine' } })
 
-    await applyLocale('fr', ['en', 'fr'])
+    await applyLocale('fr')
 
     expect(ensureQueryData).not.toHaveBeenCalled()
     expect(addResourceBundle).toHaveBeenCalledWith(
@@ -86,7 +86,7 @@ describe('applyLocale', () => {
     getQueryData.mockReturnValue(undefined)
     ensureQueryData.mockRejectedValue(new Error('502'))
 
-    await applyLocale('fr', ['en', 'fr'])
+    await applyLocale('fr')
 
     expect(reportInternalError).toHaveBeenCalled()
     expect(switches()).toEqual(['en'])
@@ -107,8 +107,8 @@ describe('applyLocale', () => {
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    const first = applyLocale('en', ['en', 'fr'])
-    const second = applyLocale('fr', ['en', 'fr'])
+    const first = applyLocale('en')
+    const second = applyLocale('fr')
 
     french.resolve({ common: { ok: 'Bien' } })
     english.resolve({ common: { ok: 'Fine' } })
@@ -127,8 +127,8 @@ describe('applyLocale', () => {
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    const first = applyLocale('en', ['en', 'fr'])
-    const second = applyLocale('fr', ['en', 'fr'])
+    const first = applyLocale('en')
+    const second = applyLocale('fr')
 
     french.resolve({ common: { ok: 'Bien' } })
     english.reject(new Error('502'))

@@ -37,10 +37,8 @@ export function bootLocale(search: string, hostLocale?: string | null): string {
   const list = localeList(hostLocale)
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
 
-  // English last: `i18n.language` is TYPED `string`, and is one only once i18next has
-  // initialised, so without it this returns `undefined` and a reader keys a cache on it.
   const choice =
-    listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) || fromPage || i18n.language || 'en'
+    listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) ?? (fromPage || i18n.language)
 
   return choice.toLowerCase() === fromPage?.toLowerCase() ? choice : choice.split('-')[0]
 }
@@ -74,16 +72,13 @@ export function requestedLocale(args: {
 }
 
 /**
- * The locale the widget has resolved to SERVE: what every SahajCloud read keys on and asks for
- * (`useServedLocale`), and what `AppShell` hands `applyLocale`.
- *
- * It LEADS the language on screen by a fetch, since i18next cannot switch before the bundle
- * lands, so a read keyed on `useLocale()` keys on the language the page is LEAVING and downloads
- * the feed and the region tree a second time (#740).
+ * The locale the widget has resolved to SERVE: what every SahajCloud read keys on and asks for,
+ * and what `AppShell` hands `applyLocale`. `docs/rules/i18n-and-state.md` holds the split from the
+ * language on screen, which this leads by a fetch.
  *
  * ⚠ **Until the offered set lands this is `bootLocale`** — the key the boot warm-up already
  * committed to, so a reader that runs first hits that warm instead of filling a second one.
- * Resolving against the `['en']` floor is what filled it.
+ * Resolving against the `['en']` floor is what filled it (#740).
  */
 export function servedLocale(args: {
   hostLocale: string | null | undefined
@@ -129,14 +124,13 @@ let generation = 0
  * PR #168 found why: with `changeLanguage` called from a mount effect, a picker and a parameter
  * watcher, two can disagree within a frame and the loser wins on effect order, and each call site
  * then owns its own answer to "has this locale's bundle arrived?". So there is one caller,
- * `AppShell`'s language effect, which hands a REQUEST here and decides nothing else.
+ * `AppShell`'s language effect, handing it the locale `servedLocale` resolved.
  *
  * ⚠ **English goes through this path too.** The declaration's English is the boot resource and the
  * last-resort fallback, not the final word — routing `en` through the same fetch-and-add is what
  * lets an English copy edit in SahajCloud reach a live widget with no deploy of this repo.
  */
-export async function applyLocale(requested: string | null | undefined, offered: string[]) {
-  const preferred = preferredLocale(requested, offered)
+export async function applyLocale(locale: string) {
   // Claimed BEFORE the first await, so the ordering this establishes is call order, not
   // settle order. A request that is no longer the newest one applies nothing at all.
   const request = ++generation
@@ -146,19 +140,19 @@ export async function applyLocale(requested: string | null | undefined, offered:
     // case the boot warm-up (`api.warmTranslations`) exists to create: a `?locale=fr` page that
     // fetched French beside `clients/me` reaches this line with the bundle already cached, and
     // never paints an English frame.
-    const cached = queryClient.getQueryData<TranslationTree>(translationsQuery(preferred).queryKey)
+    const cached = queryClient.getQueryData<TranslationTree>(translationsQuery(locale).queryKey)
 
-    if (cached) return void applyBundle(preferred, cached)
+    if (cached) return void applyBundle(locale, cached)
 
-    const bundle = await queryClient.ensureQueryData(translationsQuery(preferred))
+    const bundle = await queryClient.ensureQueryData(translationsQuery(locale))
 
     if (request !== generation) return
 
-    applyBundle(preferred, bundle)
+    applyBundle(locale, bundle)
   } catch (error) {
     // A language nobody can read is worse than the wrong language. English is always present as a
     // bundled resource, so this branch always has somewhere to land.
-    reportInternalError(error, `translations (${preferred})`)
+    reportInternalError(error, `translations (${locale})`)
 
     // Reported either way — a failed read is worth knowing about whoever asked for it. But a
     // superseded request must not drag the widget back to English: a newer call is already

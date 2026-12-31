@@ -43,10 +43,11 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, pageLocale } from '@/config/locale'
-import { useAvailableLocales } from '@/hooks/use-available-locales'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { applyLocale, bootLocale, pageLocale, servedLocale } from '@/config/locale'
+import { localesFrom, useAvailableLocales } from '@/hooks/use-available-locales'
+import { ServedLocaleContext, useServedLocale } from '@/hooks/use-served-locale'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
+import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
 // every interface form is a lazy chunk. Live preview is lazy for its own reason: it is
@@ -167,45 +168,69 @@ export default function App({
     <RootBoundary>
       <Providers>
         <BrandTheme apiKey={apiKey} palette={brand}>
-          <Suspense fallback={<StandIn fillsWindow={!inline} />}>
-            {/* `context` names this one in a report: below here a drawer failed to load; here the
+          <ServedLocale>
+            <Suspense fallback={<StandIn fillsWindow={!inline} />}>
+              {/* `context` names this one in a report: below here a drawer failed to load; here the
                 widget failed to boot. That is why it and the root boundary are the only two to take
                 the readiness marker down (#153) — a failed drawer is still a working widget, and
                 over-clearing spends SahajCloud's three-strike verification budget. */}
-            <ResetErrorBoundary
-              FallbackComponent={ErrorFallback}
-              context="app"
-              onError={clearReadiness}
-            >
-              <AppShell
-                apiKey={apiKey}
-                hasMap={hasMap}
-                inline={inline}
-                linkable={linkable}
-                prefix={prefix}
-                routing={routing}
-                standalone={standalone}
-              />
-            </ResetErrorBoundary>
-            {/* Inside the Suspense boundary, outside the app's ERROR boundary: "Report an issue"
+              <ResetErrorBoundary
+                FallbackComponent={ErrorFallback}
+                context="app"
+                onError={clearReadiness}
+              >
+                <AppShell
+                  apiKey={apiKey}
+                  hasMap={hasMap}
+                  inline={inline}
+                  linkable={linkable}
+                  prefix={prefix}
+                  routing={routing}
+                  standalone={standalone}
+                />
+              </ResetErrorBoundary>
+              {/* Inside the Suspense boundary, outside the app's ERROR boundary: "Report an issue"
               opens over ErrorFallback, and gets a boundary of its own since nothing above would
               catch a throw. Not lazy-loaded: the path is reached FROM a failure, where a chunk
               fetched on open is the second thing to fail. ⚠ It costs 37.6 KiB gz eager (#96). */}
-            <ErrorBoundary
-              fallbackRender={() => null}
-              // Failing to nothing is right on screen, but it must not also fail to
-              // nothing in the log: this is the one boundary whose fallback leaves NO
-              // trace a viewer could report, so this seam is the only way anyone learns
-              // the reporting affordance is the thing that broke (issue #108).
-              onError={(error) => reportInternalError(error, 'report modal')}
-            >
-              <ReportIssueModal apiKey={apiKey} />
-            </ErrorBoundary>
-          </Suspense>
+              <ErrorBoundary
+                fallbackRender={() => null}
+                // Failing to nothing is right on screen, but it must not also fail to
+                // nothing in the log: this is the one boundary whose fallback leaves NO
+                // trace a viewer could report, so this seam is the only way anyone learns
+                // the reporting affordance is the thing that broke (issue #108).
+                onError={(error) => reportInternalError(error, 'report modal')}
+              >
+                <ReportIssueModal apiKey={apiKey} />
+              </ErrorBoundary>
+            </Suspense>
+          </ServedLocale>
         </BrandTheme>
       </Providers>
     </RootBoundary>
   )
+}
+
+/**
+ * Resolves the locale every SahajCloud read keys on, once, for every reader (`useServedLocale`).
+ *
+ * ⚠ **A provider, not a hook each reader calls**: one writer, around thirty readers, several per
+ * results row (`docs/rules/i18n-and-state.md`). It wraps the report modal, `AppShell`'s sibling.
+ */
+function ServedLocale({ children }: { children: ReactNode }) {
+  const { data, isFetched } = useQuery(atlasConfigQuery())
+  const picked = useLocalePick((state) => state.picked)
+
+  const served = servedLocale({
+    hostLocale: embed.config.locale,
+    htmlLang: hostHtmlLangDetector.lookup(),
+    offered: localesFrom(data),
+    offeredKnown: isFetched,
+    picked,
+    search: window.location.search,
+  })
+
+  return <ServedLocaleContext.Provider value={served}>{children}</ServedLocaleContext.Provider>
 }
 
 // ===== APP SHELL ===== //
@@ -310,15 +335,12 @@ function AppShell({
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
   // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
   // (`useLocalePick`); this effect applies it.
-  //
-  // ⚠ **It waits for the offered set**, because no language can be proven published before it
-  // lands. Switching against the `['en']` floor first fetched an English bundle a `?locale=fr`
-  // page never shows, and left every reader keyed on English (#740). Until then the widget
-  // renders the declaration's compiled English, as it always did.
   useLayoutEffect(() => {
-    if (offeredKnown) void applyLocale(served, locales)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and `served` already moves with it
-  }, [locales.join(','), offeredKnown, served])
+    // ⚠ **It waits for the offered set**: no language can be proven published before it lands, and
+    // resolving against the `['en']` floor first fetched an English bundle a `?locale=fr` page
+    // never shows, leaving every reader keyed on English (#740). Until then the compiled English.
+    if (offeredKnown) void applyLocale(served)
+  }, [offeredKnown, served])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and

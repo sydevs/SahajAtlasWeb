@@ -40,7 +40,6 @@ vi.mock('@mapbox/search-js-react', () => ({
   },
 }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@/hooks/use-served-locale', () => ({ useServedLocale: () => 'en' }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
 }))

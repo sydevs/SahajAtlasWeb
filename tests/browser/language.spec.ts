@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Locator, Page, Request } from '@playwright/test'
 
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { sahajCloud } from '../../src/mocks/sahajcloud'
@@ -86,24 +86,26 @@ const WHOLESALE_PATHS = [
   '/api/globals/sy-atlas-translations',
 ]
 
+const isWholesale = (request: Request) => {
+  const url = new URL(request.url())
+
+  return url.origin === LANE_API_ORIGIN && WHOLESALE_PATHS.includes(url.pathname)
+}
+
 /**
  * Every wholesale read the page makes, as `<path>?locale=<tag>` sorted, plus `first`, which
  * settles as one goes out — the barrier the scenario below holds the offered set behind.
  */
 const wholesaleReads = (page: Page) => {
   const reads: string[] = []
-  let seen!: () => void
-  const first = new Promise<void>((resolve) => {
-    seen = resolve
-  })
+  const first = page.waitForRequest(isWholesale)
 
   page.on('request', (request) => {
+    if (!isWholesale(request)) return
+
     const url = new URL(request.url())
 
-    if (url.origin !== LANE_API_ORIGIN || !WHOLESALE_PATHS.includes(url.pathname)) return
-
     reads.push(`${url.pathname}?locale=${url.searchParams.get('locale')}`)
-    seen()
   })
 
   return { first, sorted: () => [...reads].sort() }
@@ -118,10 +120,9 @@ test('a page naming its language downloads the feed, the tree and the copy once 
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, 'locale=en,fr,de')
   // ⚠ **The offered set is held until a read has gone out, and the scenario needs it held.**
-  // Answered as fast as the lane answers everything else, the set lands before the lazy interface
-  // chunk and the widget is already in German by its first reader. A real host serves that chunk
-  // from the page's own origin and SahajCloud from another, which is the order this restores.
-  // Keyed on the read rather than a clock, so it asserts that order instead of timing it.
+  // Answered at the lane's own speed it lands before the lazy interface chunk, and the widget is
+  // already in German by its first reader; a real host serves that chunk from its own origin and
+  // SahajCloud from another. Keyed on the read, so the order is asserted rather than timed.
   await page.route(
     (url) => url.origin === LANE_API_ORIGIN && url.pathname === '/api/globals/sy-atlas-config',
     async (route) => {

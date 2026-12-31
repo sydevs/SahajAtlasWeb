@@ -16,7 +16,7 @@ import {
   mockEventVariants,
 } from '@/views/story-harness'
 import { SearchView } from '@/views/SearchView/SearchView'
-import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { eventsQuery } from '@/config/api'
 import { NEARBY_KM, filtersFromParams, parseCenter } from '@/lib/shape'
 
@@ -110,7 +110,7 @@ function SearchCase({
   state,
   surface,
 }: ViewArgs & { example: Example; state: StoryFallbackArg }) {
-  const { locale } = useLocale()
+  const locale = useServedLocale()
   // `Empty` strips the results and leaves the query, so the header, the pills and the distance
   // boundary stay exactly as the case had them.
   const events = state === EMPTY ? [] : example.events

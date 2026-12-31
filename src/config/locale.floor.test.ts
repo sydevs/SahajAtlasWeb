@@ -50,7 +50,7 @@ describe('the bundled English under a SahajCloud bundle', () => {
   it('answers for a key a translated bundle omits', async () => {
     getQueryData.mockReturnValue(partialBundle('Retour'))
 
-    await applyLocale('fr', ['en', 'fr'])
+    await applyLocale('fr')
 
     expect(i18n.t(TRANSLATED)).toBe('Retour')
     expect(i18n.t(OMITTED)).toBe(DECLARED_ENGLISH.common.chrome.close)
@@ -59,7 +59,7 @@ describe('the bundled English under a SahajCloud bundle', () => {
   it('stays in place for a key the English bundle omits', async () => {
     getQueryData.mockReturnValue(partialBundle('Go back'))
 
-    await applyLocale('en', ['en'])
+    await applyLocale('en')
 
     expect(i18n.t(TRANSLATED)).toBe('Go back')
     expect(i18n.t(OMITTED)).toBe(DECLARED_ENGLISH.common.chrome.close)

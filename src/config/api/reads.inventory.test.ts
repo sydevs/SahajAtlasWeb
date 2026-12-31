@@ -596,23 +596,6 @@ describe('the wholesale cache keys', () => {
   })
 })
 
-/**
- * The query factories whose key names a locale. That locale must be the one the widget has
- * resolved to SERVE, which `useServedLocale` answers — never the language on SCREEN, which reaches
- * it a fetch later (#740). A read under the earlier one fills a second entry for the language the
- * page is leaving, and a cache-only read under it misses in silence.
- */
-const LOCALE_KEYED_FACTORIES = [
-  'countriesQuery',
-  'eventQuery',
-  'eventsQuery',
-  'geojsonQuery',
-  'regionQuery',
-  'regionsQuery',
-  'reportFormQuery',
-  'reportFormSuspenseQuery',
-]
-
 /** The local names a file binds `useLocale()`'s own `locale` to. */
 const screenLocaleNames = (source: ts.SourceFile): Set<string> => {
   const names = new Set<string>()
@@ -657,12 +640,13 @@ const screenLocaleReads = (): string[] => {
     const named = (node: ts.Node) => ts.isIdentifier(node) && names.has(node.text)
 
     const visit = (node: ts.Node): void => {
-      // A factory call, and a key written inline beside a `queryFn` of its own — CalendarView's
-      // `['calendar', …, locale]` is the one of those, and no factory would see it.
+      // Any `…Query(…)`, rather than a list of the eight there are: a ninth would pass a list by
+      // vacuum. `clientQuery`, `atlasConfigQuery` and `answeredQuery` take no locale, so no call
+      // site of theirs can match.
       if (
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
-        LOCALE_KEYED_FACTORIES.includes(node.expression.text) &&
+        node.expression.text.endsWith('Query') &&
         node.arguments.some(named)
       ) {
         sites.push(at(source, node, `${node.expression.text}(…, the language on screen)`))
@@ -686,6 +670,10 @@ const screenLocaleReads = (): string[] => {
   return sites
 }
 
+// The locale a query key names must be the one the widget has resolved to SERVE, which
+// `useServedLocale` answers — never the language on SCREEN, which reaches it a fetch later (#740).
+// A read under the earlier one fills a second entry for the language the page is leaving, and a
+// cache-only read under it misses in silence.
 describe('a locale-keyed read', () => {
   it('takes the locale the widget serves, never the language on screen', () => {
     const sites = screenLocaleReads()
