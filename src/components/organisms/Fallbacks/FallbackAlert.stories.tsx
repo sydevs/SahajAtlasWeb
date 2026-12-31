@@ -65,7 +65,6 @@ export const CountrySite: Story = {
 export const NoNearby: Story = {
   args: {
     kind: 'no-nearby',
-    message: 'No classes within 300 km.',
     offer: { kind: 'link', label: 'Online classes', icon: Monitor, path: ONLINE_CLASSES_PATH },
   },
 }

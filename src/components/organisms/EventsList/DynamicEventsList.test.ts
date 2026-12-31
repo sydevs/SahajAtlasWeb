@@ -27,6 +27,12 @@ describe('DynamicEventsList', () => {
     expect(source).toContain('listedUnder={listedUnder}')
   })
 
+  // The empty-state note is the policy row's own sentence, with no boundary to name.
+  it('lets the no-nearby row own its whole sentence', () => {
+    expect(source).toContain("<EmptyResultsdistant={more==='farther'}/>")
+    expect(source).toContain('<FallbackAlertkind="no-nearby"offer={{')
+  })
+
   // A card prints the distance its class carries, so a map-centre one must not reach it.
   it('hands the cards a distance only from a searched point', () => {
     expect(source).toContain('keepSearchedDistances(sorted,searched)')
