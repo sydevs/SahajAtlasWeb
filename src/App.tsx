@@ -295,10 +295,13 @@ function AppShell({
         prefix,
         locale: ownLocale,
         home: embed.config.home,
+        offered: locales,
+        alternates: embed.config.alternates,
         // Our own page only: in an embed, a global of the channel's name is the host's.
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `locales` is rebuilt per render, and only the one report a page files reads it
   }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match

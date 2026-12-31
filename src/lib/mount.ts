@@ -1,8 +1,8 @@
 /**
  * Which page this embed is mounted on, reduced to what may leave it (#149, #153).
  *
- * **This is the only module that reads the host's URL**, and it answers one question: what is the
- * mount, in the two fields `POST /api/clients/report` stores it under. Everything else the widget
+ * **Every page address the report sends is reduced here**, the mount and the translations a host
+ * names (`./alternates.ts`) alike, to the two fields `POST /api/clients/report` stores it under. Everything else the widget
  * reports — how it is framed, whether it can write the URL, whether a parameter survives — is a
  * probe rather than a URL, and lives in `loader/detect.ts`. The one type that joins a mount to an
  * observation is the request body (`config/api/mutate.ts`), where a wire shape belongs.
@@ -48,10 +48,12 @@ const MAX_PATHNAME = 512
  *
  * ⚠ **Not the same function as `hostPageUrl()`, and they must not be merged.** That one builds an
  * issue report a human reads, so this carve-out would put a host's `?p=` into an email.
+ *
+ * `base` is what a relative `href` resolves against; without one, a relative `href` is no mount.
  */
-export function mountParts(href: string | null | undefined): MountParts | undefined {
+export function mountParts(href: string | null | undefined, base?: string): MountParts | undefined {
   try {
-    const url = new URL(String(href))
+    const url = new URL(String(href), base)
 
     // Not `url.href` minus the extras: reading the fields is what makes it obvious at a glance
     // that nothing else can survive, and it cannot be defeated by a URL shape we did not

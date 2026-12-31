@@ -1,7 +1,8 @@
 import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
+import { sahajCloud } from '../../src/mocks/sahajcloud'
 
-import { MAPBOX_CHUNK, expect, hostPage, rendered, test, widget } from './fixtures'
+import { LANE_ORIGIN, MAPBOX_CHUNK, expect, hostPage, rendered, test, widget } from './fixtures'
 
 // How the widget comes up on each kind of host page: the shapes `scripts/serve-embed-review.mjs`
 // keeps because each one has produced a bug.
@@ -271,4 +272,23 @@ test('hostile host CSS does not restyle the widget', async ({ page }) => {
   // this one holds only because the widget's own baseline resets it.
   await expect(row).toHaveCSS('letter-spacing', 'normal')
   await expect(filters).toHaveCSS('letter-spacing', 'normal')
+})
+
+// A site names its map's other languages in its own `<head>` and on the script (#691), and the
+// report carries them reduced: no query string, no other site, no `x-default`, each page once.
+test('the report names the translations the host page names', async ({ page, lane }) => {
+  await lane.answerSahajCloud('/globals/sy-atlas-config', {
+    status: 200,
+    json: { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de', 'nl'] },
+  })
+
+  const report = page.waitForRequest((request) => request.url().includes('/api/clients/report'))
+
+  await page.goto(hostPage('translations.html'))
+
+  expect((await report).postDataJSON().alternates).toEqual([
+    { locale: 'nl', origin: LANE_ORIGIN, pathname: '/nl/kaart' },
+    { locale: 'fr', origin: LANE_ORIGIN, pathname: '/fr/carte' },
+    { locale: 'de', origin: LANE_ORIGIN, pathname: '/de/karte' },
+  ])
 })

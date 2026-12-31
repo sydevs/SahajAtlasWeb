@@ -12,14 +12,18 @@
  */
 import type { RoutingMode } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
+import type { ReportAlternate } from './alternates'
+import type { MountParts } from './mount'
 
-import { currentMount } from './mount'
+import { alternateLinks, parseAlternatesParam, reportAlternates, samePage } from './alternates'
+import { currentMount, mountParts } from './mount'
 import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
 
 import api from '@/config/api'
+import { matchLocale } from '@/config/i18n-options'
 
 /**
  * Whether this page load has already filed its report. **`releaseAnnouncement` does NOT reset it
@@ -52,6 +56,32 @@ export function pageIdentity({
     base: routing === 'path' && prefix !== undefined ? prefix : null,
     home: homeRouteFor({ route: home })?.split('?')[0] ?? null,
   }
+}
+
+/**
+ * The translations the host names for this page (#691): its script's list, then its `<head>` rows.
+ *
+ * ⚠ **The `<head>` is read only where it describes the map page.** In path routing a deep link is
+ * served with the hreflang rows of THAT route, so `/map/nl` would nominate `/fr/map/nl` as a map
+ * page. And a framed embed's own `<head>` is the frame's, never the host's.
+ */
+function namedAlternates(args: {
+  observed: EmbedFingerprint
+  mount: MountParts
+  offered: string[]
+  alternates?: string
+}): ReportAlternate[] {
+  const { observed, mount, offered, alternates } = args
+  const pageHref = window.location.href
+  const page = mountParts(pageHref)
+  const headIsOurs = observed.mode !== 'iframe' && !!page && samePage(page, mount)
+
+  return reportAlternates({
+    rows: [...parseAlternatesParam(alternates), ...(headIsOurs ? alternateLinks(document) : [])],
+    pageHref,
+    mount,
+    localeOf: (tag) => matchLocale(tag, offered),
+  })
 }
 
 /**
@@ -120,6 +150,10 @@ export async function announceEmbed(args: {
   locale: string
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
+  /** The languages the operator publishes; a named translation in any other is not sent. */
+  offered: string[]
+  /** The script's `alternates`, as the loader read it. */
+  alternates?: string
   /**
    * Set on our own page when the key is a mobile app's (sydevs/SahajCloud#1435), with whether the
    * app's `SahajAtlasHost` channel is there. No loader observed that page, so it files this alone.
@@ -179,6 +213,7 @@ export async function announceEmbed(args: {
 
   reported = true
 
+  const alternates = observed ? namedAlternates({ ...args, observed, mount }) : []
   const send = new AbortController()
 
   waiting = send
@@ -192,7 +227,7 @@ export async function announceEmbed(args: {
     if (send.signal.aborted) return
 
     waiting = null
-    await api.reportEmbed({ ...body, ...mount })
+    await api.reportEmbed({ ...body, ...mount, ...(alternates.length ? { alternates } : {}) })
   } catch (error) {
     reportIntegrationWarning(
       `could not record this embed with SahajCloud — ${errorMessage(error) ?? 'the request failed'}` +

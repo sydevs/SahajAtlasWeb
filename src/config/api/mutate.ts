@@ -1,5 +1,5 @@
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
-import type { ClientEmbedMetadata } from '@/types/payload/payload-types'
+import type { ClientEmbedMetadata, ClientNominatedPages } from '@/types/payload/payload-types'
 import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from '@/lib/mount'
 import type { ReportContext, ReportPayload } from '@/lib/report'
@@ -377,11 +377,13 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  * The `POST /api/clients/report` body: the loader's observation flattened onto the mount (#153), a
  * transport type, so a field added to `EmbedFingerprint` is not sent by itself. An embed adds
  * `locale`, `base`, `home` (#667), an app's map `channel`: each typed off the record SahajCloud
- * stores it on, so a renamed key upstream fails here after the next resync.
+ * stores it on, so a renamed key upstream fails here after the next resync. `alternates` are the
+ * pages the host names in other languages (#691), absent when it names none.
  */
 type EmbedReportBody = EmbedFingerprint &
-  MountParts &
-  (
+  MountParts & {
+    alternates?: (MountParts & Pick<ClientNominatedPages[string], 'locale'>)[]
+  } & (
     | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
         channel?: never
       })
@@ -407,9 +409,8 @@ type EmbedReportResponse = z.infer<typeof EmbedReportResponseSchema>
  * non-2xx (`403` outside the allowlist, `429` at the mount cap), which that call site logs.
  */
 const reportEmbed = async (body: EmbedReportBody): Promise<EmbedReportResponse> => {
-  // The body goes over the wire whole; only `origin` and `pathname` could carry anything of the
-  // host's, and `mountParts` already reduces both. The rest are booleans this build computed
-  // about itself.
+  // The body goes over the wire whole; only a page address, the mount's or a named translation's,
+  // could carry anything of the host's, and `mountParts` already reduces each.
   const response = await requestJson({ method: 'POST', path: '/clients/report', json: body })
 
   return EmbedReportResponseSchema.parse(response)

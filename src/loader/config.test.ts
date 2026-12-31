@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&intro=true&collapse=true',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&intro=true&collapse=true&alternates=fr%7C%2Ffr%2Fcours%20de%7C%2Fde%2Fkurse',
     )
 
     expect(config).toEqual({
@@ -29,6 +29,8 @@ describe('parseConfig', () => {
       routeFromPage: false,
       intro: 'true',
       collapse: 'true',
+      // Verbatim: the widget splits it (`parseAlternatesParam`).
+      alternates: 'fr|/fr/cours de|/de/kurse',
     })
   })
 
@@ -44,6 +46,7 @@ describe('parseConfig', () => {
     expect(config.theme).toBeUndefined()
     expect(config.home).toBeUndefined()
     expect(config.base).toBeUndefined()
+    expect(config.alternates).toBeUndefined()
   })
 
   it('reports a missing key as null rather than an empty string', () => {
