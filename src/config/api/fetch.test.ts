@@ -1,5 +1,3 @@
-import type { RegionNode } from '@/types'
-
 import { QueryObserver } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -43,15 +41,11 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-// Mutable, so a test can change the language the way `applyLocale` does and show what the
-// caches keyed on it do next. `beforeEach` puts it back.
-const i18nMock = vi.hoisted(() => ({ resolvedLanguage: 'fr' }))
+vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
 
 // What a caller hands a locale-keyed fetcher. It matches the stub above, so a call that reads the
 // active language instead still passes here — the localized-tree cases below ask for another.
 const LOCALE = 'fr'
-
-vi.mock('@/config/i18n', () => ({ default: i18nMock }))
 
 // This is a stubbed SDK Response. `sdk.request` resolves to a Response, and `requestJson` reads `.json()`.
 const jsonResponse = (data: unknown) => ({ json: async () => data })
@@ -73,7 +67,6 @@ beforeEach(() => {
   // `loadRegions` and `loadGeojson` cache through the shared QueryClient.
   // This clears that cache, so each test re-reads the mocked data instead of a previous test's cached data.
   queryClient.clear()
-  i18nMock.resolvedLanguage = 'fr'
 })
 
 describe('applyRequestContext (auth + locale + preview on every request)', () => {
@@ -406,7 +399,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
   it('leave what they fetched under the key each screen reads, so a screen asks for nothing', async () => {
     stubBackend()
 
-    await api.getCountries()
+    await api.getCountries(LOCALE)
 
     expect(queryClient.getQueryData(geojsonQuery('fr').queryKey)).toEqual({
       type: 'FeatureCollection',
@@ -432,7 +425,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
       sdk.find.mockRejectedValue(Object.assign(new Error('HTTP 503'), { status: 503 }))
       sdk.request.mockRejectedValue(Object.assign(new Error('HTTP 503'), { status: 503 }))
 
-      const failure = api.getCountries().catch((error: unknown) => error)
+      const failure = api.getCountries(LOCALE).catch((error: unknown) => error)
 
       // Past the longest backoff, so a retry that was coming has come.
       await vi.advanceTimersByTimeAsync(MAX_RETRY_DELAY + 1)
@@ -591,22 +584,6 @@ describe('getRegion (region-tree derivation)', () => {
     expect(german.webUrl).toBe('https://atlas.example/de/belgium')
   })
 
-  // The boot warms the locale `applyLocale` will resolve to, which is deliberately NOT the
-  // resolved language yet (`bootLocale`). A fetcher leaving its locale to `applyRequestContext`
-  // fills that key with the language i18next still says, which is #694 one layer in.
-  it('warms the boot locale with the tree that locale answers, not the resolved one', async () => {
-    localizedTree()
-
-    api.warmCaches('de')
-    await queryClient.getQueryCache().find({ queryKey: regionsQuery('de').queryKey })?.promise
-
-    const belgium = queryClient
-      .getQueryData<RegionNode[]>(regionsQuery('de').queryKey)
-      ?.find((node) => node.id === 28)
-
-    expect(belgium?.webUrl).toBe('https://atlas.example/de/belgium')
-  })
-
   it('cards every child with a located event, counting its online ones, and rolls up online', async () => {
     mockBackend()
 
@@ -693,13 +670,6 @@ describe('getRegion (region-tree derivation)', () => {
     expect(regionsQuery('kn').queryKey).toEqual(['regions', 'kn'])
   })
 
-  // The home list's "Online Classes" badge counts the placeless classes worldwide.
-  it('counts online classes worldwide', async () => {
-    mockBackend()
-
-    expect(await api.getOnlineCount()).toBe(2)
-  })
-
   // A cold entry here makes the root drawer suspend straight after the app's boundary reveals,
   // and React 19 holds each fallback it shows for at least 300 ms.
   it('warms the unfiltered country list the root view reads, at boot', async () => {
@@ -710,7 +680,7 @@ describe('getRegion (region-tree derivation)', () => {
     const { queryKey } = countriesQuery('fr')
 
     await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBeDefined())
-    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries())
+    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries(LOCALE))
     // Derived from the tree and the feed already in flight: no read of its own.
     expect(sdk.find).toHaveBeenCalledTimes(1)
     expect(sdk.request).toHaveBeenCalledTimes(1)

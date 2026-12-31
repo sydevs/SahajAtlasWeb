@@ -101,7 +101,7 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
   // The browser lane clicks this path, so it must exist in the tree and the feed together: a
   // fixture edit that orphans a region or moves the class breaks it HERE, in seconds.
   it('nests the event the lane opens under a country, a region and a city', async () => {
-    const [country] = await api.getCountries()
+    const [country] = await api.getCountries(LOCALE)
     const region = await api.getRegion(country.slug, LOCALE)
     const area = await api.getRegion(region.subregions[0].slug, LOCALE)
     const city = await api.getRegion(area.subregions[0].slug, LOCALE)
@@ -164,7 +164,7 @@ describe('the demo atlas, read through the fetchers', () => {
   })
 
   it('lists enough countries to scroll, each with classes and a flag', async () => {
-    const countries = await api.getCountries()
+    const countries = await api.getCountries(LOCALE)
 
     expect(countries.length).toBeGreaterThanOrEqual(25)
     for (const country of countries) {

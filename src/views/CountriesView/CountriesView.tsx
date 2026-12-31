@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
@@ -7,8 +7,9 @@ import { useTranslation } from 'react-i18next'
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { MeditateFigure } from '@/components/atoms/Icons'
 import { List, ListItem } from '@/components/molecules'
-import api, { clientQuery, countriesQuery } from '@/config/api'
+import { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
+import { useFeed } from '@/hooks/use-feed'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
@@ -17,7 +18,13 @@ import { useRegions } from '@/hooks/use-regions'
 import { useWidgetMode } from '@/config/mode'
 import { MatchingClasses } from '@/views/MatchingClasses'
 import { useApproxLocation } from '@/config/store'
-import { ONLINE_CLASSES_PATH, filteredCalendarPath, hasActiveFilters, placeName } from '@/lib/shape'
+import {
+  ONLINE_CLASSES_PATH,
+  filteredCalendarPath,
+  hasActiveFilters,
+  isOnline,
+  placeName,
+} from '@/lib/shape'
 import { validateWebUrl } from '@/lib/url'
 import {
   CalendarButton,
@@ -72,15 +79,15 @@ export function CountriesView() {
     return [...countries].sort((a, b) => own(b) - own(a) || b.eventCount - a.eventCount)
   }, [countries, ownCountry])
   const { data: client } = useSuspenseQuery(clientQuery(atlasAuth.apiKey))
-  // Enabled, unlike every other cache-only reader: `countriesQuery` carries no locale, so this is
-  // the one read that fills the tree for the language a boot narrowed to.
-  const { data: regions } = useRegions()
+  // Cache only: `countriesQuery` suspends until both are in for this locale.
+  const { data: regions } = useRegions({ enabled: false })
+  const { data: feed } = useFeed({ enabled: false })
 
   // The "Online classes" entry narrows this list to them, as the Online filter does.
-  const { data: onlineCount = 0 } = useQuery({
-    queryKey: ['online-count'],
-    queryFn: () => api.getOnlineCount(),
-  })
+  const onlineCount = useMemo(
+    () => feed?.features.filter(({ properties }) => isOnline(properties)).length ?? 0,
+    [feed],
+  )
   const showBrowseHeading = onlineCount > 0 && sortedCountries.length > 0
 
   // Frame the world view when this view mounts. This uses `reset()`, not an empty
@@ -89,13 +96,9 @@ export function CountriesView() {
   // other caller.
   useFrameOnTop(() => reset(), [reset])
 
-  // The home region's own page comes off the tree, not the client record: a `webUrl` names the
-  // page in the language it was read in, and the record is keyed per API key for the session.
-  const homeId = typeof client.region === 'number' ? client.region : client.region?.id
-  const homeUrl = useMemo(
-    () => (homeId == null ? undefined : regions?.find((node) => node.id === homeId)?.webUrl),
-    [homeId, regions],
-  )
+  // Off the tree, not the client record: a `webUrl` names the page in the language it was read in,
+  // and the record is cached per API key for the session.
+  const homeUrl = regions?.find((node) => node.id === client.region?.id)?.webUrl
   const canonicalUrl = validateWebUrl(homeUrl)
 
   return (

@@ -23,7 +23,7 @@ import type { Position } from 'geojson'
 
 import { keepPreviousData } from '@tanstack/react-query'
 
-import sdk, { activeLocale, requestJson, validateSDKResponse } from './client'
+import sdk, { requestJson, validateSDKResponse } from './client'
 import { CLIENT_PAGE_LIMIT, readAllPages, walkSort } from './paginate'
 
 import {
@@ -473,7 +473,7 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (locale: string = activeLocale()): Promise<RegionListItem[]> => {
+const getCountries = async (locale: string): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { events } = indexedFeed(regions, geojson)
 
@@ -510,17 +510,6 @@ export const countriesQuery = (locale: string) => ({
   queryKey: ['countries', locale] as const,
   queryFn: () => getCountries(locale),
 })
-
-// The placeless online classes the home list badges, off the same indexed feed its country counts
-// read.
-const getOnlineCount = async (): Promise<number> => {
-  // A count carries no language, so its key names none and the active one is what it may read.
-  const locale = activeLocale()
-  const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
-  const { events } = indexedFeed(regions, geojson)
-
-  return events.filter((event) => isOnline(event.feature.properties)).length
-}
 
 // One fetcher for every region level. Parent levels, `country` and `region`, list their child
 // regions as cards; leaf levels, `city` and `venue`, list their located events instead, and every
@@ -993,7 +982,6 @@ export default {
   getGeojson,
   getRegions,
   getCountries,
-  getOnlineCount,
   getEvents,
   getCalendarEvents,
   getRegion,

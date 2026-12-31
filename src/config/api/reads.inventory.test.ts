@@ -491,6 +491,18 @@ describe('the SahajCloud collection-read inventory', () => {
     ).toHaveLength(CLIENT_WRAPPER_REQUESTS)
   })
 
+  // A fetcher that reads the active language can fill a key naming another one (#694), so none in
+  // `fetch.ts` may: a localized read is handed the locale its key names.
+  it('has no fetcher reading the active language', () => {
+    const imported = [...(importsByFile.get('config/api/fetch.ts')?.values() ?? [])]
+
+    expect(imported).toContainEqual({ module: CLIENT_MODULE, imported: 'requestJson' })
+    expect(
+      imported,
+      '`config/api/fetch.ts` imports `activeLocale`. Take the locale as a parameter from the contract whose key names it.',
+    ).not.toContainEqual({ module: CLIENT_MODULE, imported: 'activeLocale' })
+  })
+
   it('has nothing reaching the SDK under a name this inventory cannot follow', () => {
     expect(
       namespaced,

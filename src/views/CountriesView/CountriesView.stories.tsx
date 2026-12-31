@@ -52,7 +52,6 @@ function CountriesCase({
           countriesQuery(activeLocale()).queryKey,
           mockCountries,
         )
-        client.setQueryData<number>(['online-count'], onlineClasses.length)
         useApproxLocation.setState({ location, dismissed: false })
 
         // Narrowed, the list is the matching classes, ranked from the visitor's own town.

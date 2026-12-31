@@ -185,8 +185,8 @@ or HTML descriptions — the client derives all of these:
   is `country / region / city / venue`, routed `city` → area and `venue` → venue
   (`src/lib/shape/path.ts`). ⚠ SahajCloud used to spell the leaf level `center`
   (before its #605) — nothing serves that spelling any more, and
-  `RegionLevelSchema` tracks only the current one. **`getOnlineCount`** derives the home
-  list's online badge from the same two caches. All three count unfiltered: a filtered page
+  `RegionLevelSchema` tracks only the current one. The home list's online badge is counted in
+  `CountriesView`, off the cached feed. All three count unfiltered: a filtered page
   lists the matching classes instead (`MatchingClasses`).
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
@@ -408,9 +408,10 @@ the shared client.
   `applyRequestContext`.** The interceptor sends the language i18next has resolved by the time the
   request leaves, which is not necessarily the one the key was built from — `AppShell`'s boot
   switches language once by design — so an entry could answer under one language with a read made
-  in another (#694). Where a key names no locale the active language is what the fetcher may read,
-  and `countriesQuery` and the online count are the two: both derive from the wholesale caches and
-  neither carries a `webUrl`.
+  in another (#694). **A key may omit the locale only when nothing in its response is localized.**
+  The client record is the one exception: its home region's `name` is in the boot language, and is
+  read only when the region tree is missing. `reads.inventory.test.ts` refuses a fetcher that reads
+  the active language.
 
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
