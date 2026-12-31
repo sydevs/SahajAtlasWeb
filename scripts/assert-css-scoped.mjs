@@ -54,9 +54,6 @@ const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
  * @throws {Error} When the chunk does not parse.
  */
 export function extractInjectedCss(source) {
-  // Most chunks inject nothing, and parsing every one would only slow the build.
-  if (!source.includes(INJECTION_MARKER)) return []
-
   const { program, errors } = parseSync('chunk.js', source)
 
   // ⚠ `parseSync` RECOVERS rather than throws: an unreadable chunk comes back with an empty
@@ -427,17 +424,19 @@ export function auditBuild(files, read, fail) {
       fail(`${file} ships a request to ${origin} — the font must stay self-hosted`)
     }
 
-    /** @type {string[]} */
-    let found
-
-    try {
-      found = extractInjectedCss(source)
-    } catch (error) {
-      fail(`${file}: ${error instanceof Error ? error.message : String(error)}`)
-      continue
-    }
-
     const sites = countInjectionSites(source)
+    /** @type {string[]} */
+    let found = []
+
+    // Most chunks inject nothing, and parsing every one would only slow the build.
+    if (sites > 0) {
+      try {
+        found = extractInjectedCss(source)
+      } catch (error) {
+        fail(`${file}: ${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+    }
 
     // Per chunk, so a string too many in one cannot hide a sheet missed in another.
     if (found.length !== sites) {
