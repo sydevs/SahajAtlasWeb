@@ -23,13 +23,10 @@ export type ReportIssueModalProps = {
   apiKey?: string
 }
 
-// The app mounts this outside its ErrorBoundary, so a failed screen can still open it. The client
-// name is read from the query CACHE for the same reason: after a failed `clients/me` there is no
-// client, and the report goes out without that field rather than throwing a second time.
-
 /**
  * The "Report an issue" dialog, around `ReportIssueForm`. The app mounts one for the whole widget,
- * and any screen opens it through `useReportModal` (issues #79, #216).
+ * outside its own ErrorBoundary, so a failed screen can still open it through `useReportModal`
+ * (issues #79, #216).
  */
 export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
   const { t } = useTranslation()
@@ -107,6 +104,8 @@ function ReportIssuePanel({ apiKey, error, formId, onClose }: ReportIssuePanelPr
       context={buildReportContext({
         path: location.pathname,
         locale,
+        // Read from the query CACHE, never fetched: after a failed `clients/me` there is no
+        // client, and the report goes out without that field rather than throwing a second time.
         client: queryClient.getQueryData<Client>(clientQuery(apiKey).queryKey)?.title,
         error,
       })}
