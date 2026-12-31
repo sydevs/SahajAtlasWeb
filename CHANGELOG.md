@@ -1263,6 +1263,11 @@ no-referrer`.
 
 ### Fixed
 
+- **In a right-to-left language, every control reads from the right.** ([#761]) The day and time
+  buttons in the filters, the dropdown menus and the select boxes kept a left-to-right layout
+  inside a right-to-left atlas, and their arrow keys, like the phone calendar's, moved the wrong
+  way.
+
 - **The security check in a form is named in your page's language.** ([#759]) The frame holding
   the captcha was named "Security check" in English for every visitor, so a screen reader read one
   English phrase in the middle of a registration, a correction or a report being filled in in
@@ -2300,4 +2305,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
 [#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
+[#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
