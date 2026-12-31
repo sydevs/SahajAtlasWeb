@@ -55,9 +55,8 @@ export function parseAlternatesParam(value: string | undefined): AlternateRow[] 
 /** A path as a path-routed page files it: raw letters, no trailing slash. */
 const spelled = (pathname: string) => safeDecode(pathname).replace(/\/$/, '') || '/'
 
-/** One page however it is spelled: its `www.` twin, a trailing slash, letters encoded or raw. */
+/** The same site however it is spelled: either scheme, with or without `www.`. */
 const bareHost = (origin: string) => origin.replace(/^https?:\/\/(www\.)?/, '')
-const pageKey = ({ origin, pathname }: MountParts) => bareHost(origin) + spelled(pathname)
 
 /**
  * The named pages worth sending: on this site, in a language we publish, each once and never the
@@ -79,6 +78,9 @@ export function reportAlternates({
   offered: readonly string[]
 }): ReportAlternate[] {
   const pages = new Map<string, ReportAlternate>()
+  // Every row that survives the host check below is on this page's own site, so the path alone
+  // separates two pages.
+  const self = spelled(mount.pathname)
 
   for (const { tag, href } of rows) {
     const locale = matchLocale(tag, offered)
@@ -90,9 +92,9 @@ export function reportAlternates({
     // lists it twice: a path-routed page files its `base`.
     if (routing === 'path') parts.pathname = spelled(parts.pathname)
 
-    const key = pageKey(parts)
+    const key = spelled(parts.pathname)
 
-    if (key !== pageKey(mount) && !pages.has(key)) pages.set(key, { locale, ...parts })
+    if (key !== self && !pages.has(key)) pages.set(key, { locale, ...parts })
   }
 
   return [...pages.values()].slice(0, MAX_REPORT_ALTERNATES)
