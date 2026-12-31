@@ -129,6 +129,9 @@ paths:
   lands (#740). Resolving against the `['en']` floor first fetched an English bundle a `?locale=de`
   page never shows, and the widget renders the declaration's compiled English until the set
   arrives either way.
+  ⚠ **A FAILED config read settles as that floor**, so the switch does happen — to English — and a
+  `?locale=de` page re-keys after the one read it made in German. #740's own symptom, under an
+  outage, and the price of proving publication before switching.
   ⚠ **One writer is still not one call at a time.** A visitor picking twice inside one bundle's
   fetch leaves two reads out, so a module-level generation counter in `locale.ts` makes the last
   CALL win rather than the last read to settle — keep any new await inside `applyLocale` behind
@@ -145,8 +148,8 @@ paths:
   formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
   language the page is leaving, and a cache-only read under it misses in silence (#740).
   `reads.inventory.test.ts` refuses the pairing at every call site.
-  ⚠ **`App`'s `ServedLocale` resolves it once and PROVIDES it**, as `BrandTheme` does the brand
-  palette: one writer, around thirty readers, several per results row. English is the context's
+  ⚠ **`ServedLocale` resolves it once and PROVIDES it** (`src/hooks/use-served-locale.tsx`,
+  rendered by `App`), as `BrandTheme` does the brand palette: one writer, around thirty readers, several per results row. English is the context's
   default, which is what a story and the node lane read. A reader of its own would hold a query
   observer and a store subscription per row.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through

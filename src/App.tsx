@@ -315,10 +315,11 @@ function AppShell({
   useLayoutEffect(() => {
     // ⚠ **It waits for the offered set**: no language can be proven published before it lands, and
     // resolving against the `['en']` floor first fetched an English bundle a `?locale=fr` page
-    // never shows, leaving every reader keyed on English (#740). Until then the compiled English.
+    // never shows (#740). Until then the compiled English. A read that FAILS settles as that
+    // floor, so the switch does happen — to English.
     if (offeredKnown) void applyLocale(served)
-    // The array is rebuilt per render, so the effect keys on whether it landed (`served` carries
-    // which set it was).
+    // `offered` is rebuilt per render, so this keys on whether it landed; `served` carries which
+    // set it was.
   }, [offeredKnown, served])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:

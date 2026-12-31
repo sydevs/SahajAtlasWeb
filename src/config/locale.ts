@@ -78,7 +78,9 @@ export function requestedLocale(args: {
  *
  * ⚠ **Until the offered set lands this is `bootLocale`** — the key the boot warm-up already
  * committed to, so a reader that runs first hits that warm instead of filling a second one.
- * Resolving against the `['en']` floor is what filled it (#740).
+ * Resolving against the `['en']` floor is what filled it (#740). ⚠ **A FAILED config read settles
+ * as that floor**, so a `?locale=de` page re-keys on English after the one read it made in German:
+ * #740's own symptom, under an outage.
  */
 export function servedLocale(args: {
   hostLocale: string | null | undefined
