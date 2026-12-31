@@ -51,12 +51,19 @@ const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
  *
  * @param {string} source
  * @returns {string[]}
+ * @throws {Error} When the chunk does not parse.
  */
 export function extractInjectedCss(source) {
   // Most chunks inject nothing, and parsing every one would only slow the build.
   if (!source.includes(INJECTION_MARKER)) return []
 
-  const { program } = parseSync('chunk.js', source)
+  const { program, errors } = parseSync('chunk.js', source)
+
+  // ⚠ `parseSync` RECOVERS rather than throws: an unreadable chunk comes back with an empty
+  // `program.body`, which the caller would otherwise report as an injector that changed shape —
+  // the wrong cause, and the kind #747 cost a release.
+  if (errors.length > 0) throw new Error(`does not parse — ${errors[0].message}`)
+
   /** @type {unknown[]} */
   const values = []
 
@@ -413,7 +420,23 @@ export function auditBuild(files, read, fail) {
 
   for (const file of files.filter((name) => name.endsWith('.js'))) {
     const source = read(file)
-    const found = extractInjectedCss(source)
+
+    // Ahead of the parse, because it reads the chunk as text: a chunk the parser cannot read is
+    // still checked for a font origin.
+    for (const origin of forbiddenOrigins(source)) {
+      fail(`${file} ships a request to ${origin} — the font must stay self-hosted`)
+    }
+
+    /** @type {string[]} */
+    let found
+
+    try {
+      found = extractInjectedCss(source)
+    } catch (error) {
+      fail(`${file}: ${error instanceof Error ? error.message : String(error)}`)
+      continue
+    }
+
     const sites = countInjectionSites(source)
 
     // Per chunk, so a string too many in one cannot hide a sheet missed in another.
@@ -422,10 +445,6 @@ export function auditBuild(files, read, fail) {
         `${file}: found ${found.length} stylesheet(s) but ${sites} injection site(s) — the injector ` +
           `changed shape, so extractInjectedCss needs updating`,
       )
-    }
-
-    for (const origin of forbiddenOrigins(source)) {
-      fail(`${file} ships a request to ${origin} — the font must stay self-hosted`)
     }
 
     for (const css of found) {

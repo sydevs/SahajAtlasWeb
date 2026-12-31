@@ -423,6 +423,15 @@ describe('what the gate can read', () => {
     ])
   })
 
+  // The injector's shape is what the count mismatch names, so a chunk the parser could not read
+  // must report the parse instead: a wrong cause here is what #747 cost.
+  it('names the parse failure, not the injector, for a chunk it cannot read', () => {
+    const file = 'dist/assets/broken-C3AfJsM3.js'
+    const { failures } = audit({ ...GOOD, [file]: `${site('`x{`')} function(){} )` })
+
+    expect(failures).toEqual([expect.stringMatching(new RegExp(`^${file}: does not parse — .`))])
+  })
+
   it('counts one site per sink, not per mention of the sink key', () => {
     const reader = 'var n=globalThis.__syAtlasCss||={chunks:[],listeners:[]};'
 
@@ -449,5 +458,9 @@ describe('extractInjectedCss', () => {
 
   it('finds nothing in a chunk with no sink', () => {
     expect(extractInjectedCss(GOOD[EMBED])).toEqual([])
+  })
+
+  it('throws rather than reading an empty program out of a chunk that does not parse', () => {
+    expect(() => extractInjectedCss(`${site('`x{`')} function(){} )`)).toThrow(/does not parse/)
   })
 })
