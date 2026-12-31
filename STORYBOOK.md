@@ -167,7 +167,8 @@ Rules:
   and is listed under `Atoms/Inputs` (`INPUTS` in `.storybook/main.ts`); its folder stays in
   `atoms/`. A choice input draws a `ChoiceOption` through
   `atoms/choice-option.tsx`, so a story that shows an icon, hint or count shows it the same way in
-  every one. A story that opens an overlay spreads `OVERLAY_STORY`.
+  every one. A story that opens an overlay, or that uses `refuseSubmissions` or
+  `blockSecurityCheck`, spreads `OVERLAY_STORY`: its own frame keeps both off the other examples.
 - **The full-width rows are listed together under `Molecules/Lists`** (`LISTS` in
   `.storybook/main.ts`: `List`, `ListItem`, `EventCard`), the way inputs are, and their folders stay
   in `molecules/`. Their stories set `frame: 'panel'`.

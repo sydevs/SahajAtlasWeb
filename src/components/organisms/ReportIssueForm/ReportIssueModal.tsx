@@ -23,20 +23,18 @@ export type ReportIssueModalProps = {
   apiKey?: string
 }
 
+// The app mounts this outside its ErrorBoundary, so a failed screen can still open it. The client
+// name is read from the query CACHE for the same reason: after a failed `clients/me` there is no
+// client, and the report goes out without that field rather than throwing a second time.
+
 /**
- * The single mounted host for the report-issue modal (issues #79, #216). It owns the chrome and the
- * two boundaries; the panel below owns the form and its context.
- *
- * The app mounts this outside the app's ErrorBoundary, so the error CTAs can still open it while
- * that boundary is rendering ErrorFallback. For the same reason the client name is read from the
- * query CACHE rather than fetched: when the boundary caught a failed `clients/me` there simply is
- * no client, and the report goes out without that field rather than throwing a second time.
- *
- * The form read is mounted for the widget's whole life by `useReportForm`, never on open: this
- * modal is most often reached from a failure, and a read fired then would be the second to fail.
+ * The "Report an issue" dialog, around `ReportIssueForm`. The app mounts one for the whole widget,
+ * and any screen opens it through `useReportModal` (issues #79, #216).
  */
 export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
   const { t } = useTranslation()
+  // Mounted for the widget's whole life, never on open: this modal is most often reached from a
+  // failure, and a read fired then would be the second to fail.
   const { formId } = useReportForm()
 
   const open = useReportModal((state) => state.open)

@@ -8,6 +8,7 @@ import { useRegistrationDraft } from '@/config/store'
 import { mockEvent, mockEventMinimal } from '@/mocks/events'
 import { blockSecurityCheck } from '@/mocks/challenge-page'
 import { refuseSubmissions } from '@/mocks/refusal'
+import { OVERLAY_STORY } from '@/storybook'
 
 const meta = {
   component: RegistrationForm,
@@ -88,6 +89,7 @@ export const MistypedEmail: Story = {
  * can fix lands on the field it names, in the same words the report-an-issue form uses (#259).
  */
 export const RefusedOnAField: Story = {
+  parameters: { ...OVERLAY_STORY },
   beforeEach: refuseSubmissions('disposable_email', 'senderEmail'),
   play: async ({ canvasElement }) => {
     const canvas = await fillAndRegister(canvasElement, 'anna@mailinator.com')
@@ -101,6 +103,7 @@ export const RefusedOnAField: Story = {
  * Register, never the generic title or the server's English message.
  */
 export const RefusedTheRequest: Story = {
+  parameters: { ...OVERLAY_STORY },
   beforeEach: refuseSubmissions('captcha_failed'),
   play: async ({ canvasElement }) => {
     const canvas = await fillAndRegister(canvasElement)
@@ -114,6 +117,7 @@ export const RefusedTheRequest: Story = {
  * Register, which stays off, and Try again loads a fresh check.
  */
 export const SecurityCheckBlocked: Story = {
+  parameters: { ...OVERLAY_STORY },
   beforeEach: blockSecurityCheck,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
