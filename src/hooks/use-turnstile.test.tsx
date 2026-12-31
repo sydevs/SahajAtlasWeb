@@ -378,8 +378,7 @@ describe('useTurnstile', () => {
     const first = frame()
 
     // A value that moves per render in the effect's dependencies mounts a fresh challenge and
-    // drops a solved token — Submit going dead after the visitor passed the check. A `t` from a
-    // hook is one, which is why the frame's name reads the singleton instead.
+    // drops a solved token — Submit going dead after the visitor passed the check.
     await act(async () => root.render(<Probe />))
 
     expect(frame()).toBe(first)
