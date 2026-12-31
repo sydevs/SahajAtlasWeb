@@ -871,11 +871,12 @@ const getAtlasConfig = async (): Promise<AtlasConfig> => {
  * manager, so a populated read hands a person's name and address to every browser on every host
  * page. SahajCloud locks the field against client reads (SahajCloud#813); this list is our half.
  */
-const getReportForm = async (id: number): Promise<ReportForm> => {
+const getReportForm = async (id: number, locale: string): Promise<ReportForm> => {
   const form = validateSDKResponse(
     await sdk.findByID({
       collection: 'forms',
       id,
+      locale: locale as Config['locale'],
       depth: 0,
       select: {
         fields: true,

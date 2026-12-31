@@ -4,6 +4,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 
 import { reportFormQuery, reportFormSuspenseQuery } from '@/config/api'
 import { atlasConfigQuery } from '@/config/api/fetch'
+import { useLocale } from '@/hooks/use-locale'
 
 /**
  * The id of the authored form behind "Report an issue", or `null` when this atlas has none, warmed
@@ -27,10 +28,11 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
  * be the second thing to fail. `useReportFormDocument` then resolves it from cache.
  */
 export const useReportForm = (): { formId: number | null; enabled: boolean } => {
+  const { locale } = useLocale()
   const { data: config } = useQuery(atlasConfigQuery())
   const formId = formIdFrom(config)
 
-  useQuery(reportFormQuery(formId))
+  useQuery(reportFormQuery(formId, locale))
 
   return { formId, enabled: formId !== null }
 }
@@ -43,5 +45,8 @@ export const useReportForm = (): { formId: number | null; enabled: boolean } => 
  * hook. A failed read throws here instead of resolving `undefined`, so the boundary decides what
  * the viewer sees — no component tells "not here yet" apart from "could not be read" by hand.
  */
-export const useReportFormDocument = (id: number): ReportForm =>
-  useSuspenseQuery(reportFormSuspenseQuery(id)).data
+export const useReportFormDocument = (id: number): ReportForm => {
+  const { locale } = useLocale()
+
+  return useSuspenseQuery(reportFormSuspenseQuery(id, locale)).data
+}

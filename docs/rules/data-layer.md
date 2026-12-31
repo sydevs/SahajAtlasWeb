@@ -204,7 +204,7 @@ or HTML descriptions — the client derives all of these:
   serializer emits — its spec round-trips `lexicalToHtml`'s own output, because a
   tag the sanitizer drops keeps its text and goes missing in silence (#101).
 - **`getReportForm`** → `/api/forms/:id`, the authored report-issue form
-  (`reportFormQuery`). Fetched once for the widget's life by the modal host, never on
+  (`reportFormQuery`). Fetched once per language by the modal host, never on
   open: the report path is mostly reached FROM a failure, so a read fired at that
   moment would be the second thing to fail.
 

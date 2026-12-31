@@ -16,7 +16,7 @@ import api, {
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protocol'
 import { previewRequestDecorator } from '@/config/live-preview/request'
-import { eventsQuery, regionQuery } from '@/config/api'
+import { eventsQuery, regionQuery, reportFormSuspenseQuery } from '@/config/api'
 import { MAX_RETRY_DELAY, queryClient } from '@/config/query-client'
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 import { EventDocSchema } from '@/types'
@@ -1029,6 +1029,23 @@ describe('getClient (the widget bootstrap record)', () => {
       level: true,
       webPath: true,
     })
+  })
+})
+
+describe('getReportForm', () => {
+  // The form's labels, button and confirmation are localized, so an active-language read would
+  // cache one language's form under another's key.
+  it("names the key's locale, not the active language", async () => {
+    sdk.findByID.mockResolvedValue({ id: 5, fields: [] })
+
+    await reportFormSuspenseQuery(5, 'de').queryFn()
+
+    expect(sdk.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'forms', id: 5, locale: 'de' }),
+    )
+    expect(reportFormSuspenseQuery(5, 'de').queryKey).not.toEqual(
+      reportFormSuspenseQuery(5, 'fr').queryKey,
+    )
   })
 })
 
