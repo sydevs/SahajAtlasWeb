@@ -88,8 +88,8 @@ export function reportAlternates({
 
     if (!locale || !parts || bareHost(parts.origin) !== bareHost(mount.origin)) continue
 
-    // ⚠ Spelled as that page will report itself, or SahajCloud, which keys on the exact address,
-    // lists it twice: a path-routed page files its `base`.
+    // ⚠ Spelled as that page will report itself: a path-routed page files its `base`. SahajCloud
+    // keys two percent-spellings alike, but keeps a trailing slash, so that half lists it twice.
     if (routing === 'path') parts.pathname = spelled(parts.pathname)
 
     const key = spelled(parts.pathname)
