@@ -208,21 +208,6 @@ const valueCalls = files
     return found
   })
 
-/**
- * i18next's plural suffixes, which `englishDefaults` spreads a `plural` leaf into.
- *
- * ⚠ **A closed set, not a `<key>_` prefix:** 36 declared pairs would collide with one
- * (`common.chrome.back` and `back_to`, `calendar.next` and `next_class`), so a prefix match would
- * union a sibling's `%{…}` into a plural key the day one of those parents gains a form.
- */
-const PLURAL_SUFFIXES = ['zero', 'one', 'two', 'few', 'many', 'other']
-
-/** The English a key renders, across every plural form the declaration spread it into. */
-const englishFor = (key: string): string[] =>
-  english.has(key)
-    ? [english.get(key)!]
-    : PLURAL_SUFFIXES.flatMap((form) => english.get(`${key}_${form}`) ?? [])
-
 describe('the declaration', () => {
   it('gives every leaf its English and its translator note', () => {
     // A blank value is the failure a key-name check cannot see: i18next resolves it, renders
@@ -435,9 +420,12 @@ describe('every key a call site asks for', () => {
     // goes vacuously green.
     expect(valueCalls.length).toBeGreaterThan(50)
 
+    // A plural key reads as its `_other` form, the lookup `resolves` uses: every declared pair
+    // carries one `%{…}` set, so a form-only divergence reds here rather than merging into a union.
     const mismatched = valueCalls.filter(
       ({ key, names }) =>
-        [...new Set(placeholderNames(englishFor(key).join(' ')))].join() !== names.join(),
+        placeholderNames(english.get(key) ?? english.get(`${key}_other`) ?? '').join() !==
+        names.join(),
     )
 
     expect(
