@@ -29,12 +29,6 @@ import latin from '@fontsource-variable/rethink-sans/files/rethink-sans-latin-wg
  */
 export const FONT_FAMILY = 'Atlas Rethink Sans'
 
-// ⚠ ONE weight range for the whole family, inside every file's own axis rather than equal to it.
-// Measured in Chromium: the Greek face declaring Manrope's own `200 800` beside the others made the
-// family match NO face at all for latin text, so every visitor read the fallback sans. The widget
-// asks for 400 to 700, so this range synthesises nothing and gives up nothing (#763).
-const FONT_WEIGHT = '400 800'
-
 // One variable face per subset, limited to the scripts the offered languages write — latin,
 // latin-ext (cs/hu diacritics), cyrillic (ru/uk), greek (el) and kannada (kn); cyrillic-ext,
 // greek-ext (polytonic) and vietnamese are dropped. NORMAL ONLY: italic would double the download
@@ -86,9 +80,14 @@ export function fontFaceCss() {
   // built sheet is adopted into a shadow root rather than a `<head>` (#236) — where a `@font-face`
   // is never applied anyway (`src/styles/sheet.ts`). So the faces are assembled against
   // `import.meta.url`: the origin the widget was served from, with nothing to keep in sync.
+
+  // ⚠ ONE weight range for the whole family, inside every file's own axis rather than equal to
+  // it. Measured in Chromium: the Greek face declaring Manrope's own `200 800` beside the others
+  // made the family match NO face at all for latin text, so every visitor read the fallback sans.
+  // The widget asks for 400 to 700, so `400 800` synthesises nothing and gives up nothing (#763).
   return SUBSETS.map(
     ({ url, range }) => `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;
-font-display:swap;font-weight:${FONT_WEIGHT};
+font-display:swap;font-weight:400 800;
 src:url(${new URL(url, import.meta.url).href}) format('woff2-variations');
 unicode-range:${range}}`,
   ).join('\n')
