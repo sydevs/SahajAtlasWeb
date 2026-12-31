@@ -321,10 +321,10 @@
               "default": "Show distant classes",
               "description": "Button at the end of the results that adds classes farther away."
             },
-            "no_nearby_classes": {
+            "all_distant": {
               "type": "string",
-              "default": "No classes within %{km} km.",
-              "description": "Shown when no class is near the searched place. %{km} = the search radius in kilometres."
+              "default": "No classes nearby.",
+              "description": "Shown above the results when classes were found but every one of them is too far from the searched place to count as nearby; \u201cShow distant classes\u201d sits under it. Not \u201cNo classes found.\u201d, which is for a place with no classes at all."
             },
             "back_to": {
               "type": "string",

@@ -84,7 +84,7 @@ export function DynamicEventsList({
   const searchedPlace = searchedPlaceName(useSearchParams()[0].get('q'))
   // Memoized apart from the reveal, so a "show more" press hands the cards the same objects.
   const listed = useMemo(() => keepSearchedDistances(sorted, searched), [sorted, searched])
-  const { rows, more, next, total, nearbyKm } = useMemo(
+  const { rows, more, next, total } = useMemo(
     () => revealRows(listed, { shown, showAll, searched, searchCountry }),
     [listed, shown, showAll, searched, searchCountry],
   )
@@ -154,7 +154,7 @@ export function DynamicEventsList({
       <ActiveFilterChips />
       <div ref={listRef}>
         {rows.length === 0 ? (
-          <EmptyResults nearbyKm={more === 'farther' ? nearbyKm : undefined} />
+          <EmptyResults distant={more === 'farther'} />
         ) : (
           <EventsList events={rows} listedUnder={listedUnder} searchedPlace={searchedPlace} />
         )}
@@ -211,7 +211,7 @@ function HiddenByFilters({ count }: { count: number }) {
 // same `FallbackAlert` a dead link and a broken query render — one component reading one policy
 // table (issue #89). None hands in a geocoder, because SearchView's header already IS one, and a second
 // under the sentence would look odd on the screen.
-function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
+function EmptyResults({ distant }: { distant: boolean }) {
   const { t, countryName } = useLocale()
   const filters = useEventFilters()
   // Answers from the FULL feed, scanning it and rebuilding a region index, which is why this is
@@ -245,11 +245,10 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
 
   // The "show events farther than N km" control below the list is one way out. The other is a
   // class no distance rules out.
-  if (nearbyKm !== undefined) {
+  if (distant) {
     return (
       <FallbackAlert
         kind="no-nearby"
-        message={t('search.results.no_nearby_classes', { km: nearbyKm })}
         offer={{
           kind: 'link',
           label: t('countries.online_title'),
