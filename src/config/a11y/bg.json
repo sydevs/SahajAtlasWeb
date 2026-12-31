@@ -5,7 +5,8 @@
   "common": {
     "loading": "Зареждане…",
     "finding_classes": "Търсим занимания…",
-    "expanded_map": "Карта"
+    "expanded_map": "Карта",
+    "security_check": "Проверка за сигурност"
   },
   "event": {
     "view_photo": "Преглед на снимката",

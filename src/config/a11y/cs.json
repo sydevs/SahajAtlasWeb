@@ -5,7 +5,8 @@
   "common": {
     "loading": "Načítání…",
     "finding_classes": "Hledáme lekce…",
-    "expanded_map": "Mapa"
+    "expanded_map": "Mapa",
+    "security_check": "Bezpečnostní kontrola"
   },
   "event": {
     "view_photo": "Zobrazit fotku",

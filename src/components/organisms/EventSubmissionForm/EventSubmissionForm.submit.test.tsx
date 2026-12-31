@@ -41,7 +41,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en', t: (k: string) => k } }))
 // The checks resolve at once, by pattern alone: their chunk and libraries are `listing-checks`'s
 // own specs' subject, and a load that outlived `act` would leave Continue and Send unanswered.
 vi.mock('@/lib/listing-checks', async (original) => {
