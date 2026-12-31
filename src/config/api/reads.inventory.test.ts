@@ -654,14 +654,27 @@ const screenLocaleReads = (): string[] => {
 
     if (!names.size) continue
 
+    const named = (node: ts.Node) => ts.isIdentifier(node) && names.has(node.text)
+
     const visit = (node: ts.Node): void => {
+      // A factory call, and a key written inline beside a `queryFn` of its own — CalendarView's
+      // `['calendar', …, locale]` is the one of those, and no factory would see it.
       if (
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
         LOCALE_KEYED_FACTORIES.includes(node.expression.text) &&
-        node.arguments.some((argument) => ts.isIdentifier(argument) && names.has(argument.text))
+        node.arguments.some(named)
       ) {
         sites.push(at(source, node, `${node.expression.text}(…, the language on screen)`))
+      }
+
+      if (
+        ts.isPropertyAssignment(node) &&
+        node.name.getText(source) === 'queryKey' &&
+        ts.isArrayLiteralExpression(node.initializer) &&
+        node.initializer.elements.some(named)
+      ) {
+        sites.push(at(source, node, 'queryKey: [… , the language on screen]'))
       }
 
       ts.forEachChild(node, visit)

@@ -79,9 +79,6 @@ test('over the full-width calendar its row carries it and Close map, and the cor
 
 // ── One download per wholesale read, in the language the page opens in (#740) ───────
 
-/** How long the offered set is held back for, so the interface mounts before it lands. */
-const SLOW_CONFIG_MS = 400
-
 /** The paths whose answer is a whole locale's worth of content, each fetched once per language. */
 const WHOLESALE_PATHS = [
   '/api/events/geojson',
@@ -89,9 +86,16 @@ const WHOLESALE_PATHS = [
   '/api/globals/sy-atlas-translations',
 ]
 
-/** Collects `<path>?locale=<tag>` for every wholesale read the page makes, in sorted order. */
+/**
+ * Every wholesale read the page makes, as `<path>?locale=<tag>` sorted, plus `first`, which
+ * settles as one goes out — the barrier the scenario below holds the offered set behind.
+ */
 const wholesaleReads = (page: Page) => {
   const reads: string[] = []
+  let seen!: () => void
+  const first = new Promise<void>((resolve) => {
+    seen = resolve
+  })
 
   page.on('request', (request) => {
     const url = new URL(request.url())
@@ -99,9 +103,10 @@ const wholesaleReads = (page: Page) => {
     if (url.origin !== LANE_API_ORIGIN || !WHOLESALE_PATHS.includes(url.pathname)) return
 
     reads.push(`${url.pathname}?locale=${url.searchParams.get('locale')}`)
+    seen()
   })
 
-  return () => [...reads].sort()
+  return { first, sorted: () => [...reads].sort() }
 }
 
 test('a page naming its language downloads the feed, the tree and the copy once each, in it', async ({
@@ -112,14 +117,15 @@ test('a page naming its language downloads the feed, the tree and the copy once 
 
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, 'locale=en,fr,de')
-  // ⚠ **The offered set is held back, and the scenario needs it.** Answered as fast as the lane
-  // answers everything else, the published set lands before the lazy interface chunk does and the
-  // widget is already in German when its first reader runs. A real host serves that chunk from
-  // the page's own origin and SahajCloud from another, which is the order this restores.
+  // ⚠ **The offered set is held until a read has gone out, and the scenario needs it held.**
+  // Answered as fast as the lane answers everything else, the set lands before the lazy interface
+  // chunk and the widget is already in German by its first reader. A real host serves that chunk
+  // from the page's own origin and SahajCloud from another, which is the order this restores.
+  // Keyed on the read rather than a clock, so it asserts that order instead of timing it.
   await page.route(
     (url) => url.origin === LANE_API_ORIGIN && url.pathname === '/api/globals/sy-atlas-config',
     async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, SLOW_CONFIG_MS))
+      await reads.first
       await route.fallback()
     },
   )
@@ -128,7 +134,7 @@ test('a page naming its language downloads the feed, the tree and the copy once 
 
   // Watched failing against #740, which read all three in English first: the boot resolved the
   // language against the `['en']` floor, and every reader keyed on the language on screen.
-  expect(reads()).toEqual([
+  expect(reads.sorted()).toEqual([
     '/api/events/geojson?locale=de',
     '/api/globals/sy-atlas-translations?locale=de',
     '/api/regions?locale=de',
