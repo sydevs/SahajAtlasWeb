@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ViewLayer } from './ViewLayer'
 
 import Providers from '@/providers'
-import '@/config/i18n'
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { dir: () => 'ltr' } }) }))
 
 /**
  * The drawer's view cross-fade, mid-fade.
