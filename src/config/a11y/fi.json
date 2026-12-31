@@ -5,7 +5,8 @@
   "common": {
     "loading": "Ladataan…",
     "finding_classes": "Etsitään tilaisuuksia…",
-    "expanded_map": "Kartta"
+    "expanded_map": "Kartta",
+    "security_check": "Turvatarkistus"
   },
   "event": {
     "view_photo": "Näytä kuva",

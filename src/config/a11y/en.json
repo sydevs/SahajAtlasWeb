@@ -5,7 +5,8 @@
   "common": {
     "loading": "Loading…",
     "finding_classes": "Finding classes…",
-    "expanded_map": "Map"
+    "expanded_map": "Map",
+    "security_check": "Security check"
   },
   "event": {
     "view_photo": "View photo",

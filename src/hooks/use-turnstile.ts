@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { createActor } from 'xstate'
 
+import i18n from '@/config/i18n'
 import { useActorSelector } from '@/hooks/use-actor-selector'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
@@ -151,7 +152,10 @@ function createChallengeFrame(
   collapseFrame(frame, true)
   frame.style.border = '0'
   frame.style.display = 'block'
-  frame.title = 'Security check'
+  // The singleton, never a `t` from the hook: `bindI18nStore: 'added'` gives `t` a fresh identity
+  // when a bundle lands, and a dependency change re-mounts this frame — spending a new challenge
+  // and dropping a solved token. A language change re-mounts it anyway, so the name follows.
+  frame.title = i18n.t('common.a11y.security_check')
   // SahajCloud reads the parent from the URL, so this withholds only the host page's path and query.
   frame.referrerPolicy = 'strict-origin'
   frame.allow = TURNSTILE_FEATURES
@@ -281,6 +285,8 @@ export function useTurnstile(): UseTurnstile {
 
   // Re-mounting on a theme or language change is deliberate: Turnstile bakes both in at render
   // time, so the frame carries them in its URL and the teardown drops the unsolved token with it.
+  // shortcut: `languageCode` is the base tag, so two offered locales sharing one would leave the
+  // frame's accessible name in the first; revisit when `availableLocales` offers such a pair.
   useEffect(() => {
     const slot = challengeRef.current
 

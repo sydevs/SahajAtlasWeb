@@ -21,6 +21,9 @@ let languageCode = 'cs'
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme }) }))
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ languageCode }) }))
+// A marker rather than the English, so the frame's name can only come from the key: boot English
+// spells this one `Security check`, which the hardcoded string it replaces also spelled.
+vi.mock('@/config/i18n', () => ({ default: { t: (key: string) => `translated:${key}` } }))
 
 let container: HTMLDivElement
 let cleanup: (() => void) | null = null
@@ -81,7 +84,8 @@ describe('useTurnstile', () => {
     expect(url.searchParams.get('language')).toBe('cs')
     // The form mounts a real challenge, never the probe's handshake-only mode.
     expect(url.searchParams.get('probe')).toBeNull()
-    expect(iframe?.title).not.toBe('')
+    // The frame's accessible name, read in the middle of a form a visitor is filling in.
+    expect(iframe?.title).toBe('translated:common.a11y.security_check')
   })
 
   it('delegates the features Turnstile asks for on its own widget frame', async () => {
@@ -362,6 +366,25 @@ describe('useTurnstile', () => {
     // new widget has not been solved, so holding the old token would send a dead one.
     expect(new URL(frame()?.src as string).searchParams.get('theme')).toBe('light')
     expect(hook.token).toBeNull()
+  })
+
+  it('keeps the frame, and the solved token, across a re-render', async () => {
+    const root = createRoot(container)
+
+    await act(async () => root.render(<Probe />))
+    cleanup = () => act(() => root.unmount())
+
+    fromFrame({ type: 'token', token: 'tok-1' })
+
+    const first = frame()
+
+    // A translation bundle landing re-renders the form around this hook. Anything in the effect's
+    // dependencies that moves per render would mount a fresh challenge and drop a solved token,
+    // which the visitor sees as Submit going dead after they passed the check.
+    await act(async () => root.render(<Probe />))
+
+    expect(frame()).toBe(first)
+    expect(hook.token).toBe('tok-1')
   })
 })
 

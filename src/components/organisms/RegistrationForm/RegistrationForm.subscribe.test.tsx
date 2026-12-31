@@ -23,7 +23,9 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({
+  default: { resolvedLanguage: 'en', t: (key: string) => key },
+}))
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

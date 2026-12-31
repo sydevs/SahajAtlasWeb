@@ -5,7 +5,8 @@
   "common": {
     "loading": "Chargement…",
     "finding_classes": "Recherche des cours…",
-    "expanded_map": "Carte"
+    "expanded_map": "Carte",
+    "security_check": "Vérification de sécurité"
   },
   "event": {
     "view_photo": "Voir la photo",

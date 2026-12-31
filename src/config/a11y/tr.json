@@ -5,7 +5,8 @@
   "common": {
     "loading": "Yükleniyor…",
     "finding_classes": "Dersler aranıyor…",
-    "expanded_map": "Harita"
+    "expanded_map": "Harita",
+    "security_check": "Güvenlik kontrolü"
   },
   "event": {
     "view_photo": "Fotoğrafı görüntüle",
