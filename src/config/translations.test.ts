@@ -167,22 +167,16 @@ const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined => {
 }
 
 /**
- * Every `t('<key>', { … })` in the source, as where it sits, the key, and the names it passes.
+ * Every `t('<key>', { … })` in the source: where it sits, the key, and the names it passes.
  *
- * ⚠ **Parsed, not grepped.** A quarter of these literals hold a nested call, a ternary or a
- * template, and every cheap regex over the braces reads an identifier out of one as a passed name
- * — a false failure on healthy copy, which is how the exemption lists above came back once.
- * `config/api/reads.inventory.test.ts` parses `src/**` for the same reason.
- *
- * ⚠ **It sees a literal key beside a literal object, and nothing else.** A key read from a
- * variable is invisible — `t(policy.messageKey, values)` (`Fallbacks/FallbackAlert.tsx`) is the
- * one that matters, so **no `ERROR_POLICY` row is covered here**, `search.country_site.title`'s
- * `%{country}` included.
- *
- * Only the files whose text holds such a call are parsed: 29 of 479, measured at 115 ms against
- * 366 ms, for the same matches. The floor below is what refuses a prefilter that stops matching.
+ * ⚠ **A literal key beside a literal object only.** A key read from a variable is invisible, so
+ * **no `ERROR_POLICY` row is covered** — `t(policy.messageKey, values)` (`FallbackAlert.tsx`),
+ * `search.country_site.title`'s `%{country}` included.
  */
 const valueCalls = files
+  // Parsed, not grepped, for `reads.inventory.test.ts`'s reason: a regex over the braces reads an
+  // identifier out of a nested call or a ternary as a passed name. Only the files whose text holds
+  // such a call are parsed, and the floor below refuses a prefilter that stops matching.
   .filter((path) => /\bt\(\s*'[a-z_][a-zA-Z0-9_.]*'\s*,/.test(readSource(path)))
   .flatMap((path) => {
     const source = parseSource(path)
