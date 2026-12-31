@@ -356,7 +356,8 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
     stop recognizing a whole class of refusal, each falling through to a generic
     "try again."
 - **`reportEmbed`** → `POST /api/clients/report` (SahajCloud#633, #153) — what the
-  widget observed about the host page it mounted on. Send it once per page from
+  widget observed about the host page it mounted on, and the translations that page
+  names (`lib/alternates.ts`). Send it once per page from
   `lib/embed-announce.ts`, never from a component and never through React Query:
   it renders nothing, caches nothing, and a retry would replay a write the server
   already collapses.

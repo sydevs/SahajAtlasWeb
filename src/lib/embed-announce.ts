@@ -187,19 +187,17 @@ export async function announceEmbed(args: {
   // The host's `<head>` describes the map page only on that page: a path-routed deep link is served
   // with its own route's hreflang rows, and a framed embed's `<head>` is the frame's.
   const headIsOurs =
-    observed?.mode !== 'iframe' &&
+    body.mode !== 'iframe' &&
     (routing !== 'path' || routeFromPathname(window.location.pathname, prefix ?? '') === '/')
-  const alternates = observed
-    ? reportAlternates({
-        rows: [
-          ...parseAlternatesParam(args.alternates),
-          ...(headIsOurs ? alternateLinks(document) : []),
-        ],
-        mount,
-        routing,
-        offered: args.offered,
-      })
-    : []
+  const alternates = reportAlternates({
+    rows: [
+      ...parseAlternatesParam(args.alternates),
+      ...(headIsOurs ? alternateLinks(document) : []),
+    ],
+    mount,
+    routing,
+    offered: args.offered,
+  })
   const send = new AbortController()
 
   waiting = send

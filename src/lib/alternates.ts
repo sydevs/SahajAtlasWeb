@@ -48,17 +48,17 @@ export function alternateLinks(doc: Document): AlternateRow[] {
 export function parseAlternatesParam(value: string | undefined): AlternateRow[] {
   return (value ?? '').split(/\s+/).flatMap((pair) => {
     const bar = pair.indexOf('|')
-    const href = pair.slice(bar + 1)
 
-    // An empty address would resolve to the page itself.
-    return bar > 0 && href ? [{ tag: pair.slice(0, bar), href }] : []
+    return bar > 0 ? [{ tag: pair.slice(0, bar), href: pair.slice(bar + 1) }] : []
   })
 }
 
+/** A path as a path-routed page files it: raw letters, no trailing slash. */
+const spelled = (pathname: string) => safeDecode(pathname).replace(/\/$/, '') || '/'
+
 /** One page however it is spelled: its `www.` twin, a trailing slash, letters encoded or raw. */
 const bareHost = (origin: string) => origin.replace(/^https?:\/\/(www\.)?/, '')
-const pageKey = ({ origin, pathname }: MountParts) =>
-  bareHost(origin) + safeDecode(pathname).replace(/\/(?=$|\?)/, '')
+const pageKey = ({ origin, pathname }: MountParts) => bareHost(origin) + spelled(pathname)
 
 /**
  * The named pages worth sending: on this site, in a language we publish, each once and never the
@@ -88,8 +88,8 @@ export function reportAlternates({
     if (!locale || !parts || bareHost(parts.origin) !== bareHost(mount.origin)) continue
 
     // ⚠ Spelled as that page will report itself, or SahajCloud, which keys on the exact address,
-    // lists it twice: a path-routed page files its `base`, raw letters and no trailing slash.
-    if (routing === 'path') parts.pathname = safeDecode(parts.pathname).replace(/\/$/, '') || '/'
+    // lists it twice: a path-routed page files its `base`.
+    if (routing === 'path') parts.pathname = spelled(parts.pathname)
 
     const key = pageKey(parts)
 

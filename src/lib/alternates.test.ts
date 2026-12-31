@@ -48,6 +48,7 @@ describe('parseAlternatesParam', () => {
   it('splits the documented spelling, and a malformed pair costs only itself', () => {
     expect(parseAlternatesParam('fr|/fr/cours  junk |/x en| de|https://site.org/de/a|b')).toEqual([
       { tag: 'fr', href: '/fr/cours' },
+      { tag: 'en', href: '' },
       { tag: 'de', href: 'https://site.org/de/a|b' },
     ])
   })
@@ -75,6 +76,7 @@ describe('reportAlternates', () => {
     ['an unparseable address', 'fr', 'https://['],
     ['an address that is no page', 'fr', 'mailto:a@sahajayoga.nl'],
     ['the page itself', 'nl', `${SITE}/lessons`],
+    ['an empty address', 'nl', ''],
     ['the page itself, spelled another way', 'nl', 'https://www.sahajayoga.nl/lessons/'],
   ])('drops %s and keeps the rest', (_, tag, href) => {
     expect(reduce([tag, href], ['en', '/en/lessons'])).toEqual([
