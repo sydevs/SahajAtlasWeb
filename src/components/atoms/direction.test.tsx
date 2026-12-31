@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { type ReactNode, act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -32,6 +32,9 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+const mountRtl = (node: ReactNode) =>
+  act(async () => root.render(<DirectionProvider dir="rtl">{node}</DirectionProvider>))
+
 const options = ['a', 'b', 'c'].map((value) => ({ value, label: value }))
 
 describe('the providers', () => {
@@ -59,12 +62,8 @@ describe('the providers', () => {
 
 describe('right to left', () => {
   it('lays a toggle row out from the right, and the left arrow steps forward', async () => {
-    await act(async () =>
-      root.render(
-        <DirectionProvider dir="rtl">
-          <ToggleGroup aria-label="Row" defaultValue="a" options={options} type="single" />
-        </DirectionProvider>,
-      ),
+    await mountRtl(
+      <ToggleGroup aria-label="Row" defaultValue="a" options={options} type="single" />,
     )
 
     const [first, second] = host.querySelectorAll('button')
@@ -81,30 +80,20 @@ describe('right to left', () => {
   })
 
   it('lays a menu out from the right', async () => {
-    await act(async () =>
-      root.render(
-        <DirectionProvider dir="rtl">
-          <Menu defaultOpen>
-            <Menu.Trigger>Open</Menu.Trigger>
-            <Menu.Content>
-              <Menu.Item>One</Menu.Item>
-            </Menu.Content>
-          </Menu>
-        </DirectionProvider>,
-      ),
+    await mountRtl(
+      <Menu defaultOpen>
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item>One</Menu.Item>
+        </Menu.Content>
+      </Menu>,
     )
 
     expect(document.querySelector<HTMLElement>('[role="menu"]')?.dir).toBe('rtl')
   })
 
   it('lays a select out from the right', async () => {
-    await act(async () =>
-      root.render(
-        <DirectionProvider dir="rtl">
-          <Select aria-label="Pick" options={options} />
-        </DirectionProvider>,
-      ),
-    )
+    await mountRtl(<Select aria-label="Pick" options={options} />)
 
     expect(host.querySelector<HTMLElement>('[role="combobox"]')?.dir).toBe('rtl')
   })
