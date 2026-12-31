@@ -25,10 +25,9 @@ import { annotate, report } from './_ci-output.mjs'
 // `SENTRY_GAP_KIB` entry. A figure in the table below is the uncredentialed measurement unless
 // its line says credentialed, so a budget edit has to clear that figure plus the graph's own gap.
 
-// A budget sits just above the payload of the day: loose enough to absorb a dependency patch
-// bump, tight enough that a newly-eager view still trips it. RATCHET IT DOWN whenever the payload
-// shrinks, or it re-accumulates the slack it just won. `SLACK_RATIO` enforces that rather than
-// trusting this comment to be read.
+// A budget sits just above the payload of the day, tight enough that a newly-eager view trips it.
+// RATCHET IT DOWN whenever the payload shrinks, or it re-accumulates the slack it just won.
+// `SLACK_RATIO` enforces that rather than trusting this comment to be read.
 
 // ⚠ A dependency bump that collides with `embed` MOVES the figure rather than waiting for a
 // person: a change whose only product edit is dependency versions sets `embed` to the next whole
@@ -42,6 +41,8 @@ import { annotate, report } from './_ci-output.mjs'
 // ⚠ `standalone` has no entry here, and must not get one. `main()` judges it against `embed`'s
 // SHIPPED figure, because the invariant worth holding is that the standalone shell ships no larger
 // than the embed — shipped against shipped, since the two graphs can emit different chunk counts.
+// ⚠ So no raise reaches a `standalone` collision: a bump growing the shell faster than the embed
+// graph is split, never budgeted.
 
 // `loader` is the graph a host pays on every page view (#149), budgeted an order of magnitude
 // tighter than the other two on purpose: the whole justification for the loader is that a host
