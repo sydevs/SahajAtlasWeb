@@ -1256,6 +1256,12 @@ no-referrer`.
 
 ### Fixed
 
+- **The security check in a form is named in your page's language.** The frame holding the captcha
+  was named "Security check" in English for every visitor, so a screen reader read one English
+  phrase in the middle of a registration, a correction or a report being filled in in another
+  language. It now carries that name in the language the widget is running in, in every language
+  the atlas offers. Nothing changes on screen, and your CSP and Permissions Policy are untouched.
+
 - **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
   `<html>` and `<body>`.** ([#732]) A stylesheet like that, such as
   `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the

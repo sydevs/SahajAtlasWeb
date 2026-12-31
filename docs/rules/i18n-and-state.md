@@ -43,6 +43,10 @@ paths:
   locale's file is a lazy chunk, mounted onto its SahajCloud bundle inside `translationsQuery`,
   so the cache, the warm-up and `applyLocale` hold one tree. A string that is both seen and
   spoken stays in SahajCloud.
+  ⚠ **A name set outside React reads the key off the `@/config/i18n` singleton**, as the Turnstile
+  frame's `title` does (`hooks/use-turnstile.ts`), never a `t` from a hook. `bindI18nStore: 'added'`
+  gives that `t` a fresh identity whenever a bundle lands, so an effect listing it re-runs — and
+  that effect re-mounts the challenge, spending a solved token.
 - **Every other key is DECLARED here, in `src/config/translations/schema.json`** (#559), in
   SahajCloud's own schema format. A key, its English and its translator note are added, renamed
   or removed there, in the same PR as the `t()` that reads it. A bot copies the file into
