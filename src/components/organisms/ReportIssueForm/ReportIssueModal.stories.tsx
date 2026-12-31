@@ -26,9 +26,10 @@ const findDialog = async (canvasElement: HTMLElement) =>
 const meta = {
   component: ReportIssueModal,
   parameters: { ...OWN_FRAME_STORY },
-  // The modal is mounted once for the whole widget, and any screen opens it through the store.
+  // Its one caller is an error screen's Report an issue (`FallbackActions`), which hands the store
+  // the thrown string the report quotes back as context. Opened bare, these would pin no screen.
   beforeEach: () => {
-    useReportModal.getState().openReport()
+    useReportModal.getState().openReport('SahajCloud answered 404')
 
     return () => useReportModal.getState().closeReport()
   },
