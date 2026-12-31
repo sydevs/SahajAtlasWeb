@@ -272,14 +272,13 @@ describe('servedLocale', () => {
       hostLocale: undefined,
       search: '',
       offered: ['en', 'fr', 'de'],
-      offeredKnown: true,
       picked: null,
       htmlLang: undefined,
       ...over,
     })
 
   it('is the key the warm-up filled until the offered set lands, never the English floor', () => {
-    const booting = { offeredKnown: false, offered: ['en'] }
+    const booting = { offered: null }
 
     expect(serves({ ...booting, search: '?locale=de' })).toBe(bootLocale('?locale=de'))
     expect(serves({ ...booting, hostLocale: 'fr,en', htmlLang: 'fr' })).toBe(
@@ -299,6 +298,11 @@ describe('servedLocale', () => {
 describe('pageLocale', () => {
   const own = (hostLocale: string | undefined, htmlLang: string | undefined) =>
     pageLocale({ hostLocale, offered: ['en', 'fr', 'de'], htmlLang })
+
+  // The report it feeds is held back until the set lands, so there is no page language to name.
+  it('is none until the offered set lands', () => {
+    expect(pageLocale({ hostLocale: 'en,fr', offered: null, htmlLang: 'fr-FR' })).toBeNull()
+  })
 
   // No `search` and no pick to read: a visitor's `?locale=` or choice cannot move it.
   it("is the list's choice: the <html lang> where listed, else the first published", () => {

@@ -83,32 +83,38 @@ export function requestedLocale(args: {
 export function servedLocale(args: {
   hostLocale: string | null | undefined
   search: string
-  offered: string[]
-  offeredKnown: boolean
+  offered: string[] | null
   picked: string | null
   htmlLang: string | null | undefined
 }): string {
-  if (!args.offeredKnown) return bootLocale(args.search, args.hostLocale)
+  const { offered } = args
 
-  return preferredLocale(requestedLocale(args), args.offered)
+  if (!offered) return bootLocale(args.search, args.hostLocale)
+
+  return preferredLocale(requestedLocale({ ...args, offered }), offered)
 }
 
 /**
  * The page's own language, which the widget reports and SahajCloud files the page under: the host
  * list's choice with no page `?locale=` or pick, else `<html lang>`, so every visitor and the
- * nightly check name the same one (sydevs/SahajCloud#1456).
+ * nightly check name the same one (sydevs/SahajCloud#1456). `null` until the offered set lands,
+ * which is also what holds the report back.
  */
 export function pageLocale(args: {
   hostLocale: string | null | undefined
-  offered: string[]
+  offered: string[] | null
   htmlLang: string | null | undefined
-}): string {
+}): string | null {
+  const { offered } = args
+
+  if (!offered) return null
+
   const list = localeList(args.hostLocale)
   const own = list.length
-    ? (listedChoice(listedLocales(list, args.offered), null, args.htmlLang) ?? list[0])
+    ? (listedChoice(listedLocales(list, offered), null, args.htmlLang) ?? list[0])
     : args.htmlLang
 
-  return preferredLocale(own, args.offered)
+  return preferredLocale(own, offered)
 }
 
 /**

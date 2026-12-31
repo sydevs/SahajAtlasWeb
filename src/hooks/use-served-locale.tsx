@@ -1,9 +1,7 @@
 import { type ReactNode, createContext, useContext } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { atlasConfigQuery } from '@/config/api/fetch'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
-import { localesFrom } from '@/hooks/use-available-locales'
+import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { servedLocale } from '@/config/locale'
 import { useLocalePick } from '@/config/store'
 import embed from '@/config/embed'
@@ -31,14 +29,13 @@ export const useServedLocale = () => useContext(ServedLocaleContext)
  * results row (`docs/rules/i18n-and-state.md`).
  */
 export function ServedLocale({ children }: { children: ReactNode }) {
-  const { data, isFetched } = useQuery(atlasConfigQuery())
+  const offered = useAvailableLocales()
   const picked = useLocalePick((state) => state.picked)
 
   const served = servedLocale({
     hostLocale: embed.config.locale,
     htmlLang: hostHtmlLangDetector.lookup(),
-    offered: localesFrom(data),
-    offeredKnown: isFetched,
+    offered,
     picked,
     search: window.location.search,
   })

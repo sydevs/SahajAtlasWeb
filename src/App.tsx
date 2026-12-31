@@ -9,7 +9,6 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useLocale } from './hooks/use-locale'
 import Providers from './providers'
 import api, { clientQuery } from './config/api'
-import { atlasConfigQuery } from './config/api/fetch'
 import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
@@ -272,12 +271,13 @@ function AppShell({
   }, [adopt, client])
 
   // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not move
-  // the page SahajCloud files under it. Sent once the offered set is known, or it names the floor.
-  const locales = useAvailableLocales()
-  const { isFetched: offeredKnown } = useQuery(atlasConfigQuery())
+  // the page SahajCloud files under it. Null until the offered set lands, which is what holds the
+  // report below back.
+  const offered = useAvailableLocales()
+  const offeredKnown = offered !== null
   const ownLocale = pageLocale({
     hostLocale: embed.config.locale,
-    offered: locales,
+    offered,
     htmlLang: hostHtmlLangDetector.lookup(),
   })
 
@@ -290,7 +290,7 @@ function AppShell({
   useEffect(() => {
     // `clientLoaded` proves the widget reached the API, so the marker cannot precede a successful
     // boot and a failed read never publishes one. "Try again" remounts and re-publishes.
-    if (clientLoaded && offeredKnown)
+    if (clientLoaded && ownLocale)
       void announceEmbed({
         routing,
         observed: embed.observed,
@@ -301,7 +301,7 @@ function AppShell({
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-  }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, standalone, client?.type])
+  }, [clientLoaded, routing, prefix, ownLocale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. `servedLocale`
@@ -317,6 +317,8 @@ function AppShell({
     // resolving against the `['en']` floor first fetched an English bundle a `?locale=fr` page
     // never shows, leaving every reader keyed on English (#740). Until then the compiled English.
     if (offeredKnown) void applyLocale(served)
+    // The array is rebuilt per render, so the effect keys on whether it landed (`served` carries
+    // which set it was).
   }, [offeredKnown, served])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:

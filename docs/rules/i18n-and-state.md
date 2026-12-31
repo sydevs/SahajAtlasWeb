@@ -150,9 +150,12 @@ paths:
   default, which is what a story and the node lane read. A reader of its own would hold a query
   observer and a store subscription per row.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
-  `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
-  published, so `preferredLocale` narrows against it verbatim, and anything unusable answers
-  `['en']`: never switch to a language whose publication cannot be proven.
+  `useAvailableLocales()`, which answers `null` until that read settles and `['en']` for anything
+  unusable. SahajCloud refuses to save a locale there until its translations are published, so
+  `preferredLocale` narrows against it verbatim: never switch to a language whose publication
+  cannot be proven. ⚠ **`null` is the one argument `servedLocale` and `pageLocale` take for
+  it** — a set and a separate "is it known" could spell a state neither function has an answer
+  for.
 - **`applyRequestContext` sets `?locale=` only when it is absent** (`src/config/api/client.ts`),
   so a request that names its own keeps it: the translations read, which is how the widget
   REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
