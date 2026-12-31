@@ -8,6 +8,8 @@ import { DECLARED_ENGLISH as snapshot } from '../translations'
 import { EN_A11Y, loadA11yStrings, withA11y } from './a11y'
 import context from './context.json'
 
+import { placeholderNames } from '@/test-support/placeholders'
+
 /**
  * The screen-reader files are machine-translated by whoever adds a key, with no translator to
  * catch a gap. These checks are the review: every SahajCloud locale has a file, and every file
@@ -59,11 +61,7 @@ const flatten = (node: unknown, prefix = ''): [string, string][] =>
 
 const english = new Map(flatten(EN_A11Y))
 
-const placeholders = (value: string) =>
-  [...value.matchAll(/%\{(\w+)\}/g)]
-    .map((match) => match[1])
-    .sort()
-    .join()
+const placeholders = (value: string) => placeholderNames(value).join()
 
 describe('the screen-reader files', () => {
   it('cover every locale SahajCloud defines, and nothing else', () => {
