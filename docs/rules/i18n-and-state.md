@@ -44,8 +44,8 @@ paths:
   so the cache, the warm-up and `applyLocale` hold one tree. A string that is both seen and
   spoken stays in SahajCloud.
   ⚠ **A name set outside React reads the key off the `@/config/i18n` singleton**, never a `t` from
-  a hook, whose identity moves with every bundle that lands. `hooks/use-turnstile.ts` is the one
-  such reader, and holds what that costs an effect keyed on it.
+  a hook, whose identity moves with every bundle that lands. `hooks/use-turnstile.ts` holds what
+  that costs an effect keyed on it.
 - **Every other key is DECLARED here, in `src/config/translations/schema.json`** (#559), in
   SahajCloud's own schema format. A key, its English and its translator note are added, renamed
   or removed there, in the same PR as the `t()` that reads it. A bot copies the file into
