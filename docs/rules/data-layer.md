@@ -183,8 +183,7 @@ or HTML descriptions — the client derives all of these:
   is `country / region / city / venue`, routed `city` → area and `venue` → venue
   (`src/lib/shape/path.ts`). ⚠ SahajCloud used to spell the leaf level `center`
   (before its #605) — nothing serves that spelling any more, and
-  `RegionLevelSchema` tracks only the current one. The home list's online badge is counted in
-  `CountriesView`, off the cached feed. All three count unfiltered: a filtered page
+  `RegionLevelSchema` tracks only the current one. Counts are unfiltered: a filtered page
   lists the matching classes instead (`MatchingClasses`).
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
@@ -400,16 +399,14 @@ the shared client.
 
 - Fetch via `useQuery` / `useSuspenseQuery`. Never call the SDK fetcher directly
   in an effect.
-- Include locale in the query key wherever the endpoint keys off it, so a language
-  switch refetches.
-- ⚠ **A locale-keyed contract HANDS its fetcher that locale; it never leaves it to
-  `applyRequestContext`.** The interceptor sends the language i18next has resolved by the time the
-  request leaves, which is not necessarily the one the key was built from — `AppShell`'s boot
-  switches language once by design — so an entry could answer under one language with a read made
-  in another (#694). **A key may omit the locale only when nothing in its response is localized.**
-  The client record is the one exception: its home region's `name` is in the boot language, and is
-  read only when the region tree is missing. `reads.inventory.test.ts` refuses a fetcher that reads
-  the active language.
+- ⚠ **Include locale in the query key wherever the endpoint keys off it, and HAND the fetcher
+  that same locale; never leave it to `applyRequestContext`.** The interceptor sends the language
+  i18next has resolved by the time the request leaves, which is not necessarily the one the key was
+  built from — `AppShell`'s boot switches language once by design — so an entry could answer under
+  one language with a read made in another (#694). **A key may omit the locale only when nothing in
+  its response is localized.** The client record is the one exception: its home region's `name` is
+  in the boot language, and is read only when the region tree is missing.
+  `reads.inventory.test.ts` lists every read that names no locale.
 
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
@@ -469,8 +466,7 @@ the shared client.
   `placeholderData`. Each contract's `keepPreviousData` is what survives the switch — `fetch.ts`
   says why. ⚠ **Two hooks, not one generic `useLocalized(factory)`:** the hook's name is the
   gate, where a generic wrapper reads the same as the divergent `useQuery(geojsonQuery(ownLocale))`
-  it exists to prevent. ⚠ A region reference embedded in another cache carries no `webUrl` at all
-  (`RegionRefSchema`), which is what stops a locale-free cache holding one.
+  it exists to prevent.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:
