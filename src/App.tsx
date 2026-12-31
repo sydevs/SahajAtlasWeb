@@ -43,11 +43,10 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, pageLocale, servedLocale } from '@/config/locale'
-import { localesFrom, useAvailableLocales } from '@/hooks/use-available-locales'
-import { ServedLocaleContext, useServedLocale } from '@/hooks/use-served-locale'
+import { applyLocale, bootLocale, pageLocale } from '@/config/locale'
+import { useAvailableLocales } from '@/hooks/use-available-locales'
+import { ServedLocale, useServedLocale } from '@/hooks/use-served-locale'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
-import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
 // every interface form is a lazy chunk. Live preview is lazy for its own reason: it is
@@ -209,28 +208,6 @@ export default function App({
       </Providers>
     </RootBoundary>
   )
-}
-
-/**
- * Resolves the locale every SahajCloud read keys on, once, for every reader (`useServedLocale`).
- *
- * ⚠ **A provider, not a hook each reader calls**: one writer, around thirty readers, several per
- * results row (`docs/rules/i18n-and-state.md`). It wraps the report modal, `AppShell`'s sibling.
- */
-function ServedLocale({ children }: { children: ReactNode }) {
-  const { data, isFetched } = useQuery(atlasConfigQuery())
-  const picked = useLocalePick((state) => state.picked)
-
-  const served = servedLocale({
-    hostLocale: embed.config.locale,
-    htmlLang: hostHtmlLangDetector.lookup(),
-    offered: localesFrom(data),
-    offeredKnown: isFetched,
-    picked,
-    search: window.location.search,
-  })
-
-  return <ServedLocaleContext.Provider value={served}>{children}</ServedLocaleContext.Provider>
 }
 
 // ===== APP SHELL ===== //
