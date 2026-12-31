@@ -56,7 +56,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 vi.mock('@/config/api', () => ({
   default: {},
   clientQuery: () => ({ queryKey: ['client'] }),
-  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
 }))
 
 const library = { properties: { name: 'Balham Library' } } as unknown as GeocodingFeature

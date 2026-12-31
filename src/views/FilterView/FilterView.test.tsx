@@ -31,7 +31,7 @@ vi.mock('@/hooks/use-locale', () => ({
 }))
 vi.mock('@/config/api', () => ({
   regionQuery: () => ({ queryKey: ['region'] }),
-  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({ useFilterCounts: () => facets.current }))
 vi.mock('@/components/organisms', () => ({

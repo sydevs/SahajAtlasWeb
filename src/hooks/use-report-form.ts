@@ -1,8 +1,8 @@
-import type { AtlasConfig, ReportForm } from '@/types'
+import type { AtlasConfig } from '@/types'
 
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
-import { reportFormQuery, reportFormSuspenseQuery } from '@/config/api'
+import { reportFormQuery } from '@/config/api'
 import { atlasConfigQuery } from '@/config/api/fetch'
 import { useLocale } from '@/hooks/use-locale'
 
@@ -25,7 +25,7 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
  * something already failed, and one that threw would take that screen down with it. The form read
  * is mounted here rather than awaited, so it happens while the page is still healthy — the report
  * path is mostly reached FROM a failure, often the network, and a read fired at that moment would
- * be the second thing to fail. `useReportFormDocument` then resolves it from cache.
+ * be the second thing to fail. `ReportIssuePanel` then resolves it from cache.
  */
 export const useReportForm = (): { formId: number | null; enabled: boolean } => {
   const { locale } = useLocale()
@@ -35,18 +35,4 @@ export const useReportForm = (): { formId: number | null; enabled: boolean } => 
   useQuery(reportFormQuery(formId, locale))
 
   return { formId, enabled: formId !== null }
-}
-
-/**
- * The authored form itself, for a caller inside a Suspense boundary.
- *
- * The id comes from `useReportForm` rather than from another config read, because a suspending
- * read cannot be switched off: `null` has to be ruled out by the caller's own gate, not inside the
- * hook. A failed read throws here instead of resolving `undefined`, so the boundary decides what
- * the viewer sees — no component tells "not here yet" apart from "could not be read" by hand.
- */
-export const useReportFormDocument = (id: number): ReportForm => {
-  const { locale } = useLocale()
-
-  return useSuspenseQuery(reportFormSuspenseQuery(id, locale)).data
 }

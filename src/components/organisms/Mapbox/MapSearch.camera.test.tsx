@@ -51,7 +51,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 vi.mock('@/config/api', () => ({
   default: {},
   clientQuery: () => ({ queryKey: ['client'] }),
-  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

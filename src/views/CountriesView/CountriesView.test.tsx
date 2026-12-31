@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import type { Geojson, RegionListItem, RegionNode } from '@/types'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,21 +9,12 @@ import { CountriesView } from './CountriesView'
 
 import { clientQuery, countriesQuery, geojsonQuery, regionsQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 import { mockGeojson, mockRegionNodes } from '@/mocks/regions'
+import { renderWithI18n, testI18n } from '@/test-support/render-with-i18n'
 
-// `useLocale` answers English under SSR, whatever i18next holds.
-vi.mock('react-i18next', () => {
-  const i18n = { resolvedLanguage: 'en', on: () => {}, off: () => {}, store: { on: () => {} } }
-
-  return { useTranslation: () => ({ t: (key: string) => key, i18n }) }
-})
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
-vi.mock('react-helmet-async', () => ({
-  Helmet: ({ children }: { children: ReactNode }) => <head>{children}</head>,
-}))
-vi.mock('@/config/mode', () => ({ useWidgetMode: () => ({ standalone: true }) }))
 vi.mock('@/hooks/use-add-class-link', () => ({ useAddClassLink: () => ({ label: 'add' }) }))
-vi.mock('@/hooks/use-map-controller', () => ({ useMapController: () => ({ reset: () => {} }) }))
 vi.mock('@/components/atoms/Drawer', () => ({
   DrawerBody: ({ children }: { children: ReactNode }) => <section>{children}</section>,
   DrawerHeader: () => null,
@@ -68,11 +58,13 @@ const render = (feed: Geojson = mockGeojson) => {
     region: { id: home.id, slug: home.slug, level: home.level },
   })
 
-  return renderToStaticMarkup(
+  return renderWithI18n(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <CountriesView />
-      </MemoryRouter>
+      <WidgetModeContext.Provider value={{ ...DEFAULT_WIDGET_MODE, standalone: true }}>
+        <MemoryRouter>
+          <CountriesView />
+        </MemoryRouter>
+      </WidgetModeContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -82,11 +74,12 @@ describe('CountriesView', () => {
     const located = mockGeojson.features.filter(
       ({ properties }) => properties.eventType !== 'online',
     )
+    const label = testI18n.t('countries.online_title')
     const online = mockGeojson.features.length - located.length
 
     expect(online).toBeGreaterThan(0)
-    expect(render()).toContain(`countries.online_title:${online}<`)
-    expect(render({ ...mockGeojson, features: located })).not.toContain('countries.online_title')
+    expect(render()).toContain(`${label}:${online}<`)
+    expect(render({ ...mockGeojson, features: located })).not.toContain(label)
   })
 
   it("names the home region's page in the language on screen", () => {

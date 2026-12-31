@@ -555,9 +555,10 @@ describe('getRegion (region-tree derivation)', () => {
     expect(near?.ancestry).toBe(calendar?.ancestry)
   })
 
-  // ⚠ The backend here answers the locale the REQUEST carried, so a tree filled from another
-  // language's response fails rather than passing on the key alone (#694).
-  const localizedTree = () => {
+  it('answers each locale with its own `webUrl`', async () => {
+    mockBackend()
+    // Answers in the locale the REQUEST carried. i18next says `fr` throughout, so a fetcher reading
+    // the active language gets the French tree for `de` (#694).
     sdk.find.mockImplementation(({ locale }: { locale: string }) =>
       Promise.resolve({
         docs: tree.map((node) =>
@@ -566,17 +567,8 @@ describe('getRegion (region-tree derivation)', () => {
         totalPages: 1,
       }),
     )
-    sdk.request.mockResolvedValue(
-      jsonResponse({ type: 'FeatureCollection', features: countryFeed, totalPages: 1 }),
-    )
-    sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
-  }
-
-  it('answers each locale with its own `webUrl`', async () => {
-    localizedTree()
 
     const french = await api.getRegion('belgium', 'fr')
-    // i18next still says `fr`, so a fetcher reading the active language answers the French tree.
     const german = await api.getRegion('belgium', 'de')
 
     expect(french.webUrl).toBe('https://atlas.example/fr/belgium')
@@ -1002,8 +994,6 @@ describe('getClient (the widget bootstrap record)', () => {
 })
 
 describe('getReportForm', () => {
-  // The form's labels, button and confirmation are localized, so an active-language read would
-  // cache one language's form under another's key.
   it("names the key's locale, not the active language", async () => {
     sdk.findByID.mockResolvedValue({ id: 5, fields: [] })
 
@@ -1036,8 +1026,6 @@ describe('getEvent', () => {
     ],
   }
 
-  // i18next says `fr` throughout, so a read leaving its locale to `applyRequestContext` sends
-  // `fr` here and this case goes red — #694 on the single-event key rather than the tree's.
   it("names the key's locale on the detail request, not the active language", async () => {
     sdk.findByID.mockResolvedValue(rawEvent)
 

@@ -36,7 +36,7 @@ export const eventQuery = (id: number, locale: string) => ({
 // RegionView's suspense read, OnlineView's re-read of the same parent, and the live-preview overlay all share it.
 // So the key and fetcher can never drift.
 // Locale is part of the key for the place's own `name` (sydevs/SahajCloud#1455) and for what the
-// page derives from it: its `webUrl` and every class it lists. `subtitle` carries no locale.
+// page derives from it: its `webUrl` and every class it lists.
 export const regionQuery = (slug: string, locale: string) => ({
   // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
   // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.

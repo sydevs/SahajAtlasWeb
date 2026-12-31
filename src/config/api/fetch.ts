@@ -212,7 +212,6 @@ export const regionsQuery = (locale: string) => ({
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
 // query that already retries, so a retry here would multiply — one failing region open could send
 // four feed requests where `MAX_QUERY_RETRIES` promised two.
-// The locale is the caller's, never ambient: it must be the one its own key names (#694).
 const loadRegions = (locale: string): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
     ...regionsQuery(locale),
@@ -311,7 +310,6 @@ export const geojsonQuery = (locale: string) => ({
 // The hierarchy fetchers and the events fetchers all need the same feed.
 // This reads the feed through the shared React Query cache, under the same key the map uses.
 // So the app fetches and parses the feed once per stale window, not on every navigation.
-// The locale is the caller's, for the reason `loadRegions` above carries.
 const loadGeojson = (locale: string): Promise<Geojson> =>
   queryClient.ensureQueryData({
     ...geojsonQuery(locale),
@@ -742,10 +740,6 @@ const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
   return EventDocSchema.parse(doc)
 }
 
-// This raw fetch stays a separate function.
-// Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
-// It also merges live messages against that unshaped document.
-// The caller shapes the result only afterward, before injection.
 const getEvent = async (id: number, locale: string): Promise<Event> => {
   const [doc, regions] = await Promise.all([
     getEventDoc(id, locale),
@@ -983,7 +977,6 @@ export default {
   getCalendarEvents,
   getRegion,
   getEvent,
-  getEventDoc,
   getClient,
   getAtlasConfig,
   getReportForm,
