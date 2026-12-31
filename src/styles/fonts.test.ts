@@ -37,7 +37,7 @@ const SCRIPTS: Record<
   hy: ['հ', null],
   it: ['à', 'rethink-sans'],
   kn: ['ಕ', 'noto-sans-kannada'],
-  nl: ['e', 'rethink-sans'],
+  nl: ['ë', 'rethink-sans'],
   pl: ['ł', 'rethink-sans'],
   'pt-BR': ['ã', 'rethink-sans'],
   ro: ['ș', 'rethink-sans'],
