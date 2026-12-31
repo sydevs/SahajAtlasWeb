@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { ShareContent, ShareRow } from '@/components/molecules/ShareContent'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const label = 'Saturday Morning Meditation'
 const url = 'https://atlas.example/e/1'
@@ -11,7 +11,7 @@ const url = 'https://atlas.example/e/1'
 const meta = {
   component: ShareContent,
   args: { country: 'GB', label, url },
-  parameters: { frame: 'panel', ...OVERLAY_STORY },
+  parameters: { frame: 'panel', ...OWN_FRAME_STORY },
 } satisfies Meta<typeof ShareContent>
 
 export default meta

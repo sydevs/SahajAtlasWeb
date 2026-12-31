@@ -11,7 +11,7 @@ import {
   DrawerHeader,
 } from '@/components/atoms/Drawer'
 import { DrawerClose, type DrawerProps } from '@/components/atoms/Drawer/Drawer'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const SNAP_POINTS = ['96px', '300px', 0.97]
 
@@ -57,7 +57,7 @@ function Harness(args: DrawerProps) {
 
 const meta = {
   component: Drawer,
-  parameters: { docs: { story: { ...OVERLAY_STORY.docs.story, height: '720px' } } },
+  parameters: { docs: { story: { ...OWN_FRAME_STORY.docs.story, height: '720px' } } },
   args: {
     children: <Place />,
     direction: 'left',

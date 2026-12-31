@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { EventActions } from '@/components/molecules/EventActions'
 import { useApproxLocation } from '@/config/store'
 import { mockEvent } from '@/mocks/events'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // Share opens the device's sheet where there is one, as in Safari, so the examples drop it to show
 // the networks' popover everywhere. Scoped to Storybook; the shipped widget never imports a story.
@@ -45,7 +45,7 @@ function Panel({
 const meta = {
   component: EventActions,
   args: { event: mockEvent },
-  parameters: { frame: 'panel', ...OVERLAY_STORY },
+  parameters: { frame: 'panel', ...OWN_FRAME_STORY },
   render: (args) => <Panel {...args} />,
 } satisfies Meta<typeof EventActions>
 
