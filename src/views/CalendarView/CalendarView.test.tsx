@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CalendarView } from './CalendarView'
 
+import { type Direction, DirectionProvider } from '@/components/atoms/direction'
 import { useCalendarPosition } from '@/config/store'
 import { InlineToolsProvider } from '@/hooks/use-inline-aside'
 import { mockRegionNodes } from '@/mocks/regions'
@@ -70,6 +71,7 @@ let dismiss: ReturnType<typeof vi.fn<() => void>>
 const mount = async (
   view: 'month' | 'week',
   entry: string | { pathname: string; search?: string; state?: unknown },
+  direction: Direction = 'ltr',
 ) => {
   const client = new QueryClient()
   const control: DrawerControl = { ...NO_DRAWER_CONTROL, dismiss }
@@ -82,7 +84,9 @@ const mount = async (
         <MemoryRouter initialEntries={[entry]}>
           <DrawerControlContext.Provider value={control}>
             <InlineToolsProvider value={tools}>
-              <CalendarView view={view} />
+              <DirectionProvider dir={direction}>
+                <CalendarView view={view} />
+              </DirectionProvider>
             </InlineToolsProvider>
           </DrawerControlContext.Provider>
           <Probe />
@@ -233,6 +237,28 @@ describe('List', () => {
 
     expect(seen.location.pathname).toBe('/gb/greater-london/london')
     expect(seen.location.search).toBe('?time=evening')
+  })
+})
+
+describe("a phone month's arrow keys", () => {
+  const chosen = () => container.querySelector('[data-date][aria-pressed="true"]')
+  const press = (key: string) =>
+    act(async () => {
+      chosen()?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    })
+
+  it.each([
+    ['ltr', 'ArrowRight'],
+    ['rtl', 'ArrowLeft'],
+  ] as const)('move to the next day toward the line’s end, %s', async (direction, forward) => {
+    await mount('month', '/calendar', direction)
+    expect(chosen()?.getAttribute('data-date')).toBe(TODAY)
+
+    await press(forward)
+    expect(chosen()?.getAttribute('data-date')).toBe('2026-12-05')
+
+    await press(forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight')
+    expect(chosen()?.getAttribute('data-date')).toBe(TODAY)
   })
 })
 

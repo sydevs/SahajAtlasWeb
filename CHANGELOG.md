@@ -65,6 +65,13 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The note above an empty result list no longer names a distance.** ([#766]) A search with
+  classes found but none close by read "No classes within 300 km." for every visitor, while each
+  result beside it states its distance in miles for a visitor in the US or the UK. It now reads
+  "No classes nearby.", and "Show distant classes" under it still reveals the rest. How close a
+  class has to be to count is unchanged — 300 km, or 150 km across a border from the searched
+  country. The sentence reads in English in every language until SahajCloud's next sync translates
+  it. No parameter, origin or CSP change.
 - **A button that shows only an icon names itself, and a notice holds its own next steps.** ([#749])
   Pointing at or focusing an icon-only button (Back, Close, Filters, the calendar's arrows, the × on
   a notice or on a chosen filter) shows its name in a small label beside it. Escape closes an open
@@ -1262,6 +1269,20 @@ no-referrer`.
 
 ### Fixed
 
+- **Greek and Kannada text is in the widget's own typeface.** ([#763]) A visitor reading the atlas
+  in Greek or Kannada saw it in their system sans: the self-hosted faces carried no glyph for
+  either script. Each script now has a face of its own, served from the widget's origin like the
+  rest — `font-src` is unchanged, and no new origin enters your CSP. A browser still fetches only
+  the subsets it draws, so a page in any other language downloads exactly what it did before.
+  Cyrillic moved onto that same Greek face, which carries the identical range: a Bulgarian,
+  Russian or Ukrainian page draws in a slightly different sans and fetches 14 KB where it
+  fetched 25 KB.
+
+- **In a right-to-left language, every control reads from the right.** ([#761]) The day and time
+  buttons in the filters, the dropdown menus and the select boxes kept a left-to-right layout
+  inside a right-to-left atlas, and their arrow keys, like the phone calendar's, moved the wrong
+  way.
+
 - **The security check in a form is named in your page's language.** ([#759]) The frame holding
   the captcha was named "Security check" in English for every visitor, so a screen reader read one
   English phrase in the middle of a registration, a correction or a report being filled in in
@@ -2300,3 +2321,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
 [#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
+[#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
+[#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
+[#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766

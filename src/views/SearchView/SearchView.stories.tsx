@@ -80,7 +80,7 @@ const EXAMPLES = {
       ...mockEventSeries(40, { from: NEARBY_KM + 120, step: 40, offset: 100 }),
     ],
   },
-  // Every match is past the boundary, so the nearby segment is empty and says how far it looked.
+  // Every match is past the boundary, so the nearby segment is empty and the note says only that.
   nothingNearby: {
     search: SEARCHED_REMOTE,
     events: mockEventSeries(20, { from: NEARBY_KM + 60, step: 30, offset: 300 }),
@@ -165,8 +165,8 @@ export const Paged = searchCase(EXAMPLES.paged)
 export const DistantEvents = searchCase(EXAMPLES.distantEvents)
 
 /**
- * Every match is past the boundary: a note says no class is within that distance, and "Show
- * distant classes" under it is the way on.
+ * Every match is past the boundary: a note says there is nothing nearby, naming no distance, and
+ * "Show distant classes" under it is the way on.
  */
 export const NothingNearby = searchCase(EXAMPLES.nothingNearby)
 

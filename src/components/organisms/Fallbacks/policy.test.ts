@@ -6,6 +6,8 @@ import { ERROR_POLICY, visibleActions } from './policy'
 
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'
+import { englishInstance } from '@/test-support/english-t'
+import { placeholderNames } from '@/test-support/translation-copy'
 
 /** A row with its sentence stripped off. This is everything two rows are allowed to share. */
 const waysOut = (policy: FallbackPolicy) => ({
@@ -56,6 +58,18 @@ describe('ERROR_POLICY', () => {
     // The class is running. It just has no room: its caller offers the organiser to call, and
     // the ladder's "somewhere else" stands in where there is none.
     expect(ERROR_POLICY.unavailable).toMatchObject({ onward: true, retry: false, report: false })
+  })
+
+  it('names no distance in the note for a search with nothing near it', async () => {
+    // The row owns this whole sentence, so nothing composes one around a boundary. Rows beside it
+    // state miles for a US or GB visitor, and a kilometre here would put two units on one screen.
+    const { messageKey } = ERROR_POLICY['no-nearby']
+    const { t } = await englishInstance()
+    const note = t(messageKey)
+
+    expect(note, 'the row names a key the declaration does not hold').not.toBe(messageKey)
+    expect(placeholderNames(note), 'the note interpolates a value').toEqual([])
+    expect(note, 'the note names a distance').not.toMatch(/\d/)
   })
 
   it('offers a list the filters emptied only the way back out of them', () => {

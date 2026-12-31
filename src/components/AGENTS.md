@@ -453,11 +453,12 @@ whenever a patched package has a release.
 | `@radix-ui/utils@0.0.5`             | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236). ⚠ Radix's own fork of `aria-hidden`, which dialog 1.3.4 and select 2.4.4 moved to — the patch followed it there                                                                                                                                                                                                                                                                                                                           | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report against the library the fork came from                                                                                                                   | A release that climbs `ShadowRoot.host` and descends into kept roots         |
 | `@mapbox/search-js-web@1.6.0`       | `MapboxEventManager.remove()` re-armed its own telemetry timer, so every place-search field the widget unmounted left one running for as long as the host kept the page open (#487). ⚠ The hunk is in `dist/index-esm.js` alone, and nothing of ours declares the package. **shortcut:** an element React builds in a pass that never commits runs no `disconnectedCallback`, so its timer outlives the page — measured at one, not growing; if that count is ever seen growing, arm the timer on push instead of in the constructor | None: Mapbox's search-js repository is not public. 1.6.0 is the newest release — re-check with `npm view @mapbox/search-js-web version time.modified`                                                                                                      | `remove()` clears its own timer, or the timer becomes reachable              |
 
-**`pnpm.overrides` also holds `undici`, which pins no patch.** It is a security floor for
-build tooling: `wrangler`'s `miniflare` pins `undici` to one exact version that carries known
-advisories, and no patch release can lift an exact pin. `pnpm audit` reports them the moment
-the override goes. Nothing here ships `undici` to a browser. Remove it once `pnpm audit` stays
-clean with the override gone.
+**`pnpm.overrides` also holds `undici` and `ws`, which pin no patch.** Each is a security floor
+for build tooling: `wrangler`'s `miniflare` pins both to one exact version that carries known
+advisories, and no patch release can lift an exact pin — miniflare's newest release still pins
+`ws` at 8.23.1, inside the range of four high DoS advisories. `pnpm audit` reports them the
+moment the override goes. Nothing here ships either to a browser. Remove one once `pnpm audit`
+stays clean with it gone.
 
 ⚠ **Nothing inside the dialog may size itself off the viewport.**
 Every drawer and sheet is `position: fixed`, so `100dvh` is only right

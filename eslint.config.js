@@ -259,6 +259,16 @@ const OWNED = [
   {
     rule: 'properties',
     entry: {
+      object: 'i18n',
+      property: 'dir',
+      message: 'Read the direction with useDirection, as Radix does (docs/stack.md).',
+    },
+    // Each states it once: to Radix, on the embed's root, and on the standalone site's `<html>`.
+    owners: ['src/providers.tsx', 'src/Widget.tsx', 'src/App.tsx'],
+  },
+  {
+    rule: 'properties',
+    entry: {
       object: 'navigator',
       property: 'clipboard',
       message: 'Copy through useCopy (docs/stack.md).',

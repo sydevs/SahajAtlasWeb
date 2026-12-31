@@ -1,3 +1,4 @@
+import ts from 'typescript'
 import { describe, it, expect } from 'vitest'
 
 import { TRANSLATION_SELECT } from './api/fetch'
@@ -7,6 +8,8 @@ import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
 import { EVENT_CADENCES, TIME_PERIODS } from '@/lib/shape'
+import { at, parseSource } from '@/test-support/source-ast'
+import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
@@ -21,19 +24,13 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  * into SahajCloud on merge (sydevs/claude-workflow#335). A key and the `t()` that reads it land in
  * one commit, which is what retired the two exemption lists this file used to carry.
  */
-const sources = sourceFiles({ includeStories: true, includeGeneratedTypes: false }).map((path) =>
-  readSource(path),
-)
-const allSource = sources.join('\n')
-
-const dottedKeys = (node: unknown, prefix = ''): string[] =>
-  typeof node === 'object' && node !== null
-    ? Object.entries(node).flatMap(([key, child]) => dottedKeys(child, `${prefix}${key}.`))
-    : [prefix.slice(0, -1)]
+const files = sourceFiles({ includeStories: true, includeGeneratedTypes: false })
+const allSource = files.map((path) => readSource(path)).join('\n')
 
 // The boot resource is the declaration's English with this repo's screen-reader strings mounted
 // on it (`config/a11y/`), so both directions below cover our own copy as well as the CMS's.
-const keys = new Set(dottedKeys(withA11y(DECLARED_ENGLISH, EN_A11Y)))
+const english = new Map(flattenCopy(withA11y(DECLARED_ENGLISH, EN_A11Y)))
+const keys = new Set(english.keys())
 
 /** A key the declaration must answer, whether or not a literal in the source spells it out. */
 const resolves = (key: string) => keys.has(key) || keys.has(`${key}_other`)
@@ -158,7 +155,59 @@ const DYNAMIC_KEYS = [
   ...REFUSAL_KEYS,
 ]
 
-const LITERAL_KEYS = [...allSource.matchAll(/\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/g)].map((m) => m[1])
+/** A `t()` call on a literal key — the one shape both sweeps below read. */
+const LITERAL_CALL = /\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/
+
+const LITERAL_KEYS = [...allSource.matchAll(new RegExp(LITERAL_CALL, 'g'))].map((m) => m[1])
+
+/** The names an object literal's own properties give. A spread or a computed key gives none. */
+const namesOf = (options: ts.ObjectLiteralExpression): string[] =>
+  options.properties
+    .flatMap(({ name }) =>
+      name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) ? [name.text] : [],
+    )
+    .sort()
+
+/**
+ * Every `t('<key>')` in the source, with values or without: where it sits, the key, and the names
+ * it passes. No second argument passes no names, which is how a declared `%{…}` nobody fills reds.
+ *
+ * ⚠ **A literal key only**, so **no `ERROR_POLICY` row is covered** — `t(policy.messageKey,
+ * values)` (`FallbackAlert.tsx`), `search.country_site.title`'s `%{country}` included.
+ */
+const valueCalls = files
+  // Parsed, not grepped, for `reads.inventory.test.ts`'s reason: a regex over the braces reads an
+  // identifier out of a nested call or a ternary as a passed name. Only the files whose text holds
+  // such a call are parsed, and the floor below refuses a prefilter that stops matching.
+  .filter((path) => LITERAL_CALL.test(readSource(path)))
+  .flatMap((path) => {
+    const source = parseSource(path)
+    const found: { where: string; key: string; names: string[] }[] = []
+
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 't'
+      ) {
+        const [key, options] = node.arguments
+
+        if (key && ts.isStringLiteral(key) && (!options || ts.isObjectLiteralExpression(options))) {
+          found.push({
+            where: at(source, node, key.text),
+            key: key.text,
+            names: options ? namesOf(options) : [],
+          })
+        }
+      }
+
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
+
+    return found
+  })
 
 describe('the declaration', () => {
   it('gives every leaf its English and its translator note', () => {
@@ -362,6 +411,27 @@ describe('every key a call site asks for', () => {
     expect(
       LITERAL_KEYS.filter((key) => !resolves(key)),
       'read by a `t()` call and declared nowhere — add it to schema.json',
+    ).toEqual([])
+  })
+
+  it('passes exactly the values its declared sentence interpolates', () => {
+    // Nothing else sees inside a declared string: the keys are held against the call sites above
+    // without reading either one's `%{…}`, so a placeholder renamed on one side alone passes every
+    // gate and renders the raw token to a visitor. A floor, because a sweep that stops matching
+    // goes vacuously green.
+    expect(valueCalls.length).toBeGreaterThan(50)
+
+    // A plural key reads as its `_other` form, the lookup `resolves` uses: every declared pair
+    // carries one `%{…}` set, so a form-only divergence reds here rather than merging into a union.
+    const mismatched = valueCalls.filter(
+      ({ key, names }) =>
+        placeholderNames(english.get(key) ?? english.get(`${key}_other`) ?? '').join() !==
+        names.join(),
+    )
+
+    expect(
+      mismatched.map(({ where, names }) => `${where}: ${names.join()}`),
+      'the values a `t()` call passes are not the `%{…}` its default names',
     ).toEqual([])
   })
 
