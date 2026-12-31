@@ -144,7 +144,7 @@ paths:
   predecessor.** `servedLocale` is the locale the widget has resolved to serve — `bootLocale` until
   the offered set lands, the narrowed request after it — and `useLocale()` is the language on
   screen, which cannot move until that language's bundle has landed. **A locale-keyed query factory
-  is paired with `useServedLocale`** (`src/hooks/use-served-locale.ts`); `useLocale()` is for copy,
+  is paired with `useServedLocale`** (`src/hooks/use-served-locale.tsx`); `useLocale()` is for copy,
   formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
   language the page is leaving, and a cache-only read under it misses in silence (#740).
   `reads.inventory.test.ts` refuses the pairing at every call site.
