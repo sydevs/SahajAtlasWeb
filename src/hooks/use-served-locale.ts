@@ -29,8 +29,8 @@ export const useServedLocale = (): string => {
     offered: localesFrom(data),
     offeredKnown,
     picked,
-    // Guarded like `use-post-event-feedback`'s read of it: a presentational component this
-    // hook now sits under is rendered through `renderToStaticMarkup` in the node lane.
+    // Guarded like `use-post-event-feedback`'s read of it: the node lane renders a
+    // presentational component under this hook through `renderToStaticMarkup`, with no window.
     search: typeof window === 'undefined' ? '' : window.location.search,
   })
 }

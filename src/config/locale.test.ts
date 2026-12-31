@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { preferredLocale } from './i18n-options'
-import { applyLocale, bootLocale, pageLocale, requestedLocale } from './locale'
+import { applyLocale, bootLocale, pageLocale, requestedLocale, servedLocale } from './locale'
 
 // The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
 // two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
@@ -92,11 +92,11 @@ describe('applyLocale', () => {
     expect(switches()).toEqual(['en'])
   })
 
-  // ── The two calls `AppShell` makes within one frame (#205 review) ─────────────────
+  // ── Two calls in flight at once (#205 review) ─────────────────────────────────────
   //
-  // Its layout effect keys on the offered set, which answers `['en']` until `sy-atlas-config` lands.
-  // So a `?locale=fr` page asks for English first and French second, both in flight, and the loser
-  // is decided by which read the network answers last rather than which was asked for last.
+  // A visitor picking twice inside one bundle's fetch leaves two reads out, and the loser would be
+  // decided by which the network answers last rather than which was asked for last. ⚠ The boot
+  // itself no longer makes two: `AppShell`'s effect waits for the offered set (#740).
 
   it('ignores a bundle that a newer request has already superseded', async () => {
     const english = deferred<unknown>()
@@ -107,9 +107,7 @@ describe('applyLocale', () => {
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    // The first effect pass: the offered set is still the `['en']` floor, so `fr` narrows to
-    // English. The second pass has the real set and resolves to French.
-    const first = applyLocale('fr', ['en'])
+    const first = applyLocale('en', ['en', 'fr'])
     const second = applyLocale('fr', ['en', 'fr'])
 
     french.resolve({ common: { ok: 'Bien' } })
@@ -129,7 +127,7 @@ describe('applyLocale', () => {
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    const first = applyLocale('fr', ['en'])
+    const first = applyLocale('en', ['en', 'fr'])
     const second = applyLocale('fr', ['en', 'fr'])
 
     french.resolve({ common: { ok: 'Bien' } })
@@ -256,6 +254,45 @@ describe('requestedLocale', () => {
   it('skips a listed language nobody published, and asks for the first before the set lands', () => {
     expect(ask({ hostLocale: 'nl,de', htmlLang: 'nl' })).toBe('de')
     expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('fr')
+  })
+})
+
+// ── What every SahajCloud read keys on (#740) ───────────────────────────────────────
+//
+// Each case picks a boot answer that differs from the narrowed one, so a branch answering with the
+// wrong half of the pair shows up rather than coinciding.
+
+describe('servedLocale', () => {
+  beforeEach(() => {
+    detected.language = 'ru'
+  })
+
+  const serves = (over: Partial<Parameters<typeof servedLocale>[0]>) =>
+    servedLocale({
+      hostLocale: undefined,
+      search: '',
+      offered: ['en', 'fr', 'de'],
+      offeredKnown: true,
+      picked: null,
+      htmlLang: undefined,
+      ...over,
+    })
+
+  it('is the key the warm-up filled until the offered set lands, never the English floor', () => {
+    const booting = { offeredKnown: false, offered: ['en'] }
+
+    expect(serves({ ...booting, search: '?locale=de' })).toBe(bootLocale('?locale=de'))
+    expect(serves({ ...booting, hostLocale: 'fr,en', htmlLang: 'fr' })).toBe(
+      bootLocale('', 'fr,en'),
+    )
+    expect(serves({ ...booting, search: '?locale=de' })).not.toBe('en')
+  })
+
+  it('is the narrowed request once it has, so no read asks for an unpublished language', () => {
+    expect(serves({ search: '?locale=de-DE' })).toBe('de')
+    expect(serves({ hostLocale: 'en,fr', htmlLang: 'fr', picked: 'fr' })).toBe('fr')
+    // `requestedLocale` answers the detected tag with no host list, and nothing published it.
+    expect(serves({ offered: ['en', 'fr'] })).toBe('en')
   })
 })
 

@@ -122,15 +122,26 @@ paths:
   resource write and a switch in that order, and PR #168 found that two owners of that sequence
   disagree within a frame, with the winner decided by effect ordering. `en` goes through the same
   path, which is what lets an English copy edit in the CMS reach a live widget with no deploy.
-  ⚠ **One writer is not one call at a time.** `AppShell`'s effect keys on the
-  offered set, which answers `['en']` until the config lands, so a `?locale=fr`
-  page has two calls in flight within a frame. A module-level generation counter
-  in `locale.ts` makes the last CALL win rather than the last read to settle —
-  keep any new await inside `applyLocale` behind that check.
+  ⚠ **That effect WAITS for the offered set**, since no language can be proven published before it
+  lands (#740). Resolving against the `['en']` floor first fetched an English bundle a `?locale=de`
+  page never shows, and the widget renders the declaration's compiled English until the set
+  arrives either way.
+  ⚠ **One writer is still not one call at a time.** A visitor picking twice inside one bundle's
+  fetch leaves two reads out, so a module-level generation counter in `locale.ts` makes the last
+  CALL win rather than the last read to settle — keep any new await inside `applyLocale` behind
+  that check.
 - **The boot warm-up must fetch the key `applyLocale` will read.** Use `bootLocale`, never
   `i18n.language`: that is the raw detected tag, and it answers neither the loader script's
   `locale=` nor `preferredLocale`'s narrowing of a regional tag. Both callers must pass the same
   thing, or React Query merges nothing and one of the two requests is read by nobody.
+- **Two locales exist during the boot, and a SahajCloud read keys on the LATER-ARRIVING one's
+  predecessor.** `servedLocale` is the locale the widget has resolved to serve — `bootLocale` until
+  the offered set lands, the narrowed request after it — and `useLocale()` is the language on
+  screen, which cannot move until that language's bundle has landed. **A locale-keyed query factory
+  is paired with `useServedLocale`** (`src/hooks/use-served-locale.ts`); `useLocale()` is for copy,
+  formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
+  language the page is leaving, and a cache-only read under it misses in silence (#740).
+  `reads.inventory.test.ts` refuses the pairing at every call site.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
   published, so `preferredLocale` narrows against it verbatim, and anything unusable answers

@@ -37,8 +37,8 @@ export function bootLocale(search: string, hostLocale?: string | null): string {
   const list = localeList(hostLocale)
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
 
-  // English last: `i18n.language` is TYPED `string` and is only one once i18next has initialised,
-  // so without it this returns `undefined` and a reader keys a wholesale cache on it.
+  // English last: `i18n.language` is TYPED `string`, and is one only once i18next has
+  // initialised, so without it this returns `undefined` and a reader keys a cache on it.
   const choice =
     listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) || fromPage || i18n.language || 'en'
 

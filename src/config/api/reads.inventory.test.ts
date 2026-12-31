@@ -595,3 +595,91 @@ describe('the wholesale cache keys', () => {
     expect(sites).toHaveLength(WHOLESALE_KEYS.length)
   })
 })
+
+/**
+ * The query factories whose key names a locale. That locale must be the one the widget has
+ * resolved to SERVE, which `useServedLocale` answers — never the language on SCREEN, which reaches
+ * it a fetch later (#740). A read under the earlier one fills a second entry for the language the
+ * page is leaving, and a cache-only read under it misses in silence.
+ */
+const LOCALE_KEYED_FACTORIES = [
+  'countriesQuery',
+  'eventQuery',
+  'eventsQuery',
+  'geojsonQuery',
+  'regionQuery',
+  'regionsQuery',
+  'reportFormQuery',
+  'reportFormSuspenseQuery',
+]
+
+/** The local names a file binds `useLocale()`'s own `locale` to. */
+const screenLocaleNames = (source: ts.SourceFile): Set<string> => {
+  const names = new Set<string>()
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isObjectBindingPattern(node.name) &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer) &&
+      ts.isIdentifier(node.initializer.expression) &&
+      node.initializer.expression.text === 'useLocale'
+    ) {
+      for (const element of node.name.elements) {
+        const property = element.propertyName ?? element.name
+
+        if (
+          ts.isIdentifier(property) &&
+          property.text === 'locale' &&
+          ts.isIdentifier(element.name)
+        )
+          names.add(element.name.text)
+      }
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  ts.forEachChild(source, visit)
+
+  return names
+}
+
+const screenLocaleReads = (): string[] => {
+  const sites: string[] = []
+
+  for (const source of parsed.values()) {
+    const names = screenLocaleNames(source)
+
+    if (!names.size) continue
+
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        LOCALE_KEYED_FACTORIES.includes(node.expression.text) &&
+        node.arguments.some((argument) => ts.isIdentifier(argument) && names.has(argument.text))
+      ) {
+        sites.push(at(source, node, `${node.expression.text}(…, the language on screen)`))
+      }
+
+      ts.forEachChild(node, visit)
+    }
+
+    ts.forEachChild(source, visit)
+  }
+
+  return sites
+}
+
+describe('a locale-keyed read', () => {
+  it('takes the locale the widget serves, never the language on screen', () => {
+    const sites = screenLocaleReads()
+
+    expect(
+      sites,
+      `A locale-keyed query factory was handed \`useLocale()\`'s locale, which the boot reaches a fetch later than the locale it SERVES. Take the locale from \`useServedLocale\` (\`@/hooks/use-served-locale\`), and keep \`useLocale()\` for copy, formatting and \`lang\`.\n\n${sites.join('\n')}\n`,
+    ).toEqual([])
+  })
+})

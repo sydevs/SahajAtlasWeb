@@ -407,6 +407,9 @@ the shared client.
   its response is localized.** The client record is the one exception: its home region's `name` is
   in the boot language, and is read only when the region tree is missing.
   `reads.inventory.test.ts` lists every read that names no locale.
+  ⚠ **The locale a key takes is `useServedLocale()`**, the one the widget has resolved to serve —
+  never `useLocale()`, the one on screen, which reaches it a fetch later (#740).
+  `docs/rules/i18n-and-state.md` owns the split, and the same spec pins the pairing.
 
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
