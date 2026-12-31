@@ -29,6 +29,7 @@ import { sourceFiles } from '@/test-support/source-tree'
 
 const CLIENT_MODULE = 'config/api/client'
 const PAGINATE_MODULE = 'config/api/paginate'
+const FETCH_MODULE = 'config/api/fetch'
 
 /**
  * SahajCloud's `MAX_CLIENT_LIMIT` (sydevs/SahajCloud#890). Over it is a 400, not a truncation.
@@ -437,6 +438,40 @@ const violationsOf = (read: Read): string[] => {
   return problems
 }
 
+/** The top-level names in `fetch.ts` that send a read with no `locale`. */
+const localeFreeFetchers = (): string[] => {
+  const path = `${FETCH_MODULE}.ts`
+  const source = parsed.get(path)!
+  const { sdk, requestJson } = bindingsOf(source, path)
+  const names: string[] = []
+
+  const visit = (node: ts.Node, fetcher: string): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression.getText()
+      const isRequestJson = callee === requestJson
+
+      if (isRequestJson || callee.startsWith(`${sdk}.`)) {
+        const options = optionsOf(node)
+        const query = isRequestJson ? asObject(valueOf(propertyOf(options, 'args'))) : options
+
+        if (!propertyOf(query, 'locale')) names.push(fetcher)
+      }
+    }
+
+    ts.forEachChild(node, (child) => visit(child, fetcher))
+  }
+
+  for (const statement of source.statements) {
+    const name = ts.isVariableStatement(statement)
+      ? statement.declarationList.declarations[0].name.getText()
+      : 'an unnamed statement'
+
+    visit(statement, name)
+  }
+
+  return names
+}
+
 const RULE = 'docs/rules/data-layer.md, "SahajCloud query rules (enforced — 400 on violation)"'
 
 describe('the SahajCloud collection-read inventory', () => {
@@ -491,15 +526,20 @@ describe('the SahajCloud collection-read inventory', () => {
     ).toHaveLength(CLIENT_WRAPPER_REQUESTS)
   })
 
-  // A fetcher that reads the active language can fill a key naming another one (#694), so none in
-  // `fetch.ts` may: a localized read is handed the locale its key names.
-  it('has no fetcher reading the active language', () => {
-    const imported = [...(importsByFile.get('config/api/fetch.ts')?.values() ?? [])]
-
-    expect(imported).toContainEqual({ module: CLIENT_MODULE, imported: 'requestJson' })
+  // `applyRequestContext` sends the ACTIVE language for a read that names none, which can fill a
+  // key naming another one (#694). So each such read is listed here, beside why it may.
+  it('has every read naming its locale, bar the ones no language changes', () => {
     expect(
-      imported,
-      '`config/api/fetch.ts` imports `activeLocale`. Take the locale as a parameter from the contract whose key names it.',
+      localeFreeFetchers(),
+      'A fetcher in `config/api/fetch.ts` sends no `locale`. Take it as a parameter from the contract whose key names it, or list the fetcher here if nothing it returns is localized.',
+    ).toEqual([
+      'getRegionShape', // An outline.
+      'getClient', // Keyed per API key: its region `name` is a fallback in the boot language.
+      'getAtlasConfig', // Settings, read before the language is known.
+    ])
+    expect(
+      [...(importsByFile.get(`${FETCH_MODULE}.ts`)?.values() ?? [])],
+      "`config/api/fetch.ts` imports `activeLocale`, the language on screen rather than the key's.",
     ).not.toContainEqual({ module: CLIENT_MODULE, imported: 'activeLocale' })
   })
 
