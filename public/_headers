@@ -53,7 +53,7 @@
 
 # CORS. The widget is embedded in OTHER sites, so everything it loads at runtime is a
 # cross-origin request from the host page's point of view. A font is always fetched in CORS
-# mode, so without this header the self-hosted Raleway silently fails to render (issue #91);
+# mode, so without this header the self-hosted typeface silently fails to render (issue #91);
 # a `type="module"` script is fetched that way too. sydevs/SahajCloud#913 depends on a
 # library's assets staying readable cross-origin.
 #

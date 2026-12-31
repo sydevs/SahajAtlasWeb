@@ -1256,6 +1256,15 @@ no-referrer`.
 
 ### Fixed
 
+- **Greek and Kannada text is in the widget's own typeface.** ([#763]) A visitor reading the atlas
+  in Greek or Kannada saw it in their system sans: the self-hosted faces carried no glyph for
+  either script. Each script now has a face of its own, served from the widget's origin like the
+  rest — `font-src` is unchanged, and no new origin enters your CSP. A browser still fetches only
+  the subsets it draws, so a page in any other language downloads exactly what it did before.
+  Cyrillic moved onto that same Greek face, which carries the identical range: a Bulgarian,
+  Russian or Ukrainian page draws in a slightly different sans and fetches 14 KB where it
+  fetched 25 KB.
+
 - **In a right-to-left language, every control reads from the right.** ([#761]) The day and time
   buttons in the filters, the dropdown menus and the select boxes kept a left-to-right layout
   inside a right-to-left atlas, and their arrow keys, like the phone calendar's, moved the wrong
@@ -2299,3 +2308,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
 [#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
 [#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
+[#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763

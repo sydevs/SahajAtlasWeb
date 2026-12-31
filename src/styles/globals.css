@@ -200,8 +200,9 @@
   /* The name is 'Atlas Rethink Sans', not 'Rethink Sans'. The faces are self-hosted,
      declared in src/styles/fonts.ts. `@font-face` is document-global, so the plain name
      would override a host page's own copy of the font (#91). This one family name covers
-     two typefaces, split by unicode range: Rethink Sans for Latin, Raleway for Cyrillic
-     (Rethink Sans has no Cyrillic glyphs). See fonts.ts.
+     three typefaces, split by unicode range: Rethink Sans for Latin, Manrope for the
+     Cyrillic and Greek it has no glyphs for, and Noto Sans Kannada for the Kannada. See
+     fonts.ts.
      `--sy-font-sans` lets a tenant name a typeface their page already loads. This adds no
      request and touches no CSP rule. Left unset, the normal case, it falls through to our
      self-hosted face. v4 has no `defaultTheme` import, so the fallback stacks are
