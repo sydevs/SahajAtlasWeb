@@ -54,10 +54,6 @@ move ran one site at a time, and the app's own cutover was split from building i
   `wrangler.design.jsonc` in the repo root is its config: assets-only (no `main`, unlike the app),
   `not_found_handling: "single-page-application"`, previews on. Workers Builds holds the
   build command and the trigger's branch and path rules.
-  ⚠ **`ladle:build` in `package.json` is an alias of `storybook:build`, for that dashboard
-  command alone**: it read `pnpm ladle:build` when the library moved to Storybook, and it is not
-  ours to change from this repo. Delete the alias once the dashboard says `pnpm storybook:build`
-  and every open branch holds that script.
   The Workers build image honours `.node-version` and `packageManager`: the first build
   (2026-10-13) reported the two this repo pinned that day, `nodejs@22.17.0, pnpm@9.15.0`,
   though its own defaults are newer.
