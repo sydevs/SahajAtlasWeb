@@ -140,8 +140,7 @@ paths:
   `['en']`: never switch to a language whose publication cannot be proven.
   ⚠ **Published translations are not a shipped typeface.** The widget draws a script only where
   `src/styles/fonts.ts` carries a face for it, and nothing here fails when one is offered without
-  one — Greek and Kannada were offered unserved until #763. `src/styles/fonts.test.ts` holds a
-  face against every locale SahajCloud defines, `fa` and `hy` recorded there as knowingly unserved.
+  one — Greek and Kannada were offered unserved until #763 (`src/styles/fonts.test.ts`).
 - **`applyRequestContext` sets `?locale=` only when it is absent** (`src/config/api/client.ts`),
   so a request that names its own keeps it: the translations read, which is how the widget
   REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
