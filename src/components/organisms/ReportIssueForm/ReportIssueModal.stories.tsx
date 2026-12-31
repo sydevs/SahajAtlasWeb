@@ -8,17 +8,6 @@ import { queryClient } from '@/config/query-client'
 import { useReportModal } from '@/config/store'
 import { OWN_FRAME_STORY } from '@/storybook'
 
-// An id no fixture answers to, as when the form an atlas names has been deleted.
-const DELETED_FORM = 999
-
-function nameDeletedForm() {
-  const { queryKey } = atlasConfigQuery()
-
-  queryClient.setQueryData(queryKey, { availableLocales: ['en'], reportIssueForm: DELETED_FORM })
-
-  return () => queryClient.removeQueries({ queryKey })
-}
-
 // The dialog portals to the overlay layer, so a play reads it from the document, not the canvas.
 const findDialog = async (canvasElement: HTMLElement) =>
   within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
@@ -53,7 +42,14 @@ export const Default: Story = {
 
 /** The form could not be read: the dialog keeps its title, says so, and offers Close. */
 export const Unavailable: Story = {
-  beforeEach: nameDeletedForm,
+  beforeEach: () => {
+    const { queryKey } = atlasConfigQuery()
+
+    // An id no fixture answers to, as when the form an atlas names has been deleted.
+    queryClient.setQueryData(queryKey, { availableLocales: ['en'], reportIssueForm: 999 })
+
+    return () => queryClient.removeQueries({ queryKey })
+  },
   play: async ({ canvasElement }) => {
     const modal = await findDialog(canvasElement)
 
