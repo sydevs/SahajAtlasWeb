@@ -8,7 +8,7 @@ import { ReportIssueForm } from '@/components/organisms/ReportIssueForm/ReportIs
 import { blockSecurityCheck } from '@/mocks/challenge-page'
 import { refuseSubmissions } from '@/mocks/refusal'
 import { mockReportForm, mockRichReportForm } from '@/mocks/report-form'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // What the ReportIssueModal host assembles: the fields a viewer never types.
 const context: ReportContext = {
@@ -83,7 +83,7 @@ export const ValidationErrors: Story = {
  * its buttons, Send stays off, and Try again loads a fresh check.
  */
 export const SecurityCheckBlocked: Story = {
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
   beforeEach: blockSecurityCheck,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -98,7 +98,7 @@ export const SecurityCheckBlocked: Story = {
  * stays in the fields for another try.
  */
 export const Refused: Story = {
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
   beforeEach: refuseSubmissions('captcha_unavailable'),
   play: async ({ canvasElement }) => {
     const canvas = await describeAndSend(canvasElement)

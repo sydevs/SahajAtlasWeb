@@ -7,7 +7,7 @@ import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
 import { atlasConfigQuery } from '@/config/api/fetch'
 import { queryClient } from '@/config/query-client'
 import { useReportModal } from '@/config/store'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // An id no fixture answers to, as when the form an atlas names has been deleted.
 const DELETED_FORM = 999
@@ -31,7 +31,7 @@ const openReport = async (canvasElement: HTMLElement) => {
 
 const meta = {
   component: ReportIssueModal,
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
   beforeEach: () => () => useReportModal.getState().closeReport(),
   // The modal is mounted once for the whole widget, and any screen opens it through the store.
   render: (args) => (
