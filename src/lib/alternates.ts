@@ -6,21 +6,22 @@
  * **Every step is a filter, never a throw.** These rows are the host's and nobody's contract, so a
  * bad one costs itself and not the report it rides on.
  */
+import type { ClientNominatedPages } from '@/types/payload/payload-types'
 import type { MountParts } from './mount'
 
 import { mountParts } from './mount'
 
 /** A page as the host names it: an `hreflang` tag and an address, neither checked yet. */
-export type AlternateRow = { tag: string; href: string }
+type AlternateRow = { tag: string; href: string }
 
 /** A named page as `POST /api/clients/report` takes it. */
-export type ReportAlternate = MountParts & { locale: string }
+export type ReportAlternate = MountParts & Pick<ClientNominatedPages[string], 'locale'>
 
 /**
  * ⚠ Kept in step with SahajCloud's `MAX_NOMINATED_PAGES`. The endpoint refuses a longer list
  * **whole**, so a twenty-first row would cost the other twenty.
  */
-export const MAX_REPORT_ALTERNATES = 20
+const MAX_REPORT_ALTERNATES = 20
 
 /** The rows the host page prints, in document order. A host can patch `querySelectorAll`. */
 export function alternateLinks(doc: Document): AlternateRow[] {
@@ -66,33 +67,26 @@ export const samePage = (a: MountParts, b: MountParts): boolean => pageKey(a) ==
  */
 export function reportAlternates({
   rows,
-  pageHref,
   mount,
   localeOf,
 }: {
   rows: AlternateRow[]
-  /** What a relative address resolves against. */
-  pageHref: string
+  /** The page the report names, which a relative address resolves against. */
   mount: MountParts
   /** The published locale a tag means, if any. `x-default` means none. */
   localeOf: (tag: string) => string | undefined
 }): ReportAlternate[] {
-  const site = bareHost(mount.origin)
-  const seen = new Set([pageKey(mount)])
+  const pages = new Map<string, ReportAlternate>()
 
-  return rows
-    .flatMap(({ tag, href }) => {
-      const locale = localeOf(tag)
-      const parts = mountParts(href, pageHref)
+  for (const { tag, href } of rows) {
+    const locale = localeOf(tag)
+    const parts = mountParts(href, mount.origin + mount.pathname)
 
-      if (!locale || !parts || bareHost(parts.origin) !== site) return []
+    if (!locale || !parts || bareHost(parts.origin) !== bareHost(mount.origin)) continue
+    if (samePage(parts, mount) || pages.has(pageKey(parts))) continue
 
-      const key = pageKey(parts)
+    pages.set(pageKey(parts), { locale, ...parts })
+  }
 
-      if (seen.has(key)) return []
-      seen.add(key)
-
-      return [{ locale, ...parts }]
-    })
-    .slice(0, MAX_REPORT_ALTERNATES)
+  return [...pages.values()].slice(0, MAX_REPORT_ALTERNATES)
 }

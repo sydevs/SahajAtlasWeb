@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  MAX_REPORT_ALTERNATES,
-  alternateLinks,
-  parseAlternatesParam,
-  reportAlternates,
-} from './alternates'
+import { alternateLinks, parseAlternatesParam, reportAlternates } from './alternates'
 
 const SITE = 'https://sahajayoga.nl'
 
 const reduce = (...rows: [tag: string, href: string][]) =>
   reportAlternates({
     rows: rows.map(([tag, href]) => ({ tag, href })),
-    pageHref: `${SITE}/lessons?atlas=/nl`,
     mount: { origin: SITE, pathname: '/lessons' },
     localeOf: (tag) => ['nl', 'en', 'fr', 'pt-BR'].find((locale) => locale === tag),
   })
@@ -95,7 +89,6 @@ describe('reportAlternates', () => {
     const rows = Array.from({ length: 25 }, (_, i): [string, string] => ['fr', `/fr/${i}`])
     const sent = reduce(['x-default', '/x'], ...rows)
 
-    expect(MAX_REPORT_ALTERNATES).toBe(20)
     expect(sent).toHaveLength(20)
     expect(sent.at(-1)?.pathname).toBe('/fr/19')
   })

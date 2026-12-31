@@ -16,7 +16,7 @@ import type { ReportAlternate } from './alternates'
 import type { MountParts } from './mount'
 
 import { alternateLinks, parseAlternatesParam, reportAlternates, samePage } from './alternates'
-import { currentMount, mountParts } from './mount'
+import { currentMount } from './mount'
 import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
@@ -72,13 +72,11 @@ function namedAlternates(args: {
   alternates?: string
 }): ReportAlternate[] {
   const { observed, mount, offered, alternates } = args
-  const pageHref = window.location.href
-  const page = mountParts(pageHref)
+  const page = currentMount()
   const headIsOurs = observed.mode !== 'iframe' && !!page && samePage(page, mount)
 
   return reportAlternates({
     rows: [...parseAlternatesParam(alternates), ...(headIsOurs ? alternateLinks(document) : [])],
-    pageHref,
     mount,
     localeOf: (tag) => matchLocale(tag, offered),
   })

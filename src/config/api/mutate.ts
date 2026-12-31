@@ -1,7 +1,8 @@
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
-import type { ClientEmbedMetadata, ClientNominatedPages } from '@/types/payload/payload-types'
+import type { ClientEmbedMetadata } from '@/types/payload/payload-types'
 import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from '@/lib/mount'
+import type { ReportAlternate } from '@/lib/alternates'
 import type { ReportContext, ReportPayload } from '@/lib/report'
 import type { Registration } from '@/types'
 
@@ -375,14 +376,13 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
 
 /**
  * The `POST /api/clients/report` body: the loader's observation flattened onto the mount (#153), a
- * transport type, so a field added to `EmbedFingerprint` is not sent by itself. An embed adds
- * `locale`, `base`, `home` (#667), an app's map `channel`: each typed off the record SahajCloud
- * stores it on, so a renamed key upstream fails here after the next resync. `alternates` are the
- * pages the host names in other languages (#691), absent when it names none.
+ * transport type, so a field added to `EmbedFingerprint` is not sent by itself. The rest are typed
+ * off the records SahajCloud stores them on, so a renamed key upstream fails here after the next
+ * resync: an embed's `locale`, `base`, `home` (#667) and `alternates` (#691), an app's `channel`.
  */
 type EmbedReportBody = EmbedFingerprint &
   MountParts & {
-    alternates?: (MountParts & Pick<ClientNominatedPages[string], 'locale'>)[]
+    alternates?: ReportAlternate[]
   } & (
     | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
         channel?: never

@@ -48,10 +48,12 @@ const MAX_PATHNAME = 512
  *
  * ⚠ **Not the same function as `hostPageUrl()`, and they must not be merged.** That one builds an
  * issue report a human reads, so this carve-out would put a host's `?p=` into an email.
- *
- * `base` is what a relative `href` resolves against; without one, a relative `href` is no mount.
  */
-export function mountParts(href: string | null | undefined, base?: string): MountParts | undefined {
+export function mountParts(
+  href: string | null | undefined,
+  /** What a relative `href` resolves against. Without one, a relative `href` is no mount. */
+  base?: string,
+): MountParts | undefined {
   try {
     const url = new URL(String(href), base)
 
