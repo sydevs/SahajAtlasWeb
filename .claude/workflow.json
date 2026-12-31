@@ -62,6 +62,7 @@
   "prAllowlistGlobs": [
     "package.json",
     "pnpm-lock.yaml",
+    "scripts/check-bundle-size.mjs",
     "**/*.md",
     "src/types/payload/**",
     "public/locales/**"
