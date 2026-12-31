@@ -155,7 +155,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // control sits right below it saying so. The caller's one offer is the online classes, which
   // no distance rules out; the ladder's "somewhere else" would only repeat the search.
   'no-nearby': {
-    messageKey: 'search.results.all_distant',
+    messageKey: 'search.results.no_nearby_classes',
     color: 'neutral',
     retry: false,
     onward: true,
