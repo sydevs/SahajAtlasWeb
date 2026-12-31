@@ -28,14 +28,18 @@ It is built so passing proves something real:
   graph. Never budget a single chunk — the build re-chunks freely. A graph far under
   budget also fails, since that is both a ratchet (lower `BUDGET_KIB` in the same commit)
   and a sign of a half-broken import walker.
-  ⚠ **`embed` holds headroom on purpose, just inside that ratchet.** The
-  comment beside `BUDGET_KIB` says why the space is held instead of ratcheted away, and
-  `src/Widget.standalone.test.ts` holds what the slack can no longer see: the eager graph's
-  barrels and packages, by name.
+  ⚠ **`src/Widget.standalone.test.ts` holds what no budget can see**: the eager graph's barrels
+  and packages, by name. The rows beside `BUDGET_KIB` say what spare each figure carries, and why.
   ⚠ **`standalone` has no budget of its own, and must not be given one** (#682) — the comment
   beside `BUDGET_KIB` says what bounds it instead, and why.
   **It judges the shipped figure, prints it beside the measured one, and a `BUDGET_KIB`
   edit has to clear the shipped column.**
+  ⚠ **A change whose only product edit is dependency versions may raise `BUDGET_KIB.embed`
+  itself** (owner decision, 2026-12-31), so a routine bump that collides with the gate moves the
+  figure instead of waiting for a person — the stall #682 and #748 each spent a ticket on. The
+  bound is **the next whole KiB above the shipped figure that change measures**, with its history
+  row, and no further. Measure under the pinned Node, as the file header says. Any other growth,
+  and every `loader` raise, still asks a person.
   It also checks that the loader and embed graphs share no chunk. The size budget alone
   cannot see this failure, since a shared chunk costs no bytes: one value import across
   the `src/loader/` seam pulls a module into a chunk both entries import statically, so
