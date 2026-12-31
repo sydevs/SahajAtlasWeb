@@ -3,13 +3,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { alternateLinks, parseAlternatesParam, reportAlternates } from './alternates'
 
+type Row = [tag: string, href: string]
+
 const SITE = 'https://sahajayoga.nl'
 
-const reduce = (...rows: [tag: string, href: string][]) =>
+const reduce = (...rows: Row[]) =>
   reportAlternates({
     rows: rows.map(([tag, href]) => ({ tag, href })),
     mount: { origin: SITE, pathname: '/lessons' },
-    localeOf: (tag) => ['nl', 'en', 'fr', 'pt-BR'].find((locale) => locale === tag),
+    routing: 'query',
+    offered: ['nl', 'en', 'fr', 'pt-BR'],
   })
 
 describe('alternateLinks', () => {
@@ -67,7 +70,8 @@ describe('reportAlternates', () => {
   it.each([
     ['another site', 'fr', 'https://elsewhere.example/fr'],
     ['a protocol-relative other site', 'fr', '//elsewhere.example/fr'],
-    ['a language nobody publishes', 'x-default', `${SITE}/fr`],
+    ['no language at all', 'x-default', `${SITE}/fr`],
+    ['a language nobody publishes', 'de', `${SITE}/de`],
     ['an unparseable address', 'fr', 'https://['],
     ['an address that is no page', 'fr', 'mailto:a@sahajayoga.nl'],
     ['the page itself', 'nl', `${SITE}/lessons`],
@@ -84,9 +88,25 @@ describe('reportAlternates', () => {
     ])
   })
 
+  // A path-routed page files its `base`, so naming it as its permalink would list it twice.
+  it('spells a path-routed page as that page reports itself', () => {
+    const named = (href: string) =>
+      reportAlternates({
+        rows: [{ tag: 'fr', href }],
+        mount: { origin: SITE, pathname: '/en/карта' },
+        routing: 'path',
+        offered: ['en', 'fr'],
+      }).map(({ pathname }) => pathname)
+
+    expect(named('/fr/%d0%ba%d0%b0/')).toEqual(['/fr/ка'])
+    expect(named('/')).toEqual(['/'])
+    // The page itself, as its own address bar spells it.
+    expect(named('/en/%D0%BA%D0%B0%D1%80%D1%82%D0%B0/')).toEqual([])
+  })
+
   // One row over and SahajCloud drops the whole list. Junk must not use up the places either.
   it('sends the first twenty usable rows', () => {
-    const rows = Array.from({ length: 25 }, (_, i): [string, string] => ['fr', `/fr/${i}`])
+    const rows = Array.from({ length: 25 }, (_, i): Row => ['fr', `/fr/${i}`])
     const sent = reduce(['x-default', '/x'], ...rows)
 
     expect(sent).toHaveLength(20)

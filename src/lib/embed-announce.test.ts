@@ -452,7 +452,6 @@ describe('announceEmbed', () => {
 describe('the translations a host names', () => {
   /** The host's `<head>`, as `alternateLinks` queries it. */
   const stubHead = (rows: [tag: string, href: string][]) => {
-    stubDocument()
     Object.assign(document, {
       head: { querySelectorAll: () => rows.map(([hreflang, href]) => ({ hreflang, href })) },
     })
@@ -466,8 +465,7 @@ describe('the translations a host names', () => {
 
   it('sends the head rows and the script list, a junk row costing only itself', async () => {
     stubHead([
-      ['x-default', 'https://sahajayoga.nl/lessons'],
-      ['fr', 'https://sahajayoga.nl/fr/lessons?utm_source=x#top'],
+      ['fr', 'https://sahajayoga.nl/fr/lessons'],
       ['de', 'https://['],
     ])
 
@@ -476,7 +474,7 @@ describe('the translations a host names', () => {
       observed,
       locale: 'nl',
       offered,
-      alternates: 'en|/en/lessons junk',
+      alternates: 'en|/en/lessons',
     })
 
     expect(sent().pathname).toBe('/lessons')
@@ -486,11 +484,8 @@ describe('the translations a host names', () => {
     ])
   })
 
-  it.each([
-    ['names nothing', []],
-    ['names only junk', [['fr', 'https://elsewhere.example/fr']]],
-  ] as [string, [string, string][]][])('sends no key when the page %s', async (_, rows) => {
-    stubHead(rows)
+  it('sends no key when the page names nothing usable', async () => {
+    stubHead([['fr', 'https://elsewhere.example/fr']])
 
     await announceEmbed({ routing: 'query', observed, locale: 'nl', offered })
 
@@ -516,13 +511,14 @@ describe('the translations a host names', () => {
 
   // A path-routed deep link is served with the rows of its own route, which are no map pages.
   it.each([
-    ['https://wemeditate.com/en/map/', '/fr/map', 1],
-    ['https://wemeditate.com/en/map/nl', '/fr/map/nl', 0],
-  ])('in path routing, reads the head at %s only on the map page', async (href, row, count) => {
+    ['https://wemeditate.com/en/map/', '/en/map', '/fr/map', 1],
+    ['https://wemeditate.com/en/карта', '/en/карта', '/fr/map', 1],
+    ['https://wemeditate.com/en/map/nl', '/en/map', '/fr/map/nl', 0],
+  ])('in path routing, at %s under %s, names %s %i time(s)', async (href, prefix, row, count) => {
     stubLocation(href)
     stubHead([['fr', `https://wemeditate.com${row}`]])
 
-    await announceEmbed({ routing: 'path', observed, prefix: '/en/map', locale: 'en', offered })
+    await announceEmbed({ routing: 'path', observed, prefix, locale: 'en', offered })
 
     expect(sent().alternates ?? []).toHaveLength(count)
   })

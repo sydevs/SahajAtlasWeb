@@ -7,9 +7,13 @@
  * bad one costs itself and not the report it rides on.
  */
 import type { ClientNominatedPages } from '@/types/payload/payload-types'
+import type { RoutingMode } from '@/loader/config'
 import type { MountParts } from './mount'
 
 import { mountParts } from './mount'
+import { safeDecode } from './shape/path'
+
+import { matchLocale } from '@/config/i18n-options'
 
 /** A page as the host names it: an `hreflang` tag and an address, neither checked yet. */
 type AlternateRow = { tag: string; href: string }
@@ -51,13 +55,10 @@ export function parseAlternatesParam(value: string | undefined): AlternateRow[] 
   })
 }
 
-/** One page however it is spelled: a host redirects between its `www.` twins and slashes. */
-const bareHost = (origin: string) => new URL(origin).host.replace(/^www\./, '')
+/** One page however it is spelled: its `www.` twin, a trailing slash, letters encoded or raw. */
+const bareHost = (origin: string) => origin.replace(/^https?:\/\/(www\.)?/, '')
 const pageKey = ({ origin, pathname }: MountParts) =>
-  bareHost(origin) + pathname.replace(/\/(?=$|\?)/, '')
-
-/** Whether two addresses are one page, whatever `www.` or trailing slash each carries. */
-export const samePage = (a: MountParts, b: MountParts): boolean => pageKey(a) === pageKey(b)
+  bareHost(origin) + safeDecode(pathname).replace(/\/(?=$|\?)/, '')
 
 /**
  * The named pages worth sending: on this site, in a language we publish, each once and never the
@@ -68,24 +69,31 @@ export const samePage = (a: MountParts, b: MountParts): boolean => pageKey(a) ==
 export function reportAlternates({
   rows,
   mount,
-  localeOf,
+  routing,
+  offered,
 }: {
   rows: AlternateRow[]
   /** The page the report names, which a relative address resolves against. */
   mount: MountParts
-  /** The published locale a tag means, if any. `x-default` means none. */
-  localeOf: (tag: string) => string | undefined
+  routing: RoutingMode
+  /** The published locales. A tag meaning none of them is dropped, `x-default` included. */
+  offered: readonly string[]
 }): ReportAlternate[] {
   const pages = new Map<string, ReportAlternate>()
 
   for (const { tag, href } of rows) {
-    const locale = localeOf(tag)
+    const locale = matchLocale(tag, offered)
     const parts = mountParts(href, mount.origin + mount.pathname)
 
     if (!locale || !parts || bareHost(parts.origin) !== bareHost(mount.origin)) continue
-    if (samePage(parts, mount) || pages.has(pageKey(parts))) continue
 
-    pages.set(pageKey(parts), { locale, ...parts })
+    // ⚠ Spelled as that page will report itself, or SahajCloud, which keys on the exact address,
+    // lists it twice: a path-routed page files its `base`, raw letters and no trailing slash.
+    if (routing === 'path') parts.pathname = safeDecode(parts.pathname).replace(/\/$/, '') || '/'
+
+    const key = pageKey(parts)
+
+    if (key !== pageKey(mount) && !pages.has(key)) pages.set(key, { locale, ...parts })
   }
 
   return [...pages.values()].slice(0, MAX_REPORT_ALTERNATES)

@@ -508,8 +508,8 @@ of them from two places, and guesses at nothing:
    translation plugins print already. There is nothing to do. Under `routing=path` they are read
    only on the page at your `base`, since on a deep link they describe that route.
 2. **`alternates` on the script URL**, where your page prints no such rows. It is one parameter: a
-   space-separated list of `<hreflang>|<url>` pairs, each URL absolute or starting with `/`, at
-   most 20 pairs. Percent-encode the whole value once:
+   space-separated list of `<hreflang>|<url>` pairs, each URL absolute or starting with `/`.
+   Percent-encode the whole value once:
 
 ```
 alternates=fr|/fr/cours de|https://site.org/de/kurse
@@ -522,8 +522,9 @@ language is `x-default` or one the atlas does not offer. At most 20 are sent, th
 A page named this way counts for search engines only once our nightly check has found the atlas on
 it.
 
-**A framed embed cannot read your page's `<head>`**, so it sends none of your `hreflang` rows. Its
-only route is `alternates`, on a script embed that runs inside a frame.
+**A framed embed cannot read your page's `<head>`**, so it sends none of your `hreflang` rows. A
+script embed inside a frame still sends its `alternates`, where the frame's own page is on your
+site.
 
 Neither your [CSP](#content-security-policy) nor your [Permissions Policy](#permissions-policy)
 changes: reading the page needs no permission, and the report goes where it already went.
