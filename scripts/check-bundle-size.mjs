@@ -41,8 +41,6 @@ import { annotate, report } from './_ci-output.mjs'
 // ⚠ `standalone` has no entry here, and must not get one. `main()` judges it against `embed`'s
 // SHIPPED figure, because the invariant worth holding is that the standalone shell ships no larger
 // than the embed — shipped against shipped, since the two graphs can emit different chunk counts.
-// ⚠ So no raise reaches a `standalone` collision: a bump growing the shell faster than the embed
-// graph is split, never budgeted.
 
 // `loader` is the graph a host pays on every page view (#149), budgeted an order of magnitude
 // tighter than the other two on purpose: the whole justification for the loader is that a host
@@ -57,8 +55,8 @@ import { annotate, report } from './_ci-output.mjs'
 //                           i18next and its detector, react-hook-form and its resolvers,
 //                           react-i18next, react-router, tailwind-merge, tailwind-variants and
 //                           zustand. Shipped 370.7/371.6 under Node 22.23.5: embed keeps 0.4 KiB
-//                           and standalone sits 1.0 under it. The next whole KiB above shipped,
-//                           which is all a bump may take (owner decision, 2026-12-31)
+//                           and standalone sits 1.0 under it. The next whole KiB above shipped
+//                           (owner decision, 2026-12-31)
 //   371      367.0/368.1  #281  embed only. The component rules reached the atoms every embed
 //                           loads: Button's dismiss size and colour (Alert and Chip draw their X
 //                           with it), the field context each input reads, one shared row for the
