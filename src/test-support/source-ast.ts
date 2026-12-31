@@ -5,6 +5,18 @@ import { memo, readSource } from './source-tree'
 // A module of its own so that importing the walk never loads `typescript`: eight of the eleven
 // specs that inventory `src/` read raw text and have no parse to pay for.
 
+/**
+ * Where a node sits, for a failure message a reader can click.
+ *
+ * ⚠ Two corrections every caller would otherwise restate: the line index is zero-based, and
+ * `getStart` needs the source file because `parseSource` builds with `setParentNodes`.
+ */
+export const at = (source: ts.SourceFile, node: ts.Node, label?: string): string => {
+  const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+
+  return `${source.fileName}:${line + 1}${label ? ` ${label}` : ''}`
+}
+
 /** One module's AST. `path` is relative to `src/`. */
 export const parseSource = memo((path) =>
   ts.createSourceFile(

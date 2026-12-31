@@ -8,8 +8,8 @@ import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
 import { EVENT_CADENCES, TIME_PERIODS } from '@/lib/shape'
-import { placeholderNames } from '@/test-support/placeholders'
-import { parseSource } from '@/test-support/source-ast'
+import { at, parseSource } from '@/test-support/source-ast'
+import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
@@ -27,14 +27,9 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
 const files = sourceFiles({ includeStories: true, includeGeneratedTypes: false })
 const allSource = files.map((path) => readSource(path)).join('\n')
 
-const dottedEntries = (node: unknown, prefix = ''): [string, string][] =>
-  typeof node === 'object' && node !== null
-    ? Object.entries(node).flatMap(([key, child]) => dottedEntries(child, `${prefix}${key}.`))
-    : [[prefix.slice(0, -1), String(node)]]
-
 // The boot resource is the declaration's English with this repo's screen-reader strings mounted
 // on it (`config/a11y/`), so both directions below cover our own copy as well as the CMS's.
-const english = new Map(dottedEntries(withA11y(DECLARED_ENGLISH, EN_A11Y)))
+const english = new Map(flattenCopy(withA11y(DECLARED_ENGLISH, EN_A11Y)))
 const keys = new Set(english.keys())
 
 /** A key the declaration must answer, whether or not a literal in the source spells it out. */
@@ -162,15 +157,14 @@ const DYNAMIC_KEYS = [
 
 const LITERAL_KEYS = [...allSource.matchAll(/\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/g)].map((m) => m[1])
 
-/** Where a call sits, for a failure message. */
-const at = (source: ts.SourceFile, node: ts.Node) =>
-  `${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`
+/** The names an object literal's own properties give, or `undefined` where one is not a plain name. */
+const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined => {
+  const names = options.properties.flatMap(({ name }) =>
+    name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) ? [name.text] : [],
+  )
 
-/** The names an object literal's own properties give, or `undefined` where a spread hides them. */
-const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined =>
-  options.properties.every((property) => property.name && !ts.isSpreadAssignment(property))
-    ? options.properties.map((property) => property.name!.getText(options.getSourceFile())).sort()
-    : undefined
+  return names.length === options.properties.length ? names.sort() : undefined
+}
 
 /**
  * Every `t('<key>', { … })` in the source, as where it sits, the key, and the names it passes.
@@ -184,41 +178,53 @@ const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined =>
  * variable is invisible — `t(policy.messageKey, values)` (`Fallbacks/FallbackAlert.tsx`) is the
  * one that matters, so **no `ERROR_POLICY` row is covered here**, `search.country_site.title`'s
  * `%{country}` included.
+ *
+ * Only the files whose text holds such a call are parsed: 29 of 479, measured at 115 ms against
+ * 366 ms, for the same matches. The floor below is what refuses a prefilter that stops matching.
  */
-const valueCalls = files.flatMap((path) => {
-  const source = parseSource(path)
-  const found: { where: string; key: string; names: string[] }[] = []
+const valueCalls = files
+  .filter((path) => /\bt\(\s*'[a-z_][a-zA-Z0-9_.]*'\s*,/.test(readSource(path)))
+  .flatMap((path) => {
+    const source = parseSource(path)
+    const found: { where: string; key: string; names: string[] }[] = []
 
-  const visit = (node: ts.Node) => {
-    const [key, options] = ts.isCallExpression(node) ? node.arguments : []
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 't'
+      ) {
+        const [key, options] = node.arguments
 
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === 't' &&
-      key &&
-      ts.isStringLiteral(key) &&
-      options &&
-      ts.isObjectLiteralExpression(options)
-    ) {
-      const names = namesOf(options)
+        if (key && ts.isStringLiteral(key) && options && ts.isObjectLiteralExpression(options)) {
+          const names = namesOf(options)
 
-      if (names) found.push({ where: at(source, node), key: key.text, names })
+          if (names) found.push({ where: at(source, node), key: key.text, names })
+        }
+      }
+
+      ts.forEachChild(node, visit)
     }
 
-    ts.forEachChild(node, visit)
-  }
+    visit(source)
 
-  visit(source)
+    return found
+  })
 
-  return found
-})
+/**
+ * i18next's plural suffixes, which `englishDefaults` spreads a `plural` leaf into.
+ *
+ * ⚠ **A closed set, not a `<key>_` prefix:** 36 declared pairs would collide with one
+ * (`common.chrome.back` and `back_to`, `calendar.next` and `next_class`), so a prefix match would
+ * union a sibling's `%{…}` into a plural key the day one of those parents gains a form.
+ */
+const PLURAL_SUFFIXES = ['zero', 'one', 'two', 'few', 'many', 'other']
 
 /** The English a key renders, across every plural form the declaration spread it into. */
 const englishFor = (key: string): string[] =>
   english.has(key)
     ? [english.get(key)!]
-    : [...english].filter(([form]) => form.startsWith(`${key}_`)).map(([, text]) => text)
+    : PLURAL_SUFFIXES.flatMap((form) => english.get(`${key}_${form}`) ?? [])
 
 describe('the declaration', () => {
   it('gives every leaf its English and its translator note', () => {
@@ -432,14 +438,10 @@ describe('every key a call site asks for', () => {
     // goes vacuously green.
     expect(valueCalls.length).toBeGreaterThan(50)
 
-    const mismatched = valueCalls.filter(({ key, names }) => {
-      const texts = englishFor(key)
-
-      // A key nothing declares is the assertion above, not this one.
-      if (texts.length === 0) return false
-
-      return placeholderNames(texts.join(' ')).join() !== names.join()
-    })
+    const mismatched = valueCalls.filter(
+      ({ key, names }) =>
+        [...new Set(placeholderNames(englishFor(key).join(' ')))].join() !== names.join(),
+    )
 
     expect(
       mismatched.map(({ where, key, names }) => `${where} ${key}: ${names.join()}`),

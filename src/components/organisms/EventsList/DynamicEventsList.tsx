@@ -243,8 +243,8 @@ function EmptyResults({ distant }: { distant: boolean }) {
     )
   }
 
-  // The "show events farther than N km" control below the list is one way out. The other is a
-  // class no distance rules out.
+  // "Show distant classes" below the list is one way out. The other is a class no distance rules
+  // out, which is the only one this note can name.
   if (distant) {
     return (
       <FallbackAlert

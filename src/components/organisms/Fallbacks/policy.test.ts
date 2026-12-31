@@ -7,6 +7,7 @@ import { ERROR_POLICY, visibleActions } from './policy'
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'
 import { englishInstance } from '@/test-support/english-t'
+import { placeholderNames } from '@/test-support/translation-copy'
 
 /** A row with its sentence stripped off. This is everything two rows are allowed to share. */
 const waysOut = (policy: FallbackPolicy) => ({
@@ -67,7 +68,8 @@ describe('ERROR_POLICY', () => {
     const note = t(messageKey)
 
     expect(note, 'the row names a key the declaration does not hold').not.toBe(messageKey)
-    expect(note).not.toMatch(/\d|%\{/)
+    expect(placeholderNames(note), 'the note interpolates a value').toEqual([])
+    expect(note, 'the note names a distance').not.toMatch(/\d/)
   })
 
   it('offers a list the filters emptied only the way back out of them', () => {

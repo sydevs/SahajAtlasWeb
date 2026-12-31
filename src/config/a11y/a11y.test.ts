@@ -8,7 +8,7 @@ import { DECLARED_ENGLISH as snapshot } from '../translations'
 import { EN_A11Y, loadA11yStrings, withA11y } from './a11y'
 import context from './context.json'
 
-import { placeholderNames } from '@/test-support/placeholders'
+import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
 
 /**
  * The screen-reader files are machine-translated by whoever adds a key, with no translator to
@@ -54,12 +54,7 @@ const files = Object.entries(FILES).map(
   ([path, file]) => [path.replace(/^\.\/|\.json$/g, ''), file] as const,
 )
 
-const flatten = (node: unknown, prefix = ''): [string, string][] =>
-  typeof node === 'object' && node !== null
-    ? Object.entries(node).flatMap(([key, child]) => flatten(child, `${prefix}${key}.`))
-    : [[prefix.slice(0, -1), String(node)]]
-
-const english = new Map(flatten(EN_A11Y))
+const english = new Map(flattenCopy(EN_A11Y))
 
 const placeholders = (value: string) => placeholderNames(value).join()
 
@@ -70,7 +65,7 @@ describe('the screen-reader files', () => {
 
   it.each(files)('%s holds every English key and no other', (_locale, file) => {
     expect(
-      flatten(file)
+      flattenCopy(file)
         .map(([key]) => key)
         .sort(),
     ).toEqual([...english.keys()].sort())
@@ -79,7 +74,7 @@ describe('the screen-reader files', () => {
   it.each(files)(
     "%s keeps each English key's placeholders, and fills every value",
     (_locale, file) => {
-      const wrong = flatten(file).filter(
+      const wrong = flattenCopy(file).filter(
         ([key, value]) =>
           value.trim() === '' ||
           value.trim() !== value ||
@@ -92,16 +87,16 @@ describe('the screen-reader files', () => {
 
   it('describe every English key for the next translator', () => {
     expect(
-      flatten(context)
+      flattenCopy(context)
         .map(([key]) => key)
         .sort(),
     ).toEqual([...english.keys()].sort())
-    expect(flatten(context).filter(([, text]) => text.trim() === '')).toEqual([])
+    expect(flattenCopy(context).filter(([, text]) => text.trim() === '')).toEqual([])
   })
 
   it('leave the SahajCloud snapshot without an a11y group', () => {
     // The boundary: a string only a screen reader speaks lives here, never upstream.
-    expect(flatten(snapshot).filter(([key]) => key.split('.').includes('a11y'))).toEqual([])
+    expect(flattenCopy(snapshot).filter(([key]) => key.split('.').includes('a11y'))).toEqual([])
   })
 })
 
