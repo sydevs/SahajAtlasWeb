@@ -1256,6 +1256,12 @@ no-referrer`.
 
 ### Fixed
 
+- **Greek and Kannada text is in the widget's own typeface.** ([#763]) A visitor reading the atlas
+  in Greek or Kannada saw it in their system sans: the self-hosted faces carried no glyph for
+  either script. Each script now has a face of its own, served from the widget's origin like the
+  rest — `font-src` is unchanged, and no new origin enters your CSP. A browser still fetches only
+  the subsets it draws, so a page in any other language downloads exactly what it did before.
+
 - **The security check in a form is named in your page's language.** ([#759]) The frame holding
   the captcha was named "Security check" in English for every visitor, so a screen reader read one
   English phrase in the middle of a registration, a correction or a report being filled in in
@@ -2293,3 +2299,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
 [#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
+[#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763

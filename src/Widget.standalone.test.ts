@@ -297,6 +297,8 @@ const BARRELS = ['components/molecules/index.ts', 'components/organisms/index.ts
 
 /** What both entries load before they render. */
 const SHELL_PACKAGES = [
+  '@fontsource-variable/manrope',
+  '@fontsource-variable/noto-sans-kannada',
   '@fontsource-variable/raleway',
   '@fontsource-variable/rethink-sans',
   '@payloadcms/sdk',
