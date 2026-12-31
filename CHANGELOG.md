@@ -65,6 +65,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A page in a language other than English fetches its classes, places and copy once, not twice.**
+  An embed opening in, say, German asked SahajCloud for the class feed, the place tree and the
+  widget's own copy in English first and then again in German — three extra requests per page view,
+  two of them the largest reads the widget makes. It now asks for each in the language the page
+  opens in. An English page is unchanged, nothing looks or behaves differently, and there is no
+  parameter, origin, CSP or Permissions-Policy change.
 - **A button that shows only an icon names itself, and a notice holds its own next steps.** ([#749])
   Pointing at or focusing an icon-only button (Back, Close, Filters, the calendar's arrows, the × on
   a notice or on a chosen filter) shows its name in a small label beside it. Escape closes an open
