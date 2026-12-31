@@ -25,15 +25,18 @@ import { annotate, report } from './_ci-output.mjs'
 // `SENTRY_GAP_KIB` entry. A figure in the table below is the uncredentialed measurement unless
 // its line says credentialed, so a budget edit has to clear that figure plus the graph's own gap.
 
-// A budget sits about 3% above the payload of the day: loose enough to absorb a dependency patch
-// bump, tight enough that a newly-eager view still trips it. RATCHET IT DOWN whenever the payload
-// shrinks, or it re-accumulates the slack it just won. `SLACK_RATIO` enforces that rather than
-// trusting this comment to be read.
+// A budget sits just above the payload of the day, tight enough that a newly-eager view trips it.
+// RATCHET IT DOWN whenever the payload shrinks, or it re-accumulates the slack it just won.
+// `SLACK_RATIO` enforces that rather than trusting this comment to be read.
 
-// ⚠ `embed` holds more on purpose, since the #442 rows below. Under 1% spare most dependency
-// bumps collided with the gate, and React 19 and framer-motion 14 spent most of what those rows
-// won back. `src/Widget.standalone.test.ts` now names the eager graph's barrels and packages,
-// which that slack can no longer see. ⚠ `SLACK_RATIO` still bites at 15%.
+// ⚠ A dependency bump that collides with `embed` MOVES the figure rather than waiting for a
+// person: a change whose only product edit is dependency versions sets `embed` to the next whole
+// KiB above its own measured shipped figure, with a row below, and no further (owner decision,
+// 2026-12-31). Any other growth still asks. `scripts/AGENTS.md` § `pnpm size` holds the rule.
+
+// ⚠ `embed` carried extra spare for that collision from the #442 rows below until then, and the
+// rows read that way. ⚠ `SLACK_RATIO` still bites at 15%, and `src/Widget.standalone.test.ts`
+// names the eager graph's barrels and packages, which no amount of spare can see.
 
 // ⚠ `standalone` has no entry here, and must not get one. `main()` judges it against `embed`'s
 // SHIPPED figure, because the invariant worth holding is that the standalone shell ships no larger
@@ -47,6 +50,13 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   372      368.4/369.5  #748  embed only. The runtime half of the routine dependency batch,
+//                           fifteen packages, ten of them in the shell: @tanstack/react-query,
+//                           i18next and its detector, react-hook-form and its resolvers,
+//                           react-i18next, react-router, tailwind-merge, tailwind-variants and
+//                           zustand. Shipped 370.7/371.6 under Node 22.23.5: embed keeps 0.4 KiB
+//                           and standalone sits 1.0 under it. The next whole KiB above shipped
+//                           (owner decision, 2026-12-31)
 //   371      367.0/368.1  #281  embed only. The component rules reached the atoms every embed
 //                           loads: Button's dismiss size and colour (Alert and Chip draw their X
 //                           with it), the field context each input reads, one shared row for the
@@ -178,13 +188,13 @@ import { annotate, report } from './_ci-output.mjs'
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
   loader: 3.7,
-  embed: 371,
+  embed: 372,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph, in KiB, for a build
 // with no token to trigger it (`docs/rules/deployment.md`). It scales with chunk count rather than
-// bytes, so it is per-graph. Measured with the plugin at 11.27.0, built plain and then under
-// `ci.yml`'s dry run: standalone 366.976→369.268, loader 3.147→3.612, embed 368.100→370.234.
+// bytes, so it is per-graph. Measured with the plugin at 11.30.0, built plain and then under
+// `ci.yml`'s dry run: standalone 368.391→370.683, loader 3.146→3.612, embed 369.542→371.676.
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
 // moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.6 at 11 chunks, 2.1 at

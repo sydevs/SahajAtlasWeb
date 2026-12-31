@@ -7,7 +7,6 @@ import { resolve } from 'path'
 
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tsconfigPaths from 'vite-tsconfig-paths'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
@@ -188,6 +187,9 @@ export default defineConfig(({ command }) => ({
   // `SAHAJATLAS_URL` in its `.env.example`.
   server: { port: 5174, strictPort: true },
   preview: { port: 5174 },
+  // Vite resolves `@/*` from tsconfig.json itself since 8.4, and prints a hint on every run while
+  // `vite-tsconfig-paths` is installed beside it. `vitest.config.ts` sets the same option.
+  resolve: { tsconfigPaths: true },
   plugins: [
     cssInjectedByJsPlugin({
       injectCodeFunction: styleSink,
@@ -195,7 +197,6 @@ export default defineConfig(({ command }) => ({
       dev: { enableDev: true },
     }),
     react(),
-    tsconfigPaths(),
     // `loader` is the input key below, emitted as `loader.js` — the entry `auto.js` starts on
     // every page, and so the only one whose eager import graph is worth flattening. `widget`
     // (`embed.js`) is no longer fetched directly: the loader imports it dynamically once the

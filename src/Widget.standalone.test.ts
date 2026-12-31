@@ -176,8 +176,9 @@ const SOURCES = sourceFiles({ includeStories: true })
 /**
  * Payload's own live-preview hook is admin-only, and must stay behind the one lazy seam. The graph
  * walk above cannot see this — a package specifier resolves to nothing there — and nor can
- * `pnpm size`: 1.6 KiB gzipped vanishes inside the embed graph's spare budget while every host pays
- * for a hook only a CMS editor can trigger. Hence a closed list (`config/responsive.test.ts`).
+ * `pnpm size`: it weighs bytes, never names, so 1.6 KiB gzipped reads as growth from anywhere, and
+ * a dependency-only bump may raise the figure past it. Hence a closed list
+ * (`config/responsive.test.ts`).
  */
 describe('the Payload live-preview library', () => {
   const importers = SOURCES.filter((path) =>
@@ -353,7 +354,8 @@ describe('the organisms barrel', () => {
  * What an entry downloads BEFORE it renders: its static value imports, all the way down. Rolldown
  * places a module by which entries can reach it, not by which exports they use, so one import
  * through a tier barrel carries everything it re-exports — three fallbacks from the molecules
- * barrel once brought 30.9 KiB gz. ⚠ **`pnpm size` does not hold this**: its budget has headroom.
+ * barrel once brought 30.9 KiB gz. ⚠ **`pnpm size` does not hold this**: it weighs bytes, never
+ * names, and a dependency-only bump may raise `BUDGET_KIB.embed` itself.
  */
 describe.each([
   ['Widget.tsx', ['@r2wc/react-to-web-component']],

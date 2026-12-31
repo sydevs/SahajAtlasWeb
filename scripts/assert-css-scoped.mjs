@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
 import postcss from 'postcss'
+import { Visitor, parseSync } from 'vite'
 
 import { WIDGET_SCOPE, assertScoped } from './postcss-scope-widget.mjs'
 
@@ -41,56 +42,39 @@ const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 /**
  * Pulls out every stylesheet the injector embedded.
  *
- * ⚠ **There is no `<style>` tag to scan for any more (#236).** The widget renders in a shadow
- * root, so the build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of
- * appending a tag. The CSS is the first argument of that call: `vite.config.ts` passes a JSON
- * string, which the minifier re-quotes as a template literal.
+ * ⚠ **There is no `<style>` tag to scan for (#236).** The widget renders in a shadow root, so the
+ * build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of appending a tag.
  *
- * So the scan anchors on `INJECTION_MARKER` and takes the template literal opening the call that
- * follows it. Deliberately narrow: if the shape ever changes again this finds nothing, and
- * finding nothing fails the gate below rather than passing on an empty set.
+ * It parses the chunk, because how the sheet reaches the sink — an argument, a variable — is the
+ * minifier's choice. What holds is that the sheet is the one string with a `{` in the top-level
+ * statement carrying `INJECTION_MARKER`. `auditBuild` fails a chunk where that count is off.
  *
  * @param {string} source
  * @returns {string[]}
+ * @throws {Error} When the chunk does not parse.
  */
 export function extractInjectedCss(source) {
-  const found = []
-  const marker = ')(`'
-  let site = source.indexOf(INJECTION_MARKER)
+  const { program, errors } = parseSync('chunk.js', source)
 
-  while (site !== -1) {
-    const at = source.indexOf(marker, site)
+  // ⚠ `parseSync` RECOVERS rather than throws: an unreadable chunk comes back with an empty
+  // `program.body`, which the caller would otherwise report as an injector that changed shape —
+  // the wrong cause, and the kind #747 cost a release.
+  if (errors.length > 0) throw new Error(`does not parse — ${errors[0].message}`)
 
-    if (at === -1) break
+  /** @type {unknown[]} */
+  const values = []
 
-    const start = at + marker.length
-    let i = start
+  new Visitor({
+    Literal: ({ value }) => void values.push(value),
+    TemplateElement: ({ value }) => void values.push(value.cooked),
+  }).visit({
+    ...program,
+    body: program.body.filter(({ start, end }) =>
+      source.slice(start, end).includes(INJECTION_MARKER),
+    ),
+  })
 
-    // Walks forward to the closing backtick, stepping over any escaped
-    // backtick. This uses `indexOf`, not a character-by-character scan,
-    // because each string is about 150 KB.
-    for (;;) {
-      const end = source.indexOf('`', i)
-      const escape = source.indexOf('\\', i)
-
-      if (end === -1) break
-
-      if (escape !== -1 && escape < end) {
-        i = escape + 2
-        continue
-      }
-
-      i = end
-      break
-    }
-
-    // Undoes the escaping the bundler applied, to fit the CSS inside a
-    // template literal.
-    found.push(source.slice(start, i).replace(/\\(`|\$\{|\\)/g, '$1'))
-    site = source.indexOf(INJECTION_MARKER, i)
-  }
-
-  return found
+  return values.filter((value) => typeof value === 'string').filter((text) => text.includes('{'))
 }
 
 // `@font-face` carries no selector, so the scoping pass cannot touch it and `assertScoped` cannot
@@ -192,11 +176,9 @@ export function remLengths(root) {
  * How many injection sites a chunk holds.
  *
  * Every injection site carries one copy of the stringified sink, so the marker names
- * each one exactly once. That counts sites independently of how the CSS itself is quoted — the
- * extractor above only recognizes a template literal, and that shape is a minifier
- * artifact rather than a guaranteed contract. Without this separate count, a chunk whose
- * injection came out double-quoted would be skipped silently, and the `sheets === 0`
- * guard in `auditBuild` would stay quiet as long as some other chunk still matched.
+ * each one exactly once. That counts sites independently of where the minifier put the CSS, which
+ * is its artifact rather than a contract. Without this separate count, a chunk the extractor
+ * above could not read would be skipped silently.
  *
  * @param {string} source
  * @returns {number}
@@ -420,15 +402,8 @@ export function auditBuild(files, read, fail) {
   const declaredVars = new Set()
   const refsByFile = []
 
-  // Keyed by sheet, then read per injection — see `remFailures`.
-  const remByCss = new Map()
-  const injections = []
-
-  // The injector emits one copy of the same stylesheet per build entry, so the shared App chunk
-  // carries it twice, and re-parsing a roughly 150 KB string adds no coverage. The `sheets`
-  // counter still counts every copy — it only has to answer whether this gate found any CSS at
-  // all.
-  const checked = new Set()
+  // What check 4 found in each sheet — see `remFailures`.
+  const remByFile = []
 
   // A .css asset in the build output means the injector failed to inline
   // one stylesheet. Nothing hands that file to `src/styles/sheet.ts`, so no
@@ -440,30 +415,43 @@ export function auditBuild(files, read, fail) {
     fail(`${strayCss.join(', ')}: CSS emitted as a separate asset, outside what this gate reads`)
   }
 
-  let injectionSites = 0
-
   for (const file of files.filter((name) => name.endsWith('.js'))) {
     const source = read(file)
 
-    injectionSites += countInjectionSites(source)
-
+    // Ahead of the parse, because it reads the chunk as text: a chunk the parser cannot read is
+    // still checked for a font origin.
     for (const origin of forbiddenOrigins(source)) {
       fail(`${file} ships a request to ${origin} — the font must stay self-hosted`)
     }
 
-    for (const css of extractInjectedCss(source)) {
-      // `t.cssText`-style dynamic calls in the injector's runtime are not stylesheets.
-      if (!css.includes('{')) continue
+    const sites = countInjectionSites(source)
+    /** @type {string[]} */
+    let found = []
 
+    // Most chunks inject nothing, and parsing every one would only slow the build.
+    if (sites > 0) {
+      try {
+        found = extractInjectedCss(source)
+      } catch (error) {
+        fail(`${file}: ${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+    }
+
+    // Per chunk, so a string too many in one cannot hide a sheet missed in another.
+    if (found.length !== sites) {
+      fail(
+        `${file}: found ${found.length} stylesheet(s) but ${sites} injection site(s) — the injector ` +
+          `changed shape, so extractInjectedCss needs updating`,
+      )
+    }
+
+    for (const css of found) {
       sheets += 1
-      injections.push({ file, css })
-
-      if (checked.has(css)) continue
-      checked.add(css)
 
       const root = postcss.parse(css, { from: file })
 
-      remByCss.set(css, remLengths(root))
+      remByFile.push({ file, rem: remLengths(root) })
 
       const scope = scopeFailures(root)
       const vars = collectVars(root)
@@ -490,21 +478,11 @@ export function auditBuild(files, read, fail) {
 
   if (sheets === 0) {
     fail(
-      'found no injected CSS in dist/ — either the build emitted none, or the injector changed shape and this extractor needs updating',
+      'found no injected CSS in dist/ — either the build emitted none, or INJECTION_MARKER no longer names the sink',
     )
   }
 
-  if (sheets !== injectionSites) {
-    fail(
-      `found ${sheets} stylesheet(s) but ${injectionSites} injection site(s) — a chunk's CSS was not extracted, so it went unchecked`,
-    )
-  }
-
-  for (const failure of remFailures(
-    injections.map(({ file, css }) => ({ file, rem: remByCss.get(css) ?? [] })),
-  )) {
-    fail(failure)
-  }
+  for (const failure of remFailures(remByFile)) fail(failure)
 
   // No sheet carries a `rem`, so finding none is also what a detector the minifier had outgrown
   // would report. It must still find the one in a declaration written the way the build writes it.

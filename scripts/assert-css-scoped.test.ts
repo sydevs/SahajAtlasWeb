@@ -24,17 +24,18 @@ import scopeWidgetCss from './postcss-scope-widget.mjs'
  */
 
 /**
- * The stringified sink exactly as it reaches a chunk, read off `dist/assets/sheet-*.js`
- * (vite 8.4.2, rolldown 1.4.0). ⚠ The gate anchors on this text, so a paraphrase here would
- * test the fixture: re-read it off a build if `styleSink` in `vite.config.ts` changes.
+ * One injection site exactly as it reaches a chunk, read off `dist/assets/sheet-*.js` (vite 8.4.6,
+ * rolldown 1.6.0), with `sheet` standing where the CSS does. ⚠ A paraphrase here would test the
+ * fixture: re-read it off a build if `styleSink` in `vite.config.ts` changes.
  */
-const SINK =
-  '(function(){((e,t)=>{let n=globalThis,r=n.__syAtlasCss||={chunks:[],listeners:[]},' +
-  'i=t&&t.attributes,a=i&&i[`data-vite-dev-id`]||null,o=a?r.chunks.find(e=>e.id===a):void 0;' +
-  'o?o.css=e:r.chunks.push({id:a,css:e});for(let e of r.listeners)e()})'
+const site = (sheet: string) =>
+  `{let e=${sheet},t={},n=globalThis,r=n.__syAtlasCss||={chunks:[],listeners:[]},` +
+  'i=t&&t.attributes,a=i&&i[`data-vite-dev-id`]||null,' +
+  'o=a?r.chunks.find(e=>e.id===a):void 0;' +
+  'o?o.css=e:r.chunks.push({id:a,css:e});for(let e of r.listeners)e()}'
 
-/** One injection site: the minifier writes the sheet as a template literal. */
-const inject = (css: string) => `${SINK}(\`${css.replace(/[\\`]|\$\{/g, '\\$&')}\`,{})})();`
+/** The minifier writes the sheet as a template literal. */
+const inject = (css: string) => site(`\`${css.replace(/[\\`]|\$\{/g, '\\$&')}\``)
 
 /** The app's sheet in miniature: one of everything the gate reads, as the minifier spells it. */
 const APP =
@@ -397,15 +398,38 @@ describe('what the gate can read', () => {
     expect(failures[0]).toContain('found no injected CSS in dist/')
   })
 
-  // The template literal is a minifier's choice. Quoted any other way the sheet is skipped, and
-  // only the site count says so while another chunk still matches.
+  // Hoisted out of the sink's statement, the sheet is one the extractor cannot see, and only the
+  // site count says so.
   it('fails when a chunk injects a sheet it cannot extract', () => {
-    const quoted = `${SINK}(${JSON.stringify(APP)},{})})();`
-    const { failures } = audit({ ...GOOD, 'dist/assets/lightbox-C3AfJsM3.js': quoted })
+    const file = 'dist/assets/lightbox-C3AfJsM3.js'
+    const { failures } = audit({ ...GOOD, [file]: `var c=${JSON.stringify(APP)};${site('c')}` })
 
     expect(failures).toEqual([
-      expect.stringContaining('found 2 stylesheet(s) but 3 injection site(s)'),
+      expect.stringContaining(`${file}: found 0 stylesheet(s) but 1 injection site(s)`),
     ])
+  })
+
+  // A build-wide total would balance here: one sheet missed, one string too many.
+  it('counts per chunk, so two opposite mistakes cannot cancel out', () => {
+    const { failures } = audit({
+      ...GOOD,
+      'dist/assets/a.js': `var c=${JSON.stringify(APP)};${site('c')}`,
+      'dist/assets/b.js': site(`[${JSON.stringify(APP)},${JSON.stringify(CALENDAR)}]`),
+    })
+
+    expect(failures).toEqual([
+      expect.stringContaining('a.js: found 0 stylesheet(s) but 1 injection site(s)'),
+      expect.stringContaining('b.js: found 2 stylesheet(s) but 1 injection site(s)'),
+    ])
+  })
+
+  // The injector's shape is what the count mismatch names, so a chunk the parser could not read
+  // must report the parse instead: a wrong cause here is what #747 cost.
+  it('names the parse failure, not the injector, for a chunk it cannot read', () => {
+    const file = 'dist/assets/broken-C3AfJsM3.js'
+    const { failures } = audit({ ...GOOD, [file]: `${site('`x{`')} function(){} )` })
+
+    expect(failures).toEqual([expect.stringMatching(new RegExp(`^${file}: does not parse — .`))])
   })
 
   it('counts one site per sink, not per mention of the sink key', () => {
@@ -417,21 +441,26 @@ describe('what the gate can read', () => {
 })
 
 describe('extractInjectedCss', () => {
-  it('reads every sheet a chunk injects', () => {
-    expect(extractInjectedCss(`${inject(APP)}\n${inject(CALENDAR)}`)).toEqual([APP, CALENDAR])
-  })
-
-  it('undoes the escaping a template literal needs', () => {
-    const css = '.a\\:b{content:"`"}.c{content:"${x}"}'
-    const source = inject(css)
+  it('reads every sheet a chunk injects, unescaped', () => {
+    const escaped = '.a\\:b{content:"`"}.c{content:"${x}"}'
 
     // The fixture is only worth this if the escapes are really in the chunk.
-    expect(source).toContain('.a\\\\:b{content:"\\`"}.c{content:"\\${x}"}')
-    expect(extractInjectedCss(source)).toEqual([css])
+    expect(inject(escaped)).toContain('.a\\\\:b{content:"\\`"}.c{content:"\\${x}"}')
+    expect(extractInjectedCss(`${inject(APP)}\n${inject(escaped)}`)).toEqual([APP, escaped])
   })
 
-  it('finds nothing in a chunk with no sink, or with one it cannot read', () => {
+  // How the sheet is quoted, and how it reaches the sink, are both the minifier's choice.
+  it('reads a sheet passed as an argument, in plain quotes', () => {
+    const call = `((e,t)=>{${site('e')}})(${JSON.stringify(APP)},{});`
+
+    expect(extractInjectedCss(call)).toEqual([APP])
+  })
+
+  it('finds nothing in a chunk with no sink', () => {
     expect(extractInjectedCss(GOOD[EMBED])).toEqual([])
-    expect(extractInjectedCss(`${SINK}(${JSON.stringify(APP)},{})})();`)).toEqual([])
+  })
+
+  it('throws rather than reading an empty program out of a chunk that does not parse', () => {
+    expect(() => extractInjectedCss(`${site('`x{`')} function(){} )`)).toThrow(/does not parse/)
   })
 })

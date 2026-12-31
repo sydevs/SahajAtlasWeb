@@ -7,7 +7,7 @@ import { atlasConfigQuery } from '@/config/api/fetch'
 import embed from '@/config/embed'
 import { queryClient } from '@/config/query-client'
 import { useLocalePick } from '@/config/store'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // What the loader and SahajCloud would hand over: the host's list on its script, and the set
 // SahajCloud publishes. The menu draws nothing without both.
@@ -31,7 +31,7 @@ function offerLanguages() {
 const meta = {
   component: LanguageMenu,
   beforeEach: offerLanguages,
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
 } satisfies Meta<typeof LanguageMenu>
 
 export default meta
