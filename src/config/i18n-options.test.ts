@@ -7,9 +7,10 @@ import {
   i18nSharedOptions,
   listedLocales,
   localeList,
-  matchLocale,
   preferredLocale,
 } from './i18n-options'
+
+import { matchLocale } from '@/lib/shape/locale'
 
 // `i18n-options` is the side-effect-free config shared by the app's instance, `i18n.ts`, and the Storybook story instance.
 // So its Ruby-style `%{...}` interpolation, shared with SahajCloud, which owns every string, and its `en` fallback can never drift between the two.

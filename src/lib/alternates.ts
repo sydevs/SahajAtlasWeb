@@ -11,9 +11,8 @@ import type { RoutingMode } from '@/loader/config'
 import type { MountParts } from './mount'
 
 import { mountParts } from './mount'
+import { matchLocale } from './shape/locale'
 import { safeDecode } from './shape/path'
-
-import { matchLocale } from '@/config/i18n-options'
 
 /** A page as the host names it: an `hreflang` tag and an address, neither checked yet. */
 type AlternateRow = { tag: string; href: string }

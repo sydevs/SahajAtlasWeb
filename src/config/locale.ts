@@ -6,13 +6,13 @@ import {
   hostHtmlLangDetector,
   listedLocales,
   localeList,
-  matchLocale,
   preferredLocale,
 } from './i18n-options'
 import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 
 import { reportInternalError } from '@/lib/report'
+import { matchLocale } from '@/lib/shape/locale'
 
 /**
  * A host list's language: the page's `?locale=`, then its `<html lang>`, each only if listed, else
