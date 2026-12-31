@@ -189,10 +189,6 @@ export default defineConfig(({ command }) => ({
   server: { port: 5174, strictPort: true },
   preview: { port: 5174 },
   plugins: [
-    // shortcut: vite is pinned to 8.4.3, lift it when this plugin ships a release that builds
-    // under 8.4.4+. From 8.4.4 it reads a production build as dev mode and emits no injected
-    // stylesheet, which `pnpm build`'s assert:css step catches. Its peer range is `>8.0.0-0`,
-    // so a resolve takes the broken pair without a warning.
     cssInjectedByJsPlugin({
       injectCodeFunction: styleSink,
       relativeCSSInjection: true,

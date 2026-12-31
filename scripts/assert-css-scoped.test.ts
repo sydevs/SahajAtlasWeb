@@ -36,6 +36,13 @@ const SINK =
 /** One injection site: the minifier writes the sheet as a template literal. */
 const inject = (css: string) => `${SINK}(\`${css.replace(/[\\`]|\$\{/g, '\\$&')}\`,{})})();`
 
+/** The same site from rolldown 1.5 on (vite 8.4.4), which inlines the sink's call. */
+const injectInlined = (css: string) =>
+  `{let e=\`${css.replace(/[\\`]|\$\{/g, '\\$&')}\`,t={},n=globalThis,` +
+  'r=n.__syAtlasCss||={chunks:[],listeners:[]},i=t&&t.attributes,' +
+  'a=i&&i[`data-vite-dev-id`]||null,o=a?r.chunks.find(e=>e.id===a):void 0;' +
+  'o?o.css=e:r.chunks.push({id:a,css:e});for(let e of r.listeners)e()}'
+
 /** The app's sheet in miniature: one of everything the gate reads, as the minifier spells it. */
 const APP =
   '@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}' +
@@ -397,11 +404,11 @@ describe('what the gate can read', () => {
     expect(failures[0]).toContain('found no injected CSS in dist/')
   })
 
-  // The template literal is a minifier's choice. Quoted any other way the sheet is skipped, and
-  // only the site count says so while another chunk still matches.
+  // Where the sheet sits is a minifier's choice. Hoisted out of the sink's statement it is skipped,
+  // and only the site count says so while another chunk still matches.
   it('fails when a chunk injects a sheet it cannot extract', () => {
-    const quoted = `${SINK}(${JSON.stringify(APP)},{})})();`
-    const { failures } = audit({ ...GOOD, 'dist/assets/lightbox-C3AfJsM3.js': quoted })
+    const hoisted = `var c=${JSON.stringify(APP)};${SINK}(c,{})})();`
+    const { failures } = audit({ ...GOOD, 'dist/assets/lightbox-C3AfJsM3.js': hoisted })
 
     expect(failures).toEqual([
       expect.stringContaining('found 2 stylesheet(s) but 3 injection site(s)'),
@@ -417,21 +424,24 @@ describe('what the gate can read', () => {
 })
 
 describe('extractInjectedCss', () => {
-  it('reads every sheet a chunk injects', () => {
-    expect(extractInjectedCss(`${inject(APP)}\n${inject(CALENDAR)}`)).toEqual([APP, CALENDAR])
-  })
-
-  it('undoes the escaping a template literal needs', () => {
-    const css = '.a\\:b{content:"`"}.c{content:"${x}"}'
-    const source = inject(css)
+  // Rolldown 1.5 moved the sheet from an argument to a variable, and a gate that matched only
+  // the first shape held vite back at 8.4.3.
+  it.each([
+    ['passed to the sink', inject],
+    ['inlined beside it', injectInlined],
+  ])('reads every sheet a chunk injects, unescaped, when it is %s', (_shape, write) => {
+    const escaped = '.a\\:b{content:"`"}.c{content:"${x}"}'
 
     // The fixture is only worth this if the escapes are really in the chunk.
-    expect(source).toContain('.a\\\\:b{content:"\\`"}.c{content:"\\${x}"}')
-    expect(extractInjectedCss(source)).toEqual([css])
+    expect(write(escaped)).toContain('.a\\\\:b{content:"\\`"}.c{content:"\\${x}"}')
+    expect(extractInjectedCss(`${write(APP)}\n${write(escaped)}`)).toEqual([APP, escaped])
   })
 
-  it('finds nothing in a chunk with no sink, or with one it cannot read', () => {
+  it('reads a sheet the minifier quoted as a plain string', () => {
+    expect(extractInjectedCss(`${SINK}(${JSON.stringify(APP)},{})})();`)).toEqual([APP])
+  })
+
+  it('finds nothing in a chunk with no sink', () => {
     expect(extractInjectedCss(GOOD[EMBED])).toEqual([])
-    expect(extractInjectedCss(`${SINK}(${JSON.stringify(APP)},{})})();`)).toEqual([])
   })
 })

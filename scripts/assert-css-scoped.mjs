@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
 import postcss from 'postcss'
+import { Visitor, parseSync } from 'vite'
 
 import { WIDGET_SCOPE, assertScoped } from './postcss-scope-widget.mjs'
 
@@ -43,54 +44,33 @@ const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
  *
  * ⚠ **There is no `<style>` tag to scan for any more (#236).** The widget renders in a shadow
  * root, so the build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of
- * appending a tag. The CSS is the first argument of that call: `vite.config.ts` passes a JSON
- * string, which the minifier re-quotes as a template literal.
+ * appending a tag.
  *
- * So the scan anchors on `INJECTION_MARKER` and takes the template literal opening the call that
- * follows it. Deliberately narrow: if the shape ever changes again this finds nothing, and
- * finding nothing fails the gate below rather than passing on an empty set.
+ * It parses the chunk, because where the sheet sits is the minifier's choice: rolldown 1.4 passed
+ * it to the sink as an argument, and 1.5 inlined the call and made it a variable. Both leave it in
+ * the top-level statement that holds `INJECTION_MARKER`, as the one string there with a `{`. A
+ * statement holding more or fewer fails `auditBuild`'s count against `countInjectionSites`.
  *
  * @param {string} source
  * @returns {string[]}
  */
 export function extractInjectedCss(source) {
-  const found = []
-  const marker = ')(`'
-  let site = source.indexOf(INJECTION_MARKER)
+  // Most chunks inject nothing, and parsing every one would only slow the build.
+  if (!source.includes(INJECTION_MARKER)) return []
 
-  while (site !== -1) {
-    const at = source.indexOf(marker, site)
+  const { program } = parseSync('chunk.js', source)
 
-    if (at === -1) break
+  return program.body.flatMap((statement) => {
+    /** @type {string[]} */
+    const strings = []
 
-    const start = at + marker.length
-    let i = start
+    new Visitor({
+      Literal: ({ value }) => void (typeof value === 'string' && strings.push(value)),
+      TemplateElement: ({ value }) => void strings.push(value.cooked ?? ''),
+    }).visit({ ...program, body: [statement] })
 
-    // Walks forward to the closing backtick, stepping over any escaped
-    // backtick. This uses `indexOf`, not a character-by-character scan,
-    // because each string is about 150 KB.
-    for (;;) {
-      const end = source.indexOf('`', i)
-      const escape = source.indexOf('\\', i)
-
-      if (end === -1) break
-
-      if (escape !== -1 && escape < end) {
-        i = escape + 2
-        continue
-      }
-
-      i = end
-      break
-    }
-
-    // Undoes the escaping the bundler applied, to fit the CSS inside a
-    // template literal.
-    found.push(source.slice(start, i).replace(/\\(`|\$\{|\\)/g, '$1'))
-    site = source.indexOf(INJECTION_MARKER, i)
-  }
-
-  return found
+    return strings.includes(INJECTION_MARKER) ? strings.filter((text) => text.includes('{')) : []
+  })
 }
 
 // `@font-face` carries no selector, so the scoping pass cannot touch it and `assertScoped` cannot
@@ -192,11 +172,10 @@ export function remLengths(root) {
  * How many injection sites a chunk holds.
  *
  * Every injection site carries one copy of the stringified sink, so the marker names
- * each one exactly once. That counts sites independently of how the CSS itself is quoted — the
- * extractor above only recognizes a template literal, and that shape is a minifier
- * artifact rather than a guaranteed contract. Without this separate count, a chunk whose
- * injection came out double-quoted would be skipped silently, and the `sheets === 0`
- * guard in `auditBuild` would stay quiet as long as some other chunk still matched.
+ * each one exactly once. That counts sites independently of where the minifier put the CSS, which
+ * is its artifact rather than a contract. Without this separate count, a chunk the extractor
+ * above could not read would be skipped silently, and the `sheets === 0` guard in `auditBuild`
+ * would stay quiet as long as some other chunk still matched.
  *
  * @param {string} source
  * @returns {number}
@@ -452,9 +431,6 @@ export function auditBuild(files, read, fail) {
     }
 
     for (const css of extractInjectedCss(source)) {
-      // `t.cssText`-style dynamic calls in the injector's runtime are not stylesheets.
-      if (!css.includes('{')) continue
-
       sheets += 1
       injections.push({ file, css })
 
