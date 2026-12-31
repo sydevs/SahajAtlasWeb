@@ -985,7 +985,7 @@ no-referrer`.
   now reads your page's own `<link rel="alternate" hreflang>` rows and sends the addresses on your
   site, with their languages, in the report it already files. Query strings and fragments are never
   sent. Where your page prints no such rows, list the pages in the new `alternates` script
-  parameter: `alternates=fr|/fr/cours de|/de/kurse`, percent-encoded. A page that names none
+  parameter: `alternates=fr|/fr/cours nl|/nl/lessen`, percent-encoded. A page that names none
   reports what it did before, and neither your CSP nor your Permissions Policy changes.
 - **`locale` can list several languages, and then the atlas offers a language button.** ([#739])
   `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in

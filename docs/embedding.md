@@ -509,11 +509,18 @@ of them from two places, and guesses at nothing:
    only on the page at your `base`, since on a deep link they describe that route.
 2. **`alternates` on the script URL**, where your page prints no such rows. It is one parameter: a
    space-separated list of `<hreflang>|<url>` pairs, each URL absolute or starting with `/`.
-   Percent-encode the whole value once:
+   Percent-encode the whole value once.
+
+As you write it, two pairs — French at `/fr/cours`, Dutch at `https://site.org/nl/lessen`:
 
 ```
-alternates=fr|/fr/cours de|https://site.org/de/kurse
-alternates=fr%7C%2Ffr%2Fcours%20de%7Chttps%3A%2F%2Fsite.org%2Fde%2Fkurse
+alternates=fr|/fr/cours nl|https://site.org/nl/lessen
+```
+
+As it goes on the script URL:
+
+```
+alternates=fr%7C%2Ffr%2Fcours%20nl%7Chttps%3A%2F%2Fsite.org%2Fnl%2Flessen
 ```
 
 A page named in both is sent once. A row is skipped, and the rest still sent, when its address is
