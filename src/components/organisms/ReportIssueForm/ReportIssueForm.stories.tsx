@@ -37,13 +37,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 // What a visitor does: say what is wrong, then press Send once the security check has answered.
-const describeAndSend = async (canvasElement: HTMLElement) => {
+const describeAndSend = async (
+  canvasElement: HTMLElement,
+  message = 'The Tuesday class has moved to a new room.',
+) => {
   const canvas = within(canvasElement)
 
-  await userEvent.type(
-    await canvas.findByLabelText('What went wrong?'),
-    'The Tuesday class has moved to a new room.',
-  )
+  await userEvent.type(await canvas.findByLabelText('What went wrong?'), message)
 
   const send = await canvas.findByRole('button', { name: 'Send report' })
 
@@ -94,19 +94,18 @@ export const SecurityCheckBlocked: Story = {
 }
 
 /**
- * The report did not go through: one line above the buttons says so, and what the visitor wrote
- * stays in the fields for another try.
+ * SahajCloud refused the report, here over the link in it: the line above the buttons says what to
+ * change, and what the visitor wrote stays in the fields for another try.
  */
 export const Refused: Story = {
   parameters: { ...OWN_FRAME_STORY },
-  beforeEach: refuseSubmissions('captcha_unavailable'),
+  beforeEach: refuseSubmissions('urls_not_allowed'),
   play: async ({ canvasElement }) => {
-    const canvas = await describeAndSend(canvasElement)
+    const message = 'The Tuesday class has moved, see https://example.org/classes for where.'
+    const canvas = await describeAndSend(canvasElement, message)
 
-    await expect(await canvas.findByRole('alert')).toBeVisible()
-    await expect(canvas.getByLabelText('What went wrong?')).toHaveValue(
-      'The Tuesday class has moved to a new room.',
-    )
+    await expect(await canvas.findByText(/Links are not allowed/)).toBeVisible()
+    await expect(canvas.getByLabelText('What went wrong?')).toHaveValue(message)
   },
 }
 
