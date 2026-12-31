@@ -42,14 +42,12 @@ const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 /**
  * Pulls out every stylesheet the injector embedded.
  *
- * ⚠ **There is no `<style>` tag to scan for any more (#236).** The widget renders in a shadow
- * root, so the build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of
- * appending a tag.
+ * ⚠ **There is no `<style>` tag to scan for (#236).** The widget renders in a shadow root, so the
+ * build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of appending a tag.
  *
- * It parses the chunk, because where the sheet sits is the minifier's choice: rolldown 1.4 passed
- * it to the sink as an argument, and 1.5 inlined the call and made it a variable. Both leave it in
- * the top-level statement that holds `INJECTION_MARKER`, as the one string there with a `{`. A
- * statement holding more or fewer fails `auditBuild`'s count against `countInjectionSites`.
+ * It parses the chunk, because how the sheet reaches the sink — an argument, a variable — is the
+ * minifier's choice. What holds is that the sheet is the one string with a `{` in the top-level
+ * statement carrying `INJECTION_MARKER`. `auditBuild` fails a chunk where that count is off.
  *
  * @param {string} source
  * @returns {string[]}
@@ -59,18 +57,20 @@ export function extractInjectedCss(source) {
   if (!source.includes(INJECTION_MARKER)) return []
 
   const { program } = parseSync('chunk.js', source)
+  /** @type {unknown[]} */
+  const values = []
 
-  return program.body.flatMap((statement) => {
-    /** @type {string[]} */
-    const strings = []
-
-    new Visitor({
-      Literal: ({ value }) => void (typeof value === 'string' && strings.push(value)),
-      TemplateElement: ({ value }) => void strings.push(value.cooked ?? ''),
-    }).visit({ ...program, body: [statement] })
-
-    return strings.includes(INJECTION_MARKER) ? strings.filter((text) => text.includes('{')) : []
+  new Visitor({
+    Literal: ({ value }) => void values.push(value),
+    TemplateElement: ({ value }) => void values.push(value.cooked),
+  }).visit({
+    ...program,
+    body: program.body.filter(({ start, end }) =>
+      source.slice(start, end).includes(INJECTION_MARKER),
+    ),
   })
+
+  return values.filter((value) => typeof value === 'string').filter((text) => text.includes('{'))
 }
 
 // `@font-face` carries no selector, so the scoping pass cannot touch it and `assertScoped` cannot
@@ -174,8 +174,7 @@ export function remLengths(root) {
  * Every injection site carries one copy of the stringified sink, so the marker names
  * each one exactly once. That counts sites independently of where the minifier put the CSS, which
  * is its artifact rather than a contract. Without this separate count, a chunk the extractor
- * above could not read would be skipped silently, and the `sheets === 0` guard in `auditBuild`
- * would stay quiet as long as some other chunk still matched.
+ * above could not read would be skipped silently.
  *
  * @param {string} source
  * @returns {number}
@@ -419,18 +418,24 @@ export function auditBuild(files, read, fail) {
     fail(`${strayCss.join(', ')}: CSS emitted as a separate asset, outside what this gate reads`)
   }
 
-  let injectionSites = 0
-
   for (const file of files.filter((name) => name.endsWith('.js'))) {
     const source = read(file)
+    const found = extractInjectedCss(source)
+    const sites = countInjectionSites(source)
 
-    injectionSites += countInjectionSites(source)
+    // Per chunk, so a string too many in one cannot hide a sheet missed in another.
+    if (found.length !== sites) {
+      fail(
+        `${file}: found ${found.length} stylesheet(s) but ${sites} injection site(s) — the injector ` +
+          `changed shape, so extractInjectedCss needs updating`,
+      )
+    }
 
     for (const origin of forbiddenOrigins(source)) {
       fail(`${file} ships a request to ${origin} — the font must stay self-hosted`)
     }
 
-    for (const css of extractInjectedCss(source)) {
+    for (const css of found) {
       sheets += 1
       injections.push({ file, css })
 
@@ -466,13 +471,7 @@ export function auditBuild(files, read, fail) {
 
   if (sheets === 0) {
     fail(
-      'found no injected CSS in dist/ — either the build emitted none, or the injector changed shape and this extractor needs updating',
-    )
-  }
-
-  if (sheets !== injectionSites) {
-    fail(
-      `found ${sheets} stylesheet(s) but ${injectionSites} injection site(s) — a chunk's CSS was not extracted, so it went unchecked`,
+      'found no injected CSS in dist/ — either the build emitted none, or INJECTION_MARKER no longer names the sink',
     )
   }
 
