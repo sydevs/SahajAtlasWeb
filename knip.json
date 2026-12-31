@@ -24,12 +24,12 @@
   // build. Each site carries its own reason. knip also always ignores its own `@alias`, which
   // marks a deliberate second name for one value.
   "tags": ["-typecheckOnly", "-chunkAnchor"],
+  // `circle-flags` sat here too, for the `circle-flags/package.json` specifier
+  // `scripts/circle-flags.mjs` resolves by name. knip reads that specifier itself now and hints
+  // the entry away; re-add it with its reason if a knip release stops seeing it.
   "ignoreDependencies": [
     // `scripts/check-a11y.mjs` reads `node_modules/axe-core/axe.min.js` as a path, to serve
     // axe's own bundle to the page it audits.
-    "axe-core",
-    // `scripts/circle-flags.mjs` resolves `circle-flags/package.json` by name and emits the
-    // package's country SVGs at `/flags/*`.
-    "circle-flags"
+    "axe-core"
   ]
 }
