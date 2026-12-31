@@ -228,7 +228,8 @@ export const Today = eventCase(mockEventToday)
 - `tags: ['!manifest']`, written out: a view is a screen, not a part to build with, so it stays out
   of the component list agents read.
 - Wrap the view in `<ViewStory example={…} path={…} seed={…} state={…} surface={surface}>`. Pass
-  the case's own `path`: the not-found ladder walks it.
+  the case's own `path`: the not-found ladder walks it. `seed` is handed `(client, locale)` — key
+  every locale-keyed entry on that locale, never on a hook the case reads for itself.
 - A view's own fallbacks are stories of that view — `Loading`, `Empty`, its not-found flavour. The
   fetch failures every view shares (offline, server, config, unknown) are shown once, on
   `Organisms/Fallbacks`, not per view.

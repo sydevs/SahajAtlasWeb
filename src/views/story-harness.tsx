@@ -59,9 +59,10 @@ const storyDrawerControl = (path: string | undefined) => ({
 export type ViewHarnessProps = {
   /** The active use-case key — remounts and re-seeds when it changes. */
   seedKey: string
-  /** Populates the isolated query client with the case's mock data. Omit for a case
-   *  that renders no view (an error case, which throws before any query is read). */
-  seed?: (client: QueryClient) => void
+  /** Populates the isolated query client with the case's mock data, under the locale every
+   *  locale-keyed key takes (`useServedLocale`). Omit for a case that renders no view (an error
+   *  case, which throws before any query is read). */
+  seed?: (client: QueryClient, locale: string) => void
   /**
    * Widget mode, defaulting to what `surface` implies. **Partial**, so a story overrides only
    * the axis it is about — spelling the whole shape to vary one field silently pins the others,
@@ -261,10 +262,10 @@ export function ViewHarness({
     c.setQueryData(regionsQuery(locale).queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
     useApproxLocation.setState({ location: mockApproxLocation })
-    seed?.(c)
+    seed?.(c, locale)
 
     return c
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds only when the case changes: `seed` is a fresh closure each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds only when the case changes: `seed` is a fresh closure each render, and Storybook's instance is English-only
   }, [seedKey])
 
   // Keyed on the case, so switching it remounts the view, which re-frames the map, while the

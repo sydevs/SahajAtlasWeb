@@ -629,10 +629,23 @@ const screenLocaleNames = (source: ts.SourceFile): Set<string> => {
   return names
 }
 
+/**
+ * The one scan here that reaches a STORY, since a story seeds the keys a view then reads: the
+ * harness hands its seed the served locale, so one reaching for `useLocale()` instead would seed a
+ * key nothing reads. Every other scan in this file keeps the narrower set, which is its own
+ * (`test-support/source-tree.ts`).
+ */
+const screenLocaleSources = (): ts.SourceFile[] => [
+  ...parsed.values(),
+  ...sourceFiles({ includeStories: true })
+    .filter((path) => /\.stories\.tsx?$/.test(path))
+    .map((path) => parseSource(path)),
+]
+
 const screenLocaleReads = (): string[] => {
   const sites: string[] = []
 
-  for (const source of parsed.values()) {
+  for (const source of screenLocaleSources()) {
     const names = screenLocaleNames(source)
 
     if (!names.size) continue

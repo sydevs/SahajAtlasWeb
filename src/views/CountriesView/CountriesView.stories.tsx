@@ -8,7 +8,6 @@ import { SeedSearchParams } from '@/storybook'
 import { LOADING, NO_ERROR, VIEW_META, ViewStory, mockEventVariants } from '@/views/story-harness'
 import { countriesQuery } from '@/config/api'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { eventsQuery } from '@/config/api'
 import { useApproxLocation } from '@/config/store'
 import { filtersFromParams } from '@/lib/shape'
@@ -41,12 +40,10 @@ function CountriesCase({
   online,
   surface,
 }: ViewArgs & { location: ApproxLocation | null; state: StoryFallbackArg; online: boolean }) {
-  const locale = useServedLocale()
-
   return (
     <ViewStory
       example={`${JSON.stringify(location)}·${online}`}
-      seed={(client: QueryClient) => {
+      seed={(client: QueryClient, locale: string) => {
         client.setQueryData<RegionListItem[]>(countriesQuery(locale).queryKey, mockCountries)
         useApproxLocation.setState({ location, dismissed: false })
 

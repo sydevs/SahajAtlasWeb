@@ -16,7 +16,6 @@ import {
   mockEventVariants,
 } from '@/views/story-harness'
 import { SearchView } from '@/views/SearchView/SearchView'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { eventsQuery } from '@/config/api'
 import { NEARBY_KM, filtersFromParams, parseCenter } from '@/lib/shape'
 
@@ -110,7 +109,6 @@ function SearchCase({
   state,
   surface,
 }: ViewArgs & { example: Example; state: StoryFallbackArg }) {
-  const locale = useServedLocale()
   // `Empty` strips the results and leaves the query, so the header, the pills and the distance
   // boundary stay exactly as the case had them.
   const events = state === EMPTY ? [] : example.events
@@ -122,7 +120,7 @@ function SearchCase({
     <ViewStory
       example={example.search}
       path="/search"
-      seed={(client: QueryClient) => {
+      seed={(client: QueryClient, locale: string) => {
         // Seed this case's list under EVERY case's key: `SeedSearchParams` lands one render in,
         // so moving between stories re-creates the client while the previous case's URL is still
         // live, and a miss on that first render would fire a real request at the absent backend.

@@ -9,7 +9,6 @@ import { SeedSearchParams } from '@/storybook'
 import { VIEW_META, ViewHarness } from '@/views/story-harness'
 import { FilterView } from '@/views/FilterView/FilterView'
 import { geojsonQuery } from '@/config/api'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { mockEventSlim } from '@/mocks/events'
 import { mockGeojson } from '@/mocks/regions'
 
@@ -54,14 +53,13 @@ function FilterCase({
   night,
   surface,
 }: ViewArgs & { search: string; path: string; night: boolean }) {
-  const locale = useServedLocale()
   // Stable per case, so `SeedSearchParams` seeds once rather than on every render.
   const params = useMemo(() => new URLSearchParams(search), [search])
 
   return (
     <ViewHarness
       path={path}
-      seed={(client: QueryClient) => {
+      seed={(client: QueryClient, locale: string) => {
         if (night) client.setQueryData(geojsonQuery(locale).queryKey, withNightClass())
       }}
       seedKey={`filter-${search}-${path}-${night}`}
