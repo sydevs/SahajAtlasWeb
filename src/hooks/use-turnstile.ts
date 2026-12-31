@@ -285,8 +285,8 @@ export function useTurnstile(): UseTurnstile {
 
   // Re-mounting on a theme or language change is deliberate: Turnstile bakes both in at render
   // time, so the frame carries them in its URL and the teardown drops the unsolved token with it.
-  // shortcut: `languageCode` is the base tag, so two offered locales sharing one would leave the
-  // frame's accessible name in the first; revisit when `availableLocales` offers such a pair.
+  // shortcut: the base tag alone, so two offered locales sharing one but not their a11y file would
+  // leave the frame's name in the first; name the full tag once such a pair is offered.
   useEffect(() => {
     const slot = challengeRef.current
 

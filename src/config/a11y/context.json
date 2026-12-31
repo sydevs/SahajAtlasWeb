@@ -6,7 +6,7 @@
     "loading": "Read for every loading spinner.",
     "finding_classes": "Read once while a list of places or classes is loading, in place of the placeholder rows drawn on screen.",
     "expanded_map": "Names the dialog that the “Expand map” button on a small embed opens, holding the whole atlas. The atlas panel inside it is named after the atlas itself, so this one says what was opened, and a screen reader can tell the two apart.",
-    "security_check": "Names the frame holding the security check a visitor passes before sending a form — registering for a class, correcting one, or reporting a problem. It is only on screen while the check asks the visitor to tick a box, and a screen reader reads this to say what that box belongs to."
+    "security_check": "Names the frame holding the security check a visitor passes before sending a form — registering for a class, correcting one, or reporting a problem. It is on screen only while the check asks the visitor to tick a box."
   },
   "event": {
     "view_photo": "Names a photo in an event’s image gallery that has no description of its own; activating it opens the photo full size.",

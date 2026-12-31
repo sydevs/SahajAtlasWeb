@@ -21,8 +21,8 @@ let languageCode = 'cs'
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme }) }))
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ languageCode }) }))
-// A marker rather than the English, so the frame's name can only come from the key: boot English
-// spells this one `Security check`, which the hardcoded string it replaces also spelled.
+// A marker rather than the English, so the frame's name can only come from the key — the boot
+// English for this one is `Security check`, which a name owing nothing to the key would also read.
 vi.mock('@/config/i18n', () => ({ default: { t: (key: string) => `translated:${key}` } }))
 
 let container: HTMLDivElement
@@ -35,12 +35,17 @@ function Probe() {
   return <div ref={hook.challengeRef} />
 }
 
-/** Mounts a form-side consumer, so the frame is appended the way a real view appends it. */
+/**
+ * Mounts a form-side consumer, so the frame is appended the way a real view appends it. The root
+ * comes back for the cases that re-render on it.
+ */
 async function mount(node = <Probe />) {
   const root = createRoot(container)
 
   await act(async () => root.render(node))
   cleanup = () => act(() => root.unmount())
+
+  return root
 }
 
 const frame = () => container.querySelector('iframe')
@@ -350,10 +355,7 @@ describe('useTurnstile', () => {
   })
 
   it('re-mounts the frame on a theme change, dropping the unsolved token with it', async () => {
-    const root = createRoot(container)
-
-    await act(async () => root.render(<Probe />))
-    cleanup = () => act(() => root.unmount())
+    const root = await mount()
 
     fromFrame({ type: 'token', token: 'tok-light' })
 
@@ -369,10 +371,7 @@ describe('useTurnstile', () => {
   })
 
   it('keeps the frame, and the solved token, across a re-render', async () => {
-    const root = createRoot(container)
-
-    await act(async () => root.render(<Probe />))
-    cleanup = () => act(() => root.unmount())
+    const root = await mount()
 
     fromFrame({ type: 'token', token: 'tok-1' })
 
