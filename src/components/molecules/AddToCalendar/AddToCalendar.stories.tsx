@@ -5,7 +5,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 // This is not in the molecules barrel, since it would go eager. Import it from the co-located file.
 import { AddToCalendar } from '@/components/molecules/AddToCalendar/AddToCalendar'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // A weekly Wednesday 19:30-20:45 class in Prague, with a cancelled week.
 // This shape exercises RRULE, EXDATE, and TZID in the downloaded file.
@@ -41,7 +41,7 @@ const meta = {
       calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJldg.s1gn.ics',
     },
   },
-  parameters: { frame: 'panel', ...OVERLAY_STORY },
+  parameters: { frame: 'panel', ...OWN_FRAME_STORY },
 } satisfies Meta<typeof AddToCalendar>
 
 export default meta

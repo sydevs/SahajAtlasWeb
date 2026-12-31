@@ -12,7 +12,7 @@ import {
   ModalFooter,
 } from '@/components/atoms/Modal/Modal'
 import { InputField } from '@/components/molecules/InputField'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const meta = {
   component: Modal,
@@ -64,4 +64,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /** The dialog already open; its close button, Escape and the Send button all dismiss it. */
-export const Open: Story = { parameters: { ...OVERLAY_STORY }, args: { open: true } }
+export const Open: Story = { parameters: { ...OWN_FRAME_STORY }, args: { open: true } }

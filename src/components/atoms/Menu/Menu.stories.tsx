@@ -4,7 +4,7 @@ import { CalendarPlus, ChevronDown, MessageCircle, Navigation, Phone } from 'luc
 
 import { Button } from '@/components/atoms/Button'
 import { Menu } from '@/components/atoms/Menu'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const meta = {
   component: Menu,
@@ -90,4 +90,4 @@ export const Contact: Story = {
 }
 
 /** The menu already open. */
-export const Open: Story = { parameters: OVERLAY_STORY, args: { defaultOpen: true } }
+export const Open: Story = { parameters: OWN_FRAME_STORY, args: { defaultOpen: true } }
