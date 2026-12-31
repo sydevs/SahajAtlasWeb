@@ -17,4 +17,9 @@ storyI18n.use(initReactI18next).init({
   resources: bootResources,
 })
 
-export default storyI18n
+// The toolbar's Direction, in English either way. A second instance, not a `DirectionProvider`:
+// the whole-widget story's `App` mounts its own `Providers`, which asks i18n for the direction.
+export const STORY_I18N = {
+  ltr: storyI18n,
+  rtl: Object.assign(storyI18n.cloneInstance(), { dir: () => 'rtl' as const }),
+}

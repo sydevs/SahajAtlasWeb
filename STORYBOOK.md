@@ -250,6 +250,8 @@ case's own canvas, not on this page.
 
 - **Theme** (toolbar): light or dark, through the same `applyTheme` seam the app uses. Route
   colours through semantic tokens so both read.
+- **Direction** (toolbar): left to right or right to left, as the page language sets it in an
+  embed. The words stay English.
 - **Brand palette** (toolbar): tenant presets through the production `applyPalette`.
 - **Backgrounds** (Storybook's own menu): the host pages a widget may sit on. With none chosen a
   component sits on the widget's own background.

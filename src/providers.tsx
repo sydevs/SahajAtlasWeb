@@ -2,7 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { HelmetProvider } from 'react-helmet-async'
 import { LazyMotion, MotionConfig, domMin } from 'framer-motion'
 import { StrictMode } from 'react'
+import { useTranslation } from 'react-i18next'
 
+import { DirectionProvider } from './components/atoms/direction'
 import { queryClient } from './config/query-client'
 import { usePrefersReducedMotion } from './hooks/use-reduced-motion'
 
@@ -19,6 +21,17 @@ function ReducedMotion({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * The page language's reading direction, for Radix and `useDirection`. Here rather than beside a
+ * root's `dir`, because the embed (`Widget.tsx`) and the standalone site (`App.tsx`) each write
+ * their own, and the report dialog sits outside `AppShell`.
+ */
+function ReadingDirection({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation()
+
+  return <DirectionProvider dir={i18n.dir()}>{children}</DirectionProvider>
+}
+
+/**
  * All of framer-motion this app ships: an `m.*` draws its engine from here, where a `motion.*` one
  * bundles every feature — 17.5 KiB gz more eager graph. ⚠ **`domMin` is `initial`, `animate`, `exit`
  * and `transition`, only**: a `whileHover`, `drag` or `layout` prop renders and does nothing — move
@@ -26,7 +39,7 @@ function ReducedMotion({ children }: { children: React.ReactNode }) {
  */
 const MOTION_FEATURES = domMin
 
-// No Radix provider is mounted here — links route through react-router's own
+// No Radix provider but the direction's is mounted here — links route through react-router's own
 // <Link>/useNavigate, and each Radix overlay (Dialog/Select) is given a `container`
 // pointing at the widget wrapper so it portals inside the brand-themed,
 // light/dark-scoped root rather than to document.body. ⚠ Tooltip is the one primitive
@@ -37,7 +50,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <HelmetProvider>
           <LazyMotion strict features={MOTION_FEATURES}>
-            <ReducedMotion>{children}</ReducedMotion>
+            <ReducedMotion>
+              <ReadingDirection>{children}</ReadingDirection>
+            </ReducedMotion>
           </LazyMotion>
         </HelmetProvider>
       </QueryClientProvider>
