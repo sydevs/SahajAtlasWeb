@@ -5,7 +5,8 @@
   "common": {
     "loading": "Se încarcă…",
     "finding_classes": "Căutăm cursuri…",
-    "expanded_map": "Hartă"
+    "expanded_map": "Hartă",
+    "security_check": "Verificare de securitate"
   },
   "event": {
     "view_photo": "Vezi fotografia",

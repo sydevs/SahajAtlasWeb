@@ -170,6 +170,21 @@ type Resolved = {
   byPage: Map<number | undefined, EventDisplayStrings>
 }
 
+// Every caller in one render pass reads this one reading, so no page resolves either side of a
+// bucket edge and then reads from both (#756). A microtask ends the pass, and the next render
+// reads the clock again. shortcut: a concurrent render that yields re-reads it mid-pass; carry
+// the reading in context if a page is ever seen straddling an edge again.
+let passClock = 0
+
+const renderClock = () => {
+  if (passClock === 0) {
+    passClock = Date.now()
+    queueMicrotask(() => (passClock = 0))
+  }
+
+  return passClock
+}
+
 // One resolve per event for every surface that asks, wherever it sits in the tree (#505): a
 // class page's facts, actions and Register each call the hook, and share this. ⚠ Written during
 // render, which holds only while an entry is a pure function of `event` and the deps below: a
@@ -196,7 +211,7 @@ export function useEventDisplay(
   // A stable event identity, through TanStack's structural sharing, would otherwise freeze
   // "Today" and open-versus-closed for as long as a surface stays mounted.
   // A minute bucket in the dependency list lets any re-render past a minute boundary pick up fresh state, with no ticker.
-  const minute = Math.floor(Date.now() / 60_000)
+  const minute = Math.floor(renderClock() / 60_000)
   const build = (): Resolved['finish'] => {
     const display = resolveEventDisplay(event)
     const schedule = event.schedule
