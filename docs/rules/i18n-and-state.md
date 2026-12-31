@@ -80,9 +80,7 @@ paths:
       English is the floor SahajCloud writes for a locale nobody has translated.
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other
     in both directions, exactly: a key read and not declared, or declared and read by nothing,
-    reddens the lane. It holds each declared `%{…}` against the values its `t()` call passes too,
-    for a literal key beside a literal object — a key read from a variable, every `ERROR_POLICY`
-    row included, is outside its reach.
+    reddens the lane. It holds each declared `%{…}` against the values its `t()` call passes too.
 - **A top-level group is one screen a translator can open.** Each becomes a SahajCloud tab, and
   its `preview` points the admin's Live Preview panel there. So a key belongs to the group whose
   preview SHOWS it, whatever component reads it, and words used on many screens stay in `common`.
