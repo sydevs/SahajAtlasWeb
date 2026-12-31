@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
-import { Button } from '@/components/atoms/Button'
 import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
 import { atlasConfigQuery } from '@/config/api/fetch'
 import { queryClient } from '@/config/query-client'
@@ -20,28 +19,19 @@ function nameDeletedForm() {
   return () => queryClient.removeQueries({ queryKey })
 }
 
-// What a visitor does: press the link an error screen or a class offers.
-const openReport = async (canvasElement: HTMLElement) => {
-  await userEvent.click(
-    await within(canvasElement).findByRole('button', { name: 'Report an issue' }),
-  )
-
-  return within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-}
+// The dialog portals to the overlay layer, so a play reads it from the document, not the canvas.
+const findDialog = async (canvasElement: HTMLElement) =>
+  within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
 
 const meta = {
   component: ReportIssueModal,
   parameters: { ...OWN_FRAME_STORY },
-  beforeEach: () => () => useReportModal.getState().closeReport(),
   // The modal is mounted once for the whole widget, and any screen opens it through the store.
-  render: (args) => (
-    <>
-      <Button color="primary" onClick={() => useReportModal.getState().openReport()}>
-        Report an issue
-      </Button>
-      <ReportIssueModal {...args} />
-    </>
-  ),
+  beforeEach: () => {
+    useReportModal.getState().openReport()
+
+    return () => useReportModal.getState().closeReport()
+  },
 } satisfies Meta<typeof ReportIssueModal>
 
 export default meta
@@ -54,7 +44,7 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    const modal = await openReport(canvasElement)
+    const modal = await findDialog(canvasElement)
 
     await expect(await modal.findByLabelText('What went wrong?')).toBeVisible()
   },
@@ -64,7 +54,7 @@ export const Default: Story = {
 export const Unavailable: Story = {
   beforeEach: nameDeletedForm,
   play: async ({ canvasElement }) => {
-    const modal = await openReport(canvasElement)
+    const modal = await findDialog(canvasElement)
 
     await expect(await modal.findByRole('alert')).toBeVisible()
   },
