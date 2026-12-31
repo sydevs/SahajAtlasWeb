@@ -87,6 +87,8 @@ pipeline or its check.
   ancestor. `src/Widget.tsx` (embedded), `index.html` (standalone), and the Storybook
   decorator all apply it. `src/lib/scope.ts` owns the name, and
   `scripts/postcss-scope-widget.test.ts` fails if the four drift apart.
+- **A component reads the reading direction with `useDirection`** (`atoms/direction.ts`), never
+  `i18n.dir()`: Radix answers to the same context, and Storybook's Direction switch sets it.
 - **An overlay that portals to `document.body` renders unstyled.** Everything must portal to
   `overlayContainer()` (`src/lib/overlay.ts`), which targets the overlay layer inside the theme root.
   **While the inline embed's map is expanded, that call returns the expanded dialog instead**

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ViewLayer } from './ViewLayer'
 
 import Providers from '@/providers'
+import '@/config/i18n'
 
 /**
  * The drawer's view cross-fade, mid-fade.

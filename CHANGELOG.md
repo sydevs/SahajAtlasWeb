@@ -1256,6 +1256,11 @@ no-referrer`.
 
 ### Fixed
 
+- **In a right-to-left language, every control reads from the right.** ([#761]) The day and time
+  buttons in the filters, the dropdown menus and the select boxes kept a left-to-right layout
+  inside a right-to-left atlas, and their arrow keys, like the phone calendar's, moved the wrong
+  way.
+
 - **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
   `<html>` and `<body>`.** ([#732]) A stylesheet like that, such as
   `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the
@@ -2286,3 +2291,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
+[#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761

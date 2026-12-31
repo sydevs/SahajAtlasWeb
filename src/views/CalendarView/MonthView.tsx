@@ -8,6 +8,7 @@ import { DayClasses } from './EntryList'
 
 import { Chip } from '@/components/atoms/Chip'
 import { Link } from '@/components/atoms/Link'
+import { useDirection } from '@/components/atoms/direction'
 import { entriesByDay, entryTime, monthGrid, todayISO } from '@/lib/shape'
 import { firstWeekday, formatLongDate, formatTimeRange, weekdayNames } from '@/lib/time'
 import { tv } from '@/styles/tv'
@@ -166,10 +167,15 @@ function MonthBox({ entry, locale }: { entry: CalendarEntry; locale: string }) {
 }
 
 // Arrow keys move the chosen day, so the grid is one stop for Tab rather than forty-two.
-const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+// Right to left, the day on the left is the next one.
+const STEPS = {
+  ltr: { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 },
+  rtl: { ArrowLeft: 1, ArrowRight: -1, ArrowUp: -7, ArrowDown: 7 },
+} satisfies Record<string, Record<string, number>>
 
 function PhoneMonth({ byDay, focused, locale, region, onFocus }: GridProps) {
   const { t } = useTranslation()
+  const steps: Partial<Record<string, number>> = STEPS[useDirection()]
   const grid = useRef<HTMLTableElement>(null)
   const { month, weeks, header } = useMonthGrid(focused, locale, region)
   const today = todayISO()
@@ -180,7 +186,7 @@ function PhoneMonth({ byDay, focused, locale, region, onFocus }: GridProps) {
   )
 
   const move = (event: KeyboardEvent) => {
-    const step = STEPS[event.key]
+    const step = steps[event.key]
 
     if (!step) return
     event.preventDefault()
