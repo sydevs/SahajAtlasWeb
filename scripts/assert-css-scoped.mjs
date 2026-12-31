@@ -398,15 +398,8 @@ export function auditBuild(files, read, fail) {
   const declaredVars = new Set()
   const refsByFile = []
 
-  // Keyed by sheet, then read per injection — see `remFailures`.
-  const remByCss = new Map()
-  const injections = []
-
-  // The injector emits one copy of the same stylesheet per build entry, so the shared App chunk
-  // carries it twice, and re-parsing a roughly 150 KB string adds no coverage. The `sheets`
-  // counter still counts every copy — it only has to answer whether this gate found any CSS at
-  // all.
-  const checked = new Set()
+  // What check 4 found in each sheet — see `remFailures`.
+  const remByFile = []
 
   // A .css asset in the build output means the injector failed to inline
   // one stylesheet. Nothing hands that file to `src/styles/sheet.ts`, so no
@@ -437,14 +430,10 @@ export function auditBuild(files, read, fail) {
 
     for (const css of found) {
       sheets += 1
-      injections.push({ file, css })
-
-      if (checked.has(css)) continue
-      checked.add(css)
 
       const root = postcss.parse(css, { from: file })
 
-      remByCss.set(css, remLengths(root))
+      remByFile.push({ file, rem: remLengths(root) })
 
       const scope = scopeFailures(root)
       const vars = collectVars(root)
@@ -475,11 +464,7 @@ export function auditBuild(files, read, fail) {
     )
   }
 
-  for (const failure of remFailures(
-    injections.map(({ file, css }) => ({ file, rem: remByCss.get(css) ?? [] })),
-  )) {
-    fail(failure)
-  }
+  for (const failure of remFailures(remByFile)) fail(failure)
 
   // No sheet carries a `rem`, so finding none is also what a detector the minifier had outgrown
   // would report. It must still find the one in a declaration written the way the build writes it.
