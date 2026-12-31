@@ -1,6 +1,6 @@
 import type { Client } from '@/types'
 
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { useTranslation } from 'react-i18next'
@@ -12,10 +12,10 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import { Spinner } from '@/components/atoms/Spinner'
-import { clientQuery } from '@/config/api'
+import { clientQuery, reportFormSuspenseQuery } from '@/config/api'
 import { useReportModal } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
-import { useReportForm, useReportFormDocument } from '@/hooks/use-report-form'
+import { useReportForm } from '@/hooks/use-report-form'
 import { buildReportContext } from '@/lib/report'
 
 export type ReportIssueModalProps = {
@@ -97,7 +97,7 @@ function ReportIssuePanel({ apiKey, error, formId, onClose }: ReportIssuePanelPr
   const { locale } = useLocale()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const form = useReportFormDocument(formId)
+  const { data: form } = useSuspenseQuery(reportFormSuspenseQuery(formId, locale))
 
   return (
     <ReportIssueForm

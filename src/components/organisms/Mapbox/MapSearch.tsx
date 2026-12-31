@@ -15,11 +15,11 @@ import { fitPlaceholder } from './placeholder-fit'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
-import { useRegions } from '@/hooks/use-regions'
 import { type GeocodeScope, answeredQuery } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,

@@ -23,7 +23,7 @@ import type { Position } from 'geojson'
 
 import { keepPreviousData } from '@tanstack/react-query'
 
-import sdk, { activeLocale, requestJson, validateSDKResponse } from './client'
+import sdk, { requestJson, validateSDKResponse } from './client'
 import { CLIENT_PAGE_LIMIT, readAllPages, walkSort } from './paginate'
 
 import {
@@ -46,7 +46,6 @@ import {
   eventsUnder,
   childRoute,
   childrenOf,
-  DEFAULT_FILTERS,
   narrowsFeed,
   indexRegions,
   placeAncestry,
@@ -213,7 +212,7 @@ export const regionsQuery = (locale: string) => ({
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
 // query that already retries, so a retry here would multiply — one failing region open could send
 // four feed requests where `MAX_QUERY_RETRIES` promised two.
-const loadRegions = (locale: string = activeLocale()): Promise<RegionNode[]> =>
+const loadRegions = (locale: string): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
     ...regionsQuery(locale),
     retry: false,
@@ -311,8 +310,7 @@ export const geojsonQuery = (locale: string) => ({
 // The hierarchy fetchers and the events fetchers all need the same feed.
 // This reads the feed through the shared React Query cache, under the same key the map uses.
 // So the app fetches and parses the feed once per stale window, not on every navigation.
-// Every request sends the resolved locale through `activeLocale` and `applyRequestContext`.
-const loadGeojson = (locale: string = activeLocale()): Promise<Geojson> =>
+const loadGeojson = (locale: string): Promise<Geojson> =>
   queryClient.ensureQueryData({
     ...geojsonQuery(locale),
     retry: false,
@@ -471,7 +469,7 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (locale: string = activeLocale()): Promise<RegionListItem[]> => {
+const getCountries = async (locale: string): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { events } = indexedFeed(regions, geojson)
 
@@ -509,20 +507,11 @@ export const countriesQuery = (locale: string) => ({
   queryFn: () => getCountries(locale),
 })
 
-// The placeless online classes the home list badges, off the same indexed feed its country counts
-// read.
-const getOnlineCount = async (): Promise<number> => {
-  const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
-  const { events } = indexedFeed(regions, geojson)
-
-  return events.filter((event) => isOnline(event.feature.properties)).length
-}
-
 // One fetcher for every region level. Parent levels, `country` and `region`, list their child
 // regions as cards; leaf levels, `city` and `venue`, list their located events instead, and every
 // level rolls up the placeless online events under it.
-const getRegion = async (slug: string): Promise<Region> => {
-  const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
+const getRegion = async (slug: string, locale: string): Promise<Region> => {
+  const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { index, events } = indexedFeed(regions, geojson)
   const node = index.bySlug.get(slug)
 
@@ -625,8 +614,8 @@ const getRegion = async (slug: string): Promise<Region> => {
 
 // This returns the feed's indexed features that pass the applied filters, through the SAME
 // `visibleFeatures` cut, which keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
-const filteredFeed = async (filters: EventFilters): Promise<IndexedFeature[]> => {
-  const [geojson, regions] = await Promise.all([loadGeojson(), loadRegions()])
+const filteredFeed = async (filters: EventFilters, locale: string): Promise<IndexedFeature[]> => {
+  const [geojson, regions] = await Promise.all([loadGeojson(locale), loadRegions(locale)])
 
   return visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
 }
@@ -636,9 +625,10 @@ const filteredFeed = async (filters: EventFilters): Promise<IndexedFeature[]> =>
 const getEvents = async (
   latitude: number,
   longitude: number,
-  filters: EventFilters = DEFAULT_FILTERS,
+  filters: EventFilters,
+  locale: string,
 ): Promise<EventSlim[]> => {
-  const events = await filteredFeed(filters)
+  const events = await filteredFeed(filters, locale)
   const from: Position = [longitude, latitude]
 
   // The WHOLE matching set, ranked by distance, with no cap: a nearest-50 slice truncated the pool
@@ -654,9 +644,10 @@ const getEvents = async (
 // by distance and uncapped, since a calendar shows the whole matching set, online ones included.
 // The client expands each event's `upcomingDates` into per-occurrence entries.
 const getCalendarEvents = async (
-  filters: EventFilters = DEFAULT_FILTERS,
+  filters: EventFilters,
+  locale: string,
 ): Promise<CalendarSourceEvent[]> => {
-  const events = await filteredFeed(filters)
+  const events = await filteredFeed(filters, locale)
 
   return events.map(({ feature: { properties }, ancestry }) => ({
     id: properties.id,
@@ -692,7 +683,7 @@ export const shapeEventDoc = (event: EventDoc, regions: RegionNode[] | undefined
     regions && event.region ? placeAncestry(indexRegions(regions), event.region.id) : undefined,
 })
 
-const getEventDoc = async (id: number): Promise<EventDoc> => {
+const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
   // This call sets no `disableErrors` option.
   // So a missing or failed read throws to the ErrorBoundary, the same way the old axios 404 did.
   // `validateSDKResponse` also narrows away the nullable return type.
@@ -701,6 +692,7 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
       collection: 'events',
       id,
       depth: 1,
+      locale: locale as Config['locale'],
       // This select list has no `onlineUrl` field.
       // Atlas never shows a join link. The CMS delivers it after registration. See issue #52.
       select: {
@@ -748,15 +740,11 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
   return EventDocSchema.parse(doc)
 }
 
-// This raw fetch stays a separate function.
-// Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
-// It also merges live messages against that unshaped document.
-// The caller shapes the result only afterward, before injection.
-const getEvent = async (id: number): Promise<Event> => {
+const getEvent = async (id: number, locale: string): Promise<Event> => {
   const [doc, regions] = await Promise.all([
-    getEventDoc(id),
+    getEventDoc(id, locale),
     // A failed read costs the page only its state and country.
-    loadRegions().catch((error: unknown) => {
+    loadRegions(locale).catch((error: unknown) => {
       reportInternalError(error, 'regions for an event')
 
       return undefined
@@ -790,15 +778,10 @@ const getClient = async () => {
         // `routing=path` mode reads its prefix from `canonical.embed`. See `mountPrefix`.
         canonical: true,
       },
-      populate: {
-        regions: {
-          slug: true,
-          name: true,
-          level: true,
-          webPath: true,
-          webUrl: true,
-        },
-      },
+      // ⚠ No `webUrl`: it follows the request's `?locale=`, and this record is cached per API key
+      // for the session, so the home page's canonical comes off the region tree. `name` is in the
+      // boot language, and only a fallback for a missing tree (`useRecoveryOffer`).
+      populate: { regions: { slug: true, name: true, level: true, webPath: true } },
     },
   })
 
@@ -869,11 +852,12 @@ const getAtlasConfig = async (): Promise<AtlasConfig> => {
  * manager, so a populated read hands a person's name and address to every browser on every host
  * page. SahajCloud locks the field against client reads (SahajCloud#813); this list is our half.
  */
-const getReportForm = async (id: number): Promise<ReportForm> => {
+const getReportForm = async (id: number, locale: string): Promise<ReportForm> => {
   const form = validateSDKResponse(
     await sdk.findByID({
       collection: 'forms',
       id,
+      locale: locale as Config['locale'],
       depth: 0,
       select: {
         fields: true,
@@ -888,9 +872,8 @@ const getReportForm = async (id: number): Promise<ReportForm> => {
   return ReportFormSchema.parse(form)
 }
 
-// ONE locale's bundle, naming the locale explicitly. This is why `applyRequestContext` fills
-// `?locale=` only when absent: it is the one request whose locale is not the active UI language —
-// fetching `fr` while the widget still shows English is how the widget gets to French at all.
+// ONE locale's bundle, read before the widget switches to it: fetching `fr` while it still shows
+// English is how the widget gets to French at all.
 const getTranslations = async (locale: string): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({
@@ -990,12 +973,10 @@ export default {
   getGeojson,
   getRegions,
   getCountries,
-  getOnlineCount,
   getEvents,
   getCalendarEvents,
   getRegion,
   getEvent,
-  getEventDoc,
   getClient,
   getAtlasConfig,
   getReportForm,

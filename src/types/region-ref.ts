@@ -26,8 +26,12 @@ export type RegionLevel = z.infer<typeof RegionLevelSchema>
 
 // Populated region reference — the subset selected in the geojson feed's
 // `populate[regions]` and on raw region reads. `webPath` is the server-computed
-// canonical route (ancestor slug chain incl. self). `webUrl` is its absolute form.
+// canonical route (ancestor slug chain incl. self).
 // Ancestry comes from the wholesale regions dict (parent links), not breadcrumbs.
+//
+// ⚠ **No `webUrl`, and no populate may ask for one.** It follows the request's `?locale=`
+// (sydevs/SahajCloud#1391), and a reference rides on whatever cache embedded it — the client
+// record is keyed per API key alone.
 export const RegionRefSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -35,6 +39,5 @@ export const RegionRefSchema = z.object({
   level: RegionLevelSchema,
   subtitle: z.string().nullish(),
   webPath: z.string().nullish(),
-  webUrl: z.string().nullish(),
 } satisfies PartialZodShape<SahajCloudRegion>)
 export type RegionRef = z.infer<typeof RegionRefSchema>

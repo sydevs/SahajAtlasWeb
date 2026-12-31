@@ -110,8 +110,8 @@ replaced got wrong.
   against the generated CMS types. Add `as const` to an extracted `select` object to
   keep its `true` literals.
 - Route every request through a custom `fetch` that runs **`applyRequestContext`**.
-  It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` and the resolved
-  i18next locale to every call.
+  It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` to every call, and the
+  resolved i18next locale to one that names none.
 - Anything a host page may not send attaches through **`livePreview.decorateRequest`**,
   which `applyRequestContext` calls last. One field, not a list, so iteration order never
   becomes a contract. It holds exactly one decorator: the live-preview token header and
@@ -126,7 +126,7 @@ replaced got wrong.
   reference to that module's function, and the type the field is declared with is erased.
   `Widget.standalone.test.ts` scans the widget entry's graph for the literal, and pins the
   session's writer list, which is what stops widget-graph code filling the field itself.
-- Never re-attach auth or locale per call — `applyRequestContext` already does it,
+- Never re-attach auth per call — `applyRequestContext` already does it,
   and the apiKey is **late-bound** in the fetch wrapper, not baked into `baseInit`.
 - Use `sdk.find` / `sdk.findByID` for collection reads (typed). Nested `select`,
   `populate`, and `where` serialize via `qs-esm`.
@@ -183,8 +183,7 @@ or HTML descriptions — the client derives all of these:
   is `country / region / city / venue`, routed `city` → area and `venue` → venue
   (`src/lib/shape/path.ts`). ⚠ SahajCloud used to spell the leaf level `center`
   (before its #605) — nothing serves that spelling any more, and
-  `RegionLevelSchema` tracks only the current one. **`getOnlineCount`** derives the home
-  list's online badge from the same two caches. All three count unfiltered: a filtered page
+  `RegionLevelSchema` tracks only the current one. Counts are unfiltered: a filtered page
   lists the matching classes instead (`MatchingClasses`).
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
@@ -202,7 +201,7 @@ or HTML descriptions — the client derives all of these:
   serializer emits — its spec round-trips `lexicalToHtml`'s own output, because a
   tag the sanitizer drops keeps its text and goes missing in silence (#101).
 - **`getReportForm`** → `/api/forms/:id`, the authored report-issue form
-  (`reportFormQuery`). Fetched once for the widget's life by the modal host, never on
+  (`reportFormQuery`). Fetched once per language by the modal host, never on
   open: the report path is mostly reached FROM a failure, so a read fired at that
   moment would be the second thing to fail.
 
@@ -210,7 +209,7 @@ Parse every fetcher's response through a zod schema from `src/types/` — raw
 `*DocSchema` / `FeedEventSchema` / `GeoFeatureSchema` for the wire shape, derived
 view-model schemas for what components consume. A walked read parses each page as it
 arrives, so one bad row fails inside the page that carried it. Keep a stable `queryKey`
-(`['geojson', locale]`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
+(`['geojson', locale]`, `['client', apiKey]`, `['region', slug, locale]`, …), so a SahajCloud
 shape change surfaces as a parse error, never a deep runtime crash.
 
 ## Server-provided routes are untrusted until `safePath`
@@ -400,9 +399,14 @@ the shared client.
 
 - Fetch via `useQuery` / `useSuspenseQuery`. Never call the SDK fetcher directly
   in an effect.
-- Include locale in the query key wherever the endpoint keys off it —
-  `applyRequestContext` sends the resolved locale, so a language switch only
-  refetches when the key (or the resolved language) actually varies.
+- ⚠ **Include locale in the query key wherever the endpoint keys off it, and HAND the fetcher
+  that same locale; never leave it to `applyRequestContext`.** The interceptor sends the language
+  i18next has resolved by the time the request leaves, which is not necessarily the one the key was
+  built from — `AppShell`'s boot switches language once by design — so an entry could answer under
+  one language with a read made in another (#694). **A key may omit the locale only when nothing in
+  its response is localized.** The client record is the one exception: its home region's `name` is
+  in the boot language, and is read only when the region tree is missing.
+  `reads.inventory.test.ts` lists every read that names no locale.
 
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 

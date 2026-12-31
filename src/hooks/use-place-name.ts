@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 
 import { useLocale } from './use-locale'
+import { useRegions } from './use-regions'
 
-import { useRegions } from '@/hooks/use-regions'
 import { slugPlaceName } from '@/lib/shape'
 
 /**

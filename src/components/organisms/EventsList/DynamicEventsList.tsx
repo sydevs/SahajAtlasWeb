@@ -29,10 +29,10 @@ import { useCountrySite } from '@/hooks/use-country-site'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
 import { eventsQuery } from '@/config/api'
-import { useRegions } from '@/hooks/use-regions'
 
 export interface DynamicEventsListProps {
   latitude: number

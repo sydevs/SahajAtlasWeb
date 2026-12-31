@@ -13,7 +13,6 @@ const ukRef: RegionRef = {
   name: 'United Kingdom',
   subtitle: null,
   webPath: '/united-kingdom',
-  webUrl: 'https://atlas.example/united-kingdom',
 }
 
 // The country list (CountriesView). Deliberately NOT pre-sorted — CountriesView

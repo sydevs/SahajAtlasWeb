@@ -1,10 +1,10 @@
 import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 
-import { useRegions } from '@/hooks/use-regions'
 import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
+import { useRegions } from '@/hooks/use-regions'
 import {
   addClassPath,
   baseStackEntry,

@@ -2,8 +2,8 @@ import type { GeoFeature, RegionNode } from '@/types'
 
 import { useMemo } from 'react'
 
-import { useRegions } from '@/hooks/use-regions'
 import { useFeed } from '@/hooks/use-feed'
+import { useRegions } from '@/hooks/use-regions'
 import { type OnlinePlace, onlinePlaces } from '@/lib/shape'
 
 // One answer per feed and tree, shared by the map, its controller and the class page.

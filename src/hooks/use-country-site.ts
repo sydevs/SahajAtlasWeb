@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
-import { useRegions } from '@/hooks/use-regions'
 import { useFeed } from '@/hooks/use-feed'
+import { useRegions } from '@/hooks/use-regions'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useSearchCountry } from '@/hooks/use-search-country'
 import { countrySite } from '@/lib/country-sites'

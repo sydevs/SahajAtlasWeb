@@ -22,6 +22,10 @@ describe('ClientSchema', () => {
     expect(ClientSchema.parse({ id: 7, title: 'Host Site' }).region).toBeUndefined()
   })
 
+  it('reads a region SahajCloud left as a bare id as none', () => {
+    expect(ClientSchema.parse({ ...client, region: 28 }).region).toBeNull()
+  })
+
   it('rejects a missing id', () => {
     expect(() => ClientSchema.parse({ title: 'Host Site' })).toThrow()
   })

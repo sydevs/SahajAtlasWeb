@@ -29,18 +29,20 @@ export const clientQuery = (apiKey?: string | null) => ({
 // Locale is part of the key, since the detail is localized.
 export const eventQuery = (id: number, locale: string) => ({
   queryKey: ['event', id, locale] as const,
-  queryFn: () => api.getEvent(id),
+  queryFn: () => api.getEvent(id, locale),
 })
 
 // This is the single-region query contract, in one place.
 // RegionView's suspense read, OnlineView's re-read of the same parent, and the live-preview overlay all share it.
 // So the key and fetcher can never drift.
-// Locale is part of the key, since a region's name and subtitle are localized.
-// ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
-// That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
+// Locale is part of the key for the place's own `name` (sydevs/SahajCloud#1455) and for what the
+// page derives from it: its `webUrl` and every class it lists.
 export const regionQuery = (slug: string, locale: string) => ({
+  // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
+  // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
   queryKey: ['region', slug, locale] as const,
-  queryFn: () => api.getRegion(slug),
+  // ⚠ Pass the key's locale: the active language can change before the request leaves (#694).
+  queryFn: () => api.getRegion(slug, locale),
 })
 
 // This is the distance-ranked events query contract, in one place.
@@ -63,7 +65,7 @@ export const eventsQuery = (
     filtersKey(filters),
     locale,
   ] as const,
-  queryFn: () => api.getEvents(latitude, longitude, filters),
+  queryFn: () => api.getEvents(latitude, longitude, filters, locale),
   // This query makes no request: it re-derives the list from the cached feed — the full-feed
   // predicate, a zod parse per surviving event, and a distance sort. At React Query's default
   // `staleTime: 0` every drawer remount redid all of that against bytes that could not have
@@ -86,13 +88,14 @@ export {
 
 // This is the authored report form's contract, in one place.
 // The modal host's warm read and the panel's suspending read inside the boundary both share it, so the key can never drift.
-// It shares `atlasConfigQuery`'s windows: this is operator-authored copy on a human editing cadence, read once per session at most.
+// It shares `atlasConfigQuery`'s windows: this is operator-authored copy on a human editing cadence, read once per language at most.
+// Locale is part of the key, since the form's labels, button and confirmation are localized.
 // `retryOnMount: false` matters here too, since the host observes this for the widget's whole life.
 // A failed read must not re-fire on every remount of a form nobody has opened.
 // `useSuspenseQuery`'s options omit `enabled`, because a suspending read cannot be switched off, so the suspending variant is this contract without that one key.
-export const reportFormSuspenseQuery = (id: number) => ({
-  queryKey: ['report-form', id] as const,
-  queryFn: () => api.getReportForm(id),
+export const reportFormSuspenseQuery = (id: number, locale: string) => ({
+  queryKey: ['report-form', id, locale] as const,
+  queryFn: () => api.getReportForm(id, locale),
   staleTime: ATLAS_CONFIG_STALE_TIME,
   gcTime: WHOLESALE_GC_TIME,
   retryOnMount: false,
@@ -100,8 +103,8 @@ export const reportFormSuspenseQuery = (id: number) => ({
 
 // A `null` id — no form named, or a config not read yet — keys its own entry and carries `enabled: false`.
 // So "no form" never shares a key with a real one, and the cast is unreachable while that holds.
-export const reportFormQuery = (id: number | null) => ({
-  ...reportFormSuspenseQuery(id as number),
+export const reportFormQuery = (id: number | null, locale: string) => ({
+  ...reportFormSuspenseQuery(id as number, locale),
   enabled: id !== null,
 })
 

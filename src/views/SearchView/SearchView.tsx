@@ -3,9 +3,9 @@ import { Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { regionsQuery } from '@/config/api'
-import { useLocale } from '@/hooks/use-locale'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
+import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
   filteredCalendarPath,

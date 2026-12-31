@@ -12,10 +12,10 @@ import { useLivePreviewRouteLock } from './route-lock'
 
 import { Spinner } from '@/components/atoms/Spinner'
 import { eventQuery } from '@/config/api'
-import { useRegions } from '@/hooks/use-regions'
 import { shapeEventDoc } from '@/config/api/fetch'
 import { LIVE_PREVIEW_COLLECTION } from '@/config/live-preview/protocol'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import {
   PREVIEW_EVENT_ID,
   PreviewEventSchema,

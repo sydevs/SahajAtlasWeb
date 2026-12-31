@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
-import { useRegions } from '@/hooks/use-regions'
+import { useRegions } from './use-regions'
+
 import { type RegionMatcher, buildRegionMatcher } from '@/lib/shape'
 
 /**
