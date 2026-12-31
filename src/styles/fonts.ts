@@ -30,6 +30,12 @@ import latin from '@fontsource-variable/rethink-sans/files/rethink-sans-latin-wg
  */
 export const FONT_FAMILY = 'Atlas Rethink Sans'
 
+// ⚠ ONE weight range for the whole family, inside every file's own axis rather than equal to it.
+// Measured in Chromium: the Greek face declaring Manrope's own `200 800` beside the others made the
+// family match NO face at all for latin text, so every visitor read the fallback sans. The widget
+// asks for 400 to 700, so this range synthesises nothing and gives up nothing (#763).
+const FONT_WEIGHT = '400 800'
+
 // One variable face per subset, limited to the scripts the offered languages write — latin,
 // latin-ext (cs/hu diacritics), cyrillic (ru/uk), greek (el) and kannada (kn); cyrillic-ext,
 // greek-ext (polytonic) and vietnamese are dropped. NORMAL ONLY: italic would double the download
@@ -43,33 +49,26 @@ export const FONT_FAMILY = 'Atlas Rethink Sans'
 const SUBSETS = [
   {
     url: latin,
-    weight: '400 800',
     range:
       'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
   },
   {
     url: latinExt,
-    weight: '400 800',
     range:
       'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',
   },
   // ⚠ FOUR typefaces under ONE family name, split by `unicode-range`: Rethink Sans carries no
   // Cyrillic, Greek or Kannada, so Raleway, Manrope and Noto Sans Kannada each keep one script, and
-  // no script is served by two, so two faces cannot meet inside a word. ⚠ Each row's `weight` and
-  // `range` are its own package's, from its `wght.css` — a declared range a file lacks is synthesised.
-  { url: cyrillic, weight: '100 900', range: 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116' },
-  {
-    url: greek,
-    weight: '200 800',
-    range: 'U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF',
-  },
+  // no script is served by two, so two faces cannot meet inside a word. Each range is Google's own,
+  // from that package's `wght.css`.
+  { url: cyrillic, range: 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116' },
+  { url: greek, range: 'U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF' },
   // ⚠ Google's Kannada range also claims `U+200C-200D` and `U+20B9`; both are DROPPED here. The
   // latin and latin-ext faces claim them already and the LAST range wins, so keeping them would pull
   // this 88 KB face onto any page holding a zero-width joiner or a rupee sign. `fonts.test.ts` holds
-  // every range added here disjoint from the three above it.
+  // every range disjoint from every other typeface's.
   {
     url: kannada,
-    weight: '100 900',
     range:
       'U+0951-0952,U+0964-0965,U+0C80-0CF3,U+1CD0,U+1CD2-1CD3,U+1CDA,U+1CF2,U+1CF4,U+25CC,U+A830-A835',
   },
@@ -94,8 +93,8 @@ export function fontFaceCss() {
   // is never applied anyway (`src/styles/sheet.ts`). So the faces are assembled against
   // `import.meta.url`: the origin the widget was served from, with nothing to keep in sync.
   return SUBSETS.map(
-    ({ url, weight, range }) => `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;
-font-display:swap;font-weight:${weight};
+    ({ url, range }) => `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;
+font-display:swap;font-weight:${FONT_WEIGHT};
 src:url(${new URL(url, import.meta.url).href}) format('woff2-variations');
 unicode-range:${range}}`,
   ).join('\n')

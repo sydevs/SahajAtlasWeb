@@ -52,19 +52,11 @@ describe('fontFaceCss', () => {
     expect(latin).toContain('rethink-sans')
   })
 
-  // Rethink Sans is 400-800, Raleway and Noto Sans Kannada 100-900, Manrope 200-800. Declaring
-  // a range a file does not have makes the browser synthesise the weight instead of
-  // interpolating, which is why the weight is per-subset rather than one constant.
-  it('declares each face its own weight axis', () => {
-    const weights = css.match(/font-weight:([^;]+);/g)
-
-    expect(weights).toEqual([
-      'font-weight:400 800;',
-      'font-weight:400 800;',
-      'font-weight:100 900;',
-      'font-weight:200 800;',
-      'font-weight:100 900;',
-    ])
+  // Every file's axis covers 400-800 and the widget asks for 400 to 700, so one range costs
+  // nothing. Two is what costs: measured in Chromium, a face declaring Manrope's own 200-800
+  // beside the others made the family match no face at all for latin text (issue #763).
+  it('declares one weight range for the whole family', () => {
+    expect(css.match(/font-weight:([^;]+);/g)).toEqual(Array(5).fill('font-weight:400 800;'))
   })
 
   // Greek (el) and Kannada (kn) are offered in production and are in neither typeface above,
