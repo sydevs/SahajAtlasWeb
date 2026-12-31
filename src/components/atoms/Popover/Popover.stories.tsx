@@ -5,7 +5,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Popover } from '@/components/atoms/Popover'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 // A plain styled trigger. The Popover wrapper makes it the focusable `role="button"`, so the
 // trigger itself must not be an interactive element: a real <button> inside would give two
@@ -43,7 +43,7 @@ export const Default: Story = {}
 
 /** The panel open, as a visitor's press leaves it. */
 export const Open: Story = {
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
 

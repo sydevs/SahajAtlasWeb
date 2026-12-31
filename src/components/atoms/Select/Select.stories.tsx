@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { Select } from '@/components/atoms/Select'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const meta = {
   component: Select,
@@ -34,7 +34,7 @@ export const Invalid: Story = { args: { invalid: true } }
 
 /** The listbox, which only a visitor's press can reach. */
 export const Open: Story = {
-  parameters: { ...OVERLAY_STORY },
+  parameters: { ...OWN_FRAME_STORY },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
 

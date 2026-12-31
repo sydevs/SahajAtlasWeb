@@ -15,6 +15,7 @@ import { mockEvent } from '@/mocks/events'
 import { blockSecurityCheck } from '@/mocks/challenge-page'
 import { refuseSubmissions } from '@/mocks/refusal'
 import { mockGeojson } from '@/mocks/regions'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const empty = emptyDraft('Europe/London', ['en'])
 
@@ -74,7 +75,7 @@ const meta = {
     // The session is the store's, so no setting here changes what a story shows.
     controls: { disable: true },
     // One store per document: on a Docs page each example gets a frame, and a session, of its own.
-    docs: { story: { inline: false, height: '680px' } },
+    docs: { story: { ...OWN_FRAME_STORY.docs.story, height: '680px' } },
   },
   decorators: [
     // A phone's width, where the weekday pills meet the 44px tap floor.

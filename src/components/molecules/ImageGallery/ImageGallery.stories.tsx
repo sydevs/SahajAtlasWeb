@@ -4,7 +4,7 @@ import type { EventImage } from '@/types'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { ImageGallery } from '@/components/molecules/ImageGallery'
-import { OVERLAY_STORY } from '@/storybook'
+import { OWN_FRAME_STORY } from '@/storybook'
 
 const images: EventImage[] = [
   {
@@ -57,7 +57,7 @@ export const OnePicture: Story = { args: { images: [images[0]] } }
 
 /** A tap opens a picture full screen, where the arrows or a swipe step through the rest. */
 export const Lightbox: Story = {
-  parameters: OVERLAY_STORY,
+  parameters: OWN_FRAME_STORY,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
