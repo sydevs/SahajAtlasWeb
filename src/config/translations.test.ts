@@ -194,7 +194,7 @@ const valueCalls = files
 
         if (key && ts.isStringLiteral(key) && (!options || ts.isObjectLiteralExpression(options))) {
           found.push({
-            where: at(source, node),
+            where: at(source, node, key.text),
             key: key.text,
             names: options ? namesOf(options) : [],
           })
@@ -430,7 +430,7 @@ describe('every key a call site asks for', () => {
     )
 
     expect(
-      mismatched.map(({ where, key, names }) => `${where} ${key}: ${names.join()}`),
+      mismatched.map(({ where, names }) => `${where}: ${names.join()}`),
       'the values a `t()` call passes are not the `%{…}` its default names',
     ).toEqual([])
   })
