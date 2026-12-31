@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
+import { useDirection } from '@/components/atoms/direction'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
 
@@ -37,7 +38,8 @@ const focusDialog = (event: Event) => {
  * lock, and it stays inside a frame. A single image spans the width, and none renders nothing.
  */
 export function ImageGallery({ images }: ImageGalleryProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const direction = useDirection()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const restore = useOpenerRestore<HTMLDivElement>(openIndex !== null)
   const swipeStart = useRef<number | null>(null)
@@ -52,7 +54,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
 
   const step = (delta: number) => setOpenIndex((current + delta + count) % count)
   // Right to left, the photo on the right is the previous one.
-  const stepToward = (right: boolean) => step(right !== (i18n.dir() === 'rtl') ? 1 : -1)
+  const stepToward = (right: boolean) => step(right !== (direction === 'rtl') ? 1 : -1)
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (count < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return

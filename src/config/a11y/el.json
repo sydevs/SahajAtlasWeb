@@ -5,7 +5,8 @@
   "common": {
     "loading": "Φόρτωση…",
     "finding_classes": "Αναζήτηση μαθημάτων…",
-    "expanded_map": "Χάρτης"
+    "expanded_map": "Χάρτης",
+    "security_check": "Έλεγχος ασφαλείας"
   },
   "event": {
     "view_photo": "Προβολή φωτογραφίας",

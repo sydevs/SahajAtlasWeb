@@ -5,7 +5,8 @@
   "common": {
     "loading": "Carregando…",
     "finding_classes": "Buscando aulas…",
-    "expanded_map": "Mapa"
+    "expanded_map": "Mapa",
+    "security_check": "Verificação de segurança"
   },
   "event": {
     "view_photo": "Ver foto",

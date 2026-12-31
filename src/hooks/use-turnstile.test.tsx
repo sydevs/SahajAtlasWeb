@@ -21,6 +21,9 @@ let languageCode = 'cs'
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme }) }))
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ languageCode }) }))
+// A marker rather than the English, so the frame's name can only come from the key — the boot
+// English for this one is `Security check`, which a name owing nothing to the key would also read.
+vi.mock('@/config/i18n', () => ({ default: { t: (key: string) => `translated:${key}` } }))
 
 let container: HTMLDivElement
 let cleanup: (() => void) | null = null
@@ -32,12 +35,17 @@ function Probe() {
   return <div ref={hook.challengeRef} />
 }
 
-/** Mounts a form-side consumer, so the frame is appended the way a real view appends it. */
+/**
+ * Mounts a form-side consumer, so the frame is appended the way a real view appends it. The root
+ * comes back for the cases that re-render on it.
+ */
 async function mount(node = <Probe />) {
   const root = createRoot(container)
 
   await act(async () => root.render(node))
   cleanup = () => act(() => root.unmount())
+
+  return root
 }
 
 const frame = () => container.querySelector('iframe')
@@ -81,7 +89,8 @@ describe('useTurnstile', () => {
     expect(url.searchParams.get('language')).toBe('cs')
     // The form mounts a real challenge, never the probe's handshake-only mode.
     expect(url.searchParams.get('probe')).toBeNull()
-    expect(iframe?.title).not.toBe('')
+    // The frame's accessible name, read in the middle of a form a visitor is filling in.
+    expect(iframe?.title).toBe('translated:common.a11y.security_check')
   })
 
   it('delegates the features Turnstile asks for on its own widget frame', async () => {
@@ -346,10 +355,7 @@ describe('useTurnstile', () => {
   })
 
   it('re-mounts the frame on a theme change, dropping the unsolved token with it', async () => {
-    const root = createRoot(container)
-
-    await act(async () => root.render(<Probe />))
-    cleanup = () => act(() => root.unmount())
+    const root = await mount()
 
     fromFrame({ type: 'token', token: 'tok-light' })
 
@@ -362,6 +368,21 @@ describe('useTurnstile', () => {
     // new widget has not been solved, so holding the old token would send a dead one.
     expect(new URL(frame()?.src as string).searchParams.get('theme')).toBe('light')
     expect(hook.token).toBeNull()
+  })
+
+  it('keeps the frame, and the solved token, across a re-render', async () => {
+    const root = await mount()
+
+    fromFrame({ type: 'token', token: 'tok-1' })
+
+    const first = frame()
+
+    // A value that moves per render in the effect's dependencies mounts a fresh challenge and
+    // drops a solved token — Submit going dead after the visitor passed the check.
+    await act(async () => root.render(<Probe />))
+
+    expect(frame()).toBe(first)
+    expect(hook.token).toBe('tok-1')
   })
 })
 
