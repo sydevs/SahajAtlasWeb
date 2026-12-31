@@ -25,6 +25,7 @@ import { useExpansion } from '@/hooks/use-expansion'
 import { useFocusOnHide } from '@/hooks/use-focus-on-hide'
 import { useLandingView } from '@/hooks/use-landing-view'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { Drawer, DrawerContent, DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { ResetErrorBoundary } from '@/components/organisms'
 import { ClientGate } from '@/config/client-gate'
@@ -165,7 +166,8 @@ export function DrawerStack({
   // holds one for the default (`common`) namespace, and hands it back for exactly this
   // reason. A second call would double this component's i18next subscription, and
   // DrawerStack re-renders on every navigation.
-  const { t, locale } = useLocale()
+  const { t } = useLocale()
+  const locale = useServedLocale()
   // Read unconditionally, like every other seam consumer: with no surface above this
   // component, it is the no-op provider, and the Escape ladder below simply ends where
   // it always did.

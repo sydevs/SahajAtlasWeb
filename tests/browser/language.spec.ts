@@ -3,18 +3,19 @@ import type { Locator, Page } from '@playwright/test'
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { sahajCloud } from '../../src/mocks/sahajcloud'
 
-import { expect, hostPage, type Lane, test, widget, withScriptParams } from './fixtures'
+import { expect, hostPage, type Lane, rendered, test, widget, withScriptParams } from './fixtures'
+import { LANE_API_ORIGIN } from './lane.mjs'
 
 // A host listing several languages on the script's `locale` gets a language button, and the
 // widget opens in the page's `<html lang>` only when the host listed it (`requestedLocale`).
 // Each scenario was watched failing against the defect its name rules out.
 
+/** The atlas config with three languages published, which an operator's `availableLocales` is. */
+const PUBLISHED = { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de'] }
+
 /** The host page in `lang`, its script listing `locales`, with SahajCloud publishing three. */
 const open = async (page: Page, lane: Lane, locales: string, lang: string, route?: string) => {
-  await lane.answerSahajCloud('/globals/sy-atlas-config', {
-    status: 200,
-    json: { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de'] },
-  })
+  await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, `locale=${locales}`, undefined, lang)
   await page.goto(hostPage('full-map.html', route))
 }
@@ -74,4 +75,63 @@ test('over the full-width calendar its row carries it and Close map, and the cor
 
   await close.click()
   await expect(close).toHaveCount(0)
+})
+
+// ── One download per wholesale read, in the language the page opens in (#740) ───────
+
+/** How long the offered set is held back for, so the interface mounts before it lands. */
+const SLOW_CONFIG_MS = 400
+
+/** The paths whose answer is a whole locale's worth of content, each fetched once per language. */
+const WHOLESALE_PATHS = [
+  '/api/events/geojson',
+  '/api/regions',
+  '/api/globals/sy-atlas-translations',
+]
+
+/** Collects `<path>?locale=<tag>` for every wholesale read the page makes, in sorted order. */
+const wholesaleReads = (page: Page) => {
+  const reads: string[] = []
+
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+
+    if (url.origin !== LANE_API_ORIGIN || !WHOLESALE_PATHS.includes(url.pathname)) return
+
+    reads.push(`${url.pathname}?locale=${url.searchParams.get('locale')}`)
+  })
+
+  return () => [...reads].sort()
+}
+
+test('a page naming its language downloads the feed, the tree and the copy once each, in it', async ({
+  page,
+  lane,
+}) => {
+  const reads = wholesaleReads(page)
+
+  await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
+  await withScriptParams(page, 'locale=en,fr,de')
+  // ⚠ **The offered set is held back, and the scenario needs it.** Answered as fast as the lane
+  // answers everything else, the published set lands before the lazy interface chunk does and the
+  // widget is already in German when its first reader runs. A real host serves that chunk from
+  // the page's own origin and SahajCloud from another, which is the order this restores.
+  await page.route(
+    (url) => url.origin === LANE_API_ORIGIN && url.pathname === '/api/globals/sy-atlas-config',
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_CONFIG_MS))
+      await route.fallback()
+    },
+  )
+  await page.goto(`${hostPage('full-map.html')}?locale=de`)
+  await rendered(page)
+
+  // Watched failing against #740, which read all three in English first: the boot resolved the
+  // language against the `['en']` floor, and every reader keyed on the language on screen.
+  expect(reads()).toEqual([
+    '/api/events/geojson?locale=de',
+    '/api/globals/sy-atlas-translations?locale=de',
+    '/api/regions?locale=de',
+  ])
+  await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
 })

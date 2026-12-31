@@ -19,6 +19,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
     data: [{ id: 3, slug: 'london', webPath: '/gb/south-east/london' }],
   }),
 }))
+vi.mock('@/hooks/use-served-locale', () => ({ useServedLocale: () => 'en' }))
 vi.mock('@/views/MatchingClasses', () => ({ MatchingClasses: () => null }))
 vi.mock('@/views/nav', () => ({ BackButton: () => null }))
 vi.mock('@/views/shared', () => ({

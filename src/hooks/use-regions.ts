@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { regionsQuery } from '@/config/api'
-import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 
 /**
  * Every screen that OBSERVES the region tree without suspending reads it here, so the locale in
@@ -9,7 +9,7 @@ import { useLocale } from '@/hooks/use-locale'
  * A suspending read cannot go through a `useQuery` hook: `SearchView`'s `PlacePage` is the one.
  */
 export const useRegions = (options?: { enabled?: boolean }) => {
-  const { locale } = useLocale()
+  const locale = useServedLocale()
 
   return useQuery({ ...regionsQuery(locale), ...options })
 }

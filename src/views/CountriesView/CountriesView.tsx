@@ -13,6 +13,7 @@ import { useFeed } from '@/hooks/use-feed'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useRegions } from '@/hooks/use-regions'
 import { useWidgetMode } from '@/config/mode'
@@ -50,7 +51,8 @@ import { ListClamp } from '@/views/ListClamp'
 export function CountriesView() {
   const { t } = useTranslation()
   const addClass = useAddClassLink()
-  const { countryName, locale } = useLocale()
+  const { countryName } = useLocale()
+  const locale = useServedLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const rootHeader = useRootHeader()

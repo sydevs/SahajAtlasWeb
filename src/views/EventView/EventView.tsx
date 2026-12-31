@@ -16,6 +16,7 @@ import {
 import { ReportDetailsLink } from '@/components/organisms/EventDetails/ReportDetailsLink'
 import { eventQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { useWidgetMode } from '@/config/mode'
 import { NavRow } from '@/views/nav'
@@ -58,7 +59,8 @@ export function EventView({
   const { standalone } = useWidgetMode()
   // `t` off `useLocale` rather than a second `useTranslation` — the hook already holds
   // one for the default (`common`) namespace and returns it to avoid the duplicate.
-  const { t, locale } = useLocale()
+  const { t } = useLocale()
+  const locale = useServedLocale()
   const { collapsed } = useDrawerControl()
 
   const { data: event } = useSuspenseQuery(eventQuery(id, locale))

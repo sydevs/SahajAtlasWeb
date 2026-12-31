@@ -16,6 +16,7 @@ import { useWidgetMode } from '@/config/mode'
 import { useIsWideWidget } from '@/config/responsive'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
@@ -351,7 +352,7 @@ export function DrawerErrorBody(props: FallbackProps) {
  * server or network failure, this read would go at the backend that just failed.
  */
 function FrameNearestRegion() {
-  const { locale } = useLocale()
+  const locale = useServedLocale()
   const location = useLocation()
   const { frameRegion } = useMapController()
   const { data: regions } = useRegions({ enabled: false })

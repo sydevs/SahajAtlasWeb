@@ -8,6 +8,7 @@ import { FallbackAlert } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
   childRoute,
@@ -40,7 +41,8 @@ export function OnlineView({
   path: string
 }) {
   const { t } = useTranslation()
-  const { countryName, locale } = useLocale()
+  const { countryName } = useLocale()
+  const locale = useServedLocale()
   const { frameRegion } = useMapController()
 
   const filters = useEventFilters()

@@ -21,6 +21,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => ({ data: undefined }),
 }))
+vi.mock('@/hooks/use-served-locale', () => ({ useServedLocale: () => 'en' }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     t: (key: string) => key,

@@ -14,7 +14,7 @@ import { Spinner } from '@/components/atoms/Spinner'
 import { eventQuery } from '@/config/api'
 import { shapeEventDoc } from '@/config/api/fetch'
 import { LIVE_PREVIEW_COLLECTION } from '@/config/live-preview/protocol'
-import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import {
   PREVIEW_EVENT_ID,
@@ -86,7 +86,7 @@ function SubmissionPreviewSkeleton() {
  */
 function SubmissionPreviewRoute({ event }: { event: Event }) {
   const queryClient = useQueryClient()
-  const { locale } = useLocale()
+  const locale = useServedLocale()
 
   useLayoutEffect(() => {
     queryClient.setQueryData(eventQuery(PREVIEW_EVENT_ID, locale).queryKey, event)

@@ -28,6 +28,7 @@ vi.mock('@/config/api', () => ({ regionQuery: () => ({ queryKey: ['region'] }) }
 vi.mock('@/hooks/use-add-class-link', () => ({
   useAddClassLink: () => ({ href: '/add', label: 'add', description: 'hint' }),
 }))
+vi.mock('@/hooks/use-served-locale', () => ({ useServedLocale: () => 'en' }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     locale: 'en',

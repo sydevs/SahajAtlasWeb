@@ -43,10 +43,10 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, pageLocale, requestedLocale } from '@/config/locale'
+import { applyLocale, bootLocale, pageLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
-import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
 // every interface form is a lazy chunk. Live preview is lazy for its own reason: it is
@@ -302,26 +302,23 @@ function AppShell({
   }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
-  // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
+  // the page it is embedded in, and `<html lang>` says that per page. `servedLocale`
   // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  const picked = useLocalePick((state) => state.picked)
+  const served = useServedLocale()
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
   // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
   // (`useLocalePick`); this effect applies it.
+  //
+  // ⚠ **It waits for the offered set**, because no language can be proven published before it
+  // lands. Switching against the `['en']` floor first fetched an English bundle a `?locale=fr`
+  // page never shows, and left every reader keyed on English (#740). Until then the widget
+  // renders the declaration's compiled English, as it always did.
   useLayoutEffect(() => {
-    const requested = requestedLocale({
-      hostLocale: embed.config.locale,
-      search: window.location.search,
-      offered: locales,
-      picked,
-      htmlLang: hostHtmlLangDetector.lookup(),
-    })
-
-    void applyLocale(requested, locales)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and each run re-applies the boot locale
-  }, [locales.join(','), picked])
+    if (offeredKnown) void applyLocale(served, locales)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and `served` already moves with it
+  }, [locales.join(','), offeredKnown, served])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and

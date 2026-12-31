@@ -13,6 +13,7 @@ import { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
@@ -59,7 +60,8 @@ export function RegionView({
 }) {
   const { t } = useTranslation()
   const location = useLocation()
-  const { countryName, locale } = useLocale()
+  const { countryName } = useLocale()
+  const locale = useServedLocale()
   const { standalone } = useWidgetMode()
   const { frameRegion } = useMapController()
   // A reader redirected here by the post-event email said the class did NOT take place (#164).

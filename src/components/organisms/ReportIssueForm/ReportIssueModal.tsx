@@ -14,7 +14,7 @@ import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/
 import { Spinner } from '@/components/atoms/Spinner'
 import { clientQuery, reportFormSuspenseQuery } from '@/config/api'
 import { useReportModal } from '@/config/store'
-import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { useReportForm } from '@/hooks/use-report-form'
 import { buildReportContext } from '@/lib/report'
 
@@ -94,7 +94,7 @@ type ReportIssuePanelProps = {
  * per opening rather than on every navigation the host above re-renders through.
  */
 function ReportIssuePanel({ apiKey, error, formId, onClose }: ReportIssuePanelProps) {
-  const { locale } = useLocale()
+  const locale = useServedLocale()
   const location = useLocation()
   const queryClient = useQueryClient()
   const { data: form } = useSuspenseQuery(reportFormSuspenseQuery(formId, locale))

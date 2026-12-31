@@ -13,7 +13,7 @@ import { SubmissionLivePreview } from './SubmissionLivePreview'
 import { eventQuery, regionQuery, regionsQuery } from '@/config/api'
 import { shapeEventDoc } from '@/config/api/fetch'
 import livePreview, { documentPreviewActive } from '@/config/live-preview/protocol'
-import { useLocale } from '@/hooks/use-locale'
+import { useServedLocale } from '@/hooks/use-served-locale'
 import { resolveLivePreviewTarget, shouldBlockPreviewLink } from '@/lib/live-preview'
 import { EventDocSchema, RegionNodeSchema } from '@/types'
 
@@ -97,7 +97,7 @@ function EventLivePreview({ id, previewPath }: { id: number; previewPath: string
   // The widget's own locale, which the boot URL's `locale` parameter has already set to the
   // one the admin is editing in. NOT the locale a message carries: that names the edit, while
   // this names the key the drawer on screen reads.
-  const { locale } = useLocale()
+  const locale = useServedLocale()
 
   const initialData = useMemo(() => ({ id }), [id])
   const requestHandler = useMemo(() => populateHandler('events', id), [id])
@@ -130,7 +130,7 @@ function EventLivePreview({ id, previewPath }: { id: number; previewPath: string
 
 function RegionLivePreview({ slug, previewPath }: { slug: string; previewPath: string }) {
   const queryClient = useQueryClient()
-  const { locale } = useLocale()
+  const locale = useServedLocale()
 
   // The route carries a slug, and the populate endpoint is `POST /regions/:id`. This reads the
   // id off the drawer's own cache entry rather than fetching one: it is the same entry

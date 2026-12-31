@@ -7,7 +7,8 @@ import { atlasConfigQuery } from '@/config/api/fetch'
 /** English alone, which is what the widget offers whenever the set cannot be proven. */
 const FALLBACK_LOCALES = ['en']
 
-const localesFrom = (config: AtlasConfig | undefined): string[] => {
+/** The published set a config record names, or the floor. Shared with `useServedLocale`. */
+export const localesFrom = (config: AtlasConfig | undefined): string[] => {
   const offered = config?.availableLocales?.filter((locale) => locale.trim() !== '')
 
   return offered?.length ? offered : FALLBACK_LOCALES

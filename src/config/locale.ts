@@ -37,20 +37,22 @@ export function bootLocale(search: string, hostLocale?: string | null): string {
   const list = localeList(hostLocale)
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
 
+  // English last: `i18n.language` is TYPED `string` and is only one once i18next has initialised,
+  // so without it this returns `undefined` and a reader keys a wholesale cache on it.
   const choice =
-    listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) ?? (fromPage || i18n.language)
+    listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) || fromPage || i18n.language || 'en'
 
   return choice.toLowerCase() === fromPage?.toLowerCase() ? choice : choice.split('-')[0]
 }
 
 /**
- * What `AppShell` asks `applyLocale` for. Without a host `locale`: a page `?locale=` naming a
- * PUBLISHED language, then i18next's detected tag. With one: a visitor's pick, then `listedChoice`,
- * over the listed languages the operator published — or the first listed until that set lands.
+ * Which of the PUBLISHED languages the page is asking for. Without a host `locale`: a page
+ * `?locale=` naming one, then i18next's detected tag. With one: a visitor's pick, then
+ * `listedChoice`, over the listed languages the operator published.
  *
  * ⚠ **The parameter is re-read against the offered set, not left to the detector that already
- * read it.** The effect runs twice, and the first pass narrows `?locale=fr` to English against
- * the `['en']` floor, so `i18n.language` can be English by the second.
+ * read it**, which never saw the loader script's `locale=` and narrows a regional tag by its own
+ * rules.
  */
 export function requestedLocale(args: {
   hostLocale: string | null | undefined
@@ -72,6 +74,31 @@ export function requestedLocale(args: {
 }
 
 /**
+ * The locale the widget has resolved to SERVE: what every SahajCloud read keys on and asks for
+ * (`useServedLocale`), and what `AppShell` hands `applyLocale`.
+ *
+ * It LEADS the language on screen by a fetch, since i18next cannot switch before the bundle
+ * lands, so a read keyed on `useLocale()` keys on the language the page is LEAVING and downloads
+ * the feed and the region tree a second time (#740).
+ *
+ * ⚠ **Until the offered set lands this is `bootLocale`** — the key the boot warm-up already
+ * committed to, so a reader that runs first hits that warm instead of filling a second one.
+ * Resolving against the `['en']` floor is what filled it.
+ */
+export function servedLocale(args: {
+  hostLocale: string | null | undefined
+  search: string
+  offered: string[]
+  offeredKnown: boolean
+  picked: string | null
+  htmlLang: string | null | undefined
+}): string {
+  if (!args.offeredKnown) return bootLocale(args.search, args.hostLocale)
+
+  return preferredLocale(requestedLocale(args), args.offered)
+}
+
+/**
  * The page's own language, which the widget reports and SahajCloud files the page under: the host
  * list's choice with no page `?locale=` or pick, else `<html lang>`, so every visitor and the
  * nightly check name the same one (sydevs/SahajCloud#1456).
@@ -90,10 +117,9 @@ export function pageLocale(args: {
 }
 
 /**
- * ⚠ **One writer is not the same as one call at a time**, which is what this counter is for.
- * `AppShell`'s effect runs twice by design — once before `sy-atlas-config` lands, with
- * `useAvailableLocales()` answering `['en']`, then again on the real set — so without it whichever
- * request settles LAST wins, pinning a `?locale=fr` page to English (#168 through one function).
+ * ⚠ **One writer is not the same as one call at a time**, which is what this counter is for. Two
+ * picks inside one bundle's fetch leave two requests in flight, so without it whichever settles
+ * LAST wins rather than whichever was asked for last (#168 through one function).
  */
 let generation = 0
 
