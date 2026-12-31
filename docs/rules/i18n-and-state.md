@@ -77,7 +77,9 @@ paths:
       English is the floor SahajCloud writes for a locale nobody has translated.
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other
     in both directions, exactly: a key read and not declared, or declared and read by nothing,
-    reddens the lane.
+    reddens the lane. It holds each declared `%{…}` against the values its `t()` call passes too,
+    for a literal key beside a literal object — a key read from a variable, every `ERROR_POLICY`
+    row included, is outside its reach.
 - **A top-level group is one screen a translator can open.** Each becomes a SahajCloud tab, and
   its `preview` points the admin's Live Preview panel there. So a key belongs to the group whose
   preview SHOWS it, whatever component reads it, and words used on many screens stay in `common`.
@@ -368,7 +370,7 @@ two axes separate — an inner fallback must never re-throw to escalate.
   - **`unavailable`** is the row whose next step is a person: a full, ended or closed class still
     exists, so its `offer` is the organiser's number where one exists (`{ kind: 'contact' }`,
     "Call Anna (+44 …)"), and the recovery ladder takes over otherwise. A caller may pass a row's
-    whole `message` where it holds the values the sentence needs (`unavailable`, `no-nearby`).
+    whole `message` where it holds the values the sentence needs (`unavailable`).
   - **A dead link is not a malfunction.** `color` is the tell: `danger` (`role="alert"`) for a
     real failure, `neutral` (`role="status"`) for a dead end or an empty list.
   - **The policy says what MAY render. `visibleActions` says what does.** It narrows by surface

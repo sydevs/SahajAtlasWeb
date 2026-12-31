@@ -65,6 +65,13 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The note above an empty result list no longer names a distance.** ([#PR]) A search with
+  classes found but none close by read "No classes within 300 km." for every visitor, while each
+  result beside it states its distance in miles for a visitor in the US or the UK. It now reads
+  "No classes nearby.", and "Show distant classes" under it still reveals the rest. How close a
+  class has to be to count is unchanged — 300 km, or 150 km across a border from the searched
+  country. The sentence reads in English in every language until SahajCloud's next sync translates
+  it. No parameter, origin or CSP change.
 - **A button that shows only an icon names itself, and a notice holds its own next steps.** ([#749])
   Pointing at or focusing an icon-only button (Back, Close, Filters, the calendar's arrows, the × on
   a notice or on a chosen filter) shows its name in a small label beside it. Escape closes an open
@@ -2286,3 +2293,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
+[#PR]: https://github.com/sydevs/SahajAtlasWeb/pull/PR
