@@ -5,7 +5,8 @@
   "common": {
     "loading": "Laden…",
     "finding_classes": "Lessen zoeken…",
-    "expanded_map": "Kaart"
+    "expanded_map": "Kaart",
+    "security_check": "Beveiligingscontrole"
   },
   "event": {
     "view_photo": "Foto bekijken",

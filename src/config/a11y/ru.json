@@ -5,7 +5,8 @@
   "common": {
     "loading": "Загрузка…",
     "finding_classes": "Ищем занятия…",
-    "expanded_map": "Карта"
+    "expanded_map": "Карта",
+    "security_check": "Проверка безопасности"
   },
   "event": {
     "view_photo": "Открыть фото",

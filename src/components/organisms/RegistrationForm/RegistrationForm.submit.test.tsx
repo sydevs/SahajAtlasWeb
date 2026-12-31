@@ -31,7 +31,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en', t: (k: string) => k } }))
 
 // Every key renders as itself, so an assertion names the exact copy shown.
 vi.mock('react-i18next', () => ({
