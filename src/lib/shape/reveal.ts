@@ -96,20 +96,20 @@ export const revealKey = (queryKey: readonly unknown[]): string =>
 type Segmentable = { distance?: number; address?: { country?: string | null } | null }
 
 /**
- * How far a class may be from a searched place and still count as nearby: half the cut for a
- * class across a border, the full cut otherwise. Both countries must be known to demote anything,
- * so a class with no address country (every online one) is judged on distance alone, rather than
- * on a fact we do not have. `isoCountryCode` lets a malformed CMS value degrade to unknown.
+ * Nearby, by the list's own rule: half the cut for a class across a border, the full cut
+ * otherwise. A class with no distance (online, or no point) always is.
+ *
+ * Both countries must be known to demote anything, so a class with no address country (every
+ * online one) is judged on distance alone, rather than on a fact we do not have. `isoCountryCode`
+ * lets a malformed CMS value degrade to unknown.
  */
-const nearbyLimitKm = (event: Segmentable, searchCountry?: string): number => {
+export const isNearby = (event: Segmentable, searchCountry?: string): boolean => {
   const country = isoCountryCode(event.address?.country)
+  const limitKm =
+    searchCountry && country && country !== searchCountry ? FOREIGN_NEARBY_KM : NEARBY_KM
 
-  return searchCountry && country && country !== searchCountry ? FOREIGN_NEARBY_KM : NEARBY_KM
+  return event.distance === undefined || event.distance <= limitKm
 }
-
-/** Nearby, by the list's own rule. A class with no distance (online, or no point) always is. */
-export const isNearby = (event: Segmentable, searchCountry?: string): boolean =>
-  event.distance === undefined || event.distance <= nearbyLimitKm(event, searchCountry)
 
 /**
  * The classes as their list shows them. A distance from the map's centre orders the list and names
