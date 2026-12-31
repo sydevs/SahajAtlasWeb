@@ -7,7 +7,6 @@ import { resolve } from 'path'
 
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tsconfigPaths from 'vite-tsconfig-paths'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
@@ -188,18 +187,16 @@ export default defineConfig(({ command }) => ({
   // `SAHAJATLAS_URL` in its `.env.example`.
   server: { port: 5174, strictPort: true },
   preview: { port: 5174 },
+  // Vite resolves `@/*` from tsconfig.json itself since 8.4, and prints a hint on every run while
+  // `vite-tsconfig-paths` is installed beside it. `vitest.config.ts` sets the same option.
+  resolve: { tsconfigPaths: true },
   plugins: [
-    // shortcut: vite is pinned to 8.4.3, lift it when this plugin ships a release that builds
-    // under 8.4.4+. From 8.4.4 it reads a production build as dev mode and emits no injected
-    // stylesheet, which `pnpm build`'s assert:css step catches. Its peer range is `>8.0.0-0`,
-    // so a resolve takes the broken pair without a warning.
     cssInjectedByJsPlugin({
       injectCodeFunction: styleSink,
       relativeCSSInjection: true,
       dev: { enableDev: true },
     }),
     react(),
-    tsconfigPaths(),
     // `loader` is the input key below, emitted as `loader.js` — the entry `auto.js` starts on
     // every page, and so the only one whose eager import graph is worth flattening. `widget`
     // (`embed.js`) is no longer fetched directly: the loader imports it dynamically once the

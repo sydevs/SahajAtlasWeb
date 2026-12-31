@@ -1,12 +1,11 @@
 import { defineConfig } from 'vitest/config'
-import tsconfigPaths from 'vite-tsconfig-paths'
 
 // The fast local unit lane; the lanes and their conventions are in `docs/testing.md`.
-// `tsconfigPaths` resolves the `@/…` alias the way Vite does, so specs and the modules they import
-// can use it; the smoke lane keeps its own config and this one excludes it, so `pnpm test:run`
-// never touches the network.
+// `resolve.tsconfigPaths` resolves the `@/…` alias the way the app build does, so specs and the
+// modules they import can use it; the smoke lane keeps its own config and this one excludes it, so
+// `pnpm test:run` never touches the network.
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  resolve: { tsconfigPaths: true },
   test: {
     globals: true,
     environment: 'node',
