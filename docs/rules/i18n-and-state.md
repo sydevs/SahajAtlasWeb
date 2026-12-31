@@ -142,6 +142,10 @@ paths:
   formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
   language the page is leaving, and a cache-only read under it misses in silence (#740).
   `reads.inventory.test.ts` refuses the pairing at every call site.
+  ⚠ **`App`'s `ServedLocale` resolves it once and PROVIDES it**, as `BrandTheme` does the brand
+  palette: one writer, around thirty readers, several per results row. English is the context's
+  default, which is what a story and the node lane read. A reader of its own would hold a query
+  observer and a store subscription per row.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
   published, so `preferredLocale` narrows against it verbatim, and anything unusable answers
@@ -237,8 +241,11 @@ belongs:
 - **`usePaddingState`** (`src/hooks/use-mapbox.ts`) — the camera padding the
   `MapController` seam writes and the camera calls read.
 
-**The brand palette is a CONTEXT, not a store, and that is the decision rather
-than the default** (#17). `useBrandPalette`
+**Two values are a CONTEXT rather than a store, and each is the decision rather
+than the default** — the served locale (`App`'s `ServedLocale`, #740), whose writer and readers
+share `App` as an ancestor, and the brand palette (#17).
+
+**The brand palette's case** is the worked one. `useBrandPalette`
 (`src/config/theme/brand-palette.ts`) carries the resolved brand roles
 `BrandTheme` painted the UI from, so the map can derive its own hexes — it
 paints an SVG `fill` and a Mapbox paint, which take a literal colour, so the
