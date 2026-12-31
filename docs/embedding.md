@@ -1393,8 +1393,10 @@ Ten honest exceptions, none of them styling your content:
   under the family name **`Atlas Rethink Sans`, deliberately not a plain typeface name** — so if
   your page self-hosts the same typeface, the widget's faces cannot override yours. That is the
   whole reason for the odd name. Each range names a different file and a browser fetches only the
-  ones it draws, so a page in one language downloads one of the five. These five are the only
-  `@font-face` rules the widget contributes. Mapbox registers none.
+  ones it draws: one file for most pages, and two where the text carries Latin Extended diacritics
+  (Czech, Hungarian, Polish, Romanian) or a non-Latin script, whose digits and punctuation come
+  from the Latin file beside it. These five are the only `@font-face` rules the widget
+  contributes. Mapbox registers none.
 - **One hidden `aria-live` region sits in your `<body>`** while the widget's place-search field is
   mounted, and is removed with it. The search field announces its suggestion counts through it,
   and the library that owns it looks the region up on the document, which cannot see into the

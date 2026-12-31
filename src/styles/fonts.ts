@@ -12,11 +12,10 @@ import latinExt from '@fontsource-variable/rethink-sans/files/rethink-sans-latin
 import latin from '@fontsource-variable/rethink-sans/files/rethink-sans-latin-wght-normal.woff2?url'
 
 /**
- * Rethink Sans, self-hosted, with Raleway for Cyrillic, Manrope for Greek and Noto Sans Kannada for
- * Kannada — scripts Rethink Sans has no glyphs for (issues #91, #763). ⚠ Never go back to a
- * `fonts.googleapis.com` `@import`: it disclosed every visitor's IP to a third party with no
- * consent — the exposure LG München I ruled on in 3 O 17493/20 — and forced two origins into every
- * embedding host's CSP. A host now allows our own origin, which it fetches the widget from.
+ * ⚠ Self-hosted, and never again a `fonts.googleapis.com` `@import`: that disclosed every
+ * visitor's IP to a third party with no consent — the exposure LG München I ruled on in
+ * 3 O 17493/20 — and forced two origins into every embedding host's CSP. A host now allows our own
+ * origin, which it fetches the widget from anyway (#91).
  */
 /**
  * The face's family name — deliberately not the plain `'Rethink Sans'`, since `@font-face` is
@@ -41,11 +40,10 @@ const FONT_WEIGHT = '400 800'
 // greek-ext (polytonic) and vietnamese are dropped. NORMAL ONLY: italic would double the download
 // for the one `<em>` a CMS author can write, so those render as synthetic oblique.
 
-// ⚠ **Which languages are offered is no longer this repo's to read.** The list came from the
-// `public/locales/` listing until #198, so a language and its subset arrived in one commit. It
-// comes from `sy-atlas-config.availableLocales` at runtime now, so publishing a locale in a script
-// no face below carries — Hebrew, Arabic, any CJK — renders in the visitor's system sans with
-// nothing in this repo failing. Greek and Kannada were exactly that, live, until #763.
+// ⚠ **Which languages are OFFERED is not this repo's to read** — an operator publishes that at
+// runtime through `sy-atlas-config.availableLocales`, and Greek and Kannada were offered unserved
+// for as long as it took someone to notice (#198, #763). Which SahajCloud DEFINES is readable, so
+// `fonts.test.ts` holds a face against each, `fa` and `hy` recorded there as unserved.
 const SUBSETS = [
   {
     url: latin,
@@ -60,18 +58,14 @@ const SUBSETS = [
   // ⚠ FOUR typefaces under ONE family name, split by `unicode-range`: Rethink Sans carries no
   // Cyrillic, Greek or Kannada, so Raleway, Manrope and Noto Sans Kannada each keep one script, and
   // no script is served by two, so two faces cannot meet inside a word. Each range is Google's own,
-  // from that package's `wght.css`.
+  // from that package's `wght.css`, bar the Kannada narrowing below.
   { url: cyrillic, range: 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116' },
   { url: greek, range: 'U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF' },
-  // ⚠ Google's Kannada range also claims `U+200C-200D` and `U+20B9`; both are DROPPED here. The
-  // latin and latin-ext faces claim them already and the LAST range wins, so keeping them would pull
-  // this 88 KB face onto any page holding a zero-width joiner or a rupee sign. `fonts.test.ts` holds
-  // every range disjoint from every other typeface's.
-  {
-    url: kannada,
-    range:
-      'U+0951-0952,U+0964-0965,U+0C80-0CF3,U+1CD0,U+1CD2-1CD3,U+1CDA,U+1CF2,U+1CF4,U+25CC,U+A830-A835',
-  },
+  // ⚠ The Kannada BLOCK. Google's subset also claims the joiners, the dandas, the dotted circle
+  // and Devanagari and Vedic marks — no Kannada letter among them — and the last range wins, so
+  // each one kept would fetch this 88 KB face to draw one mark on a page with no Kannada. A joiner
+  // left to the latin face still suppresses a Kannada conjunct, measured in Chromium (#763).
+  { url: kannada, range: 'U+0C80-0CF3' },
 ]
 
 const STYLE_ID = 'sahaj-atlas-fonts'
