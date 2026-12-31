@@ -2,6 +2,7 @@
 import './clock'
 
 import type { Decorator, Preview } from '@storybook/react-vite'
+import type { Direction } from '@/components/atoms/direction'
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -56,7 +57,6 @@ const PALETTES: Record<string, PaletteRoles> = {
 const PALETTE_NAMES = Object.keys(PALETTES)
 
 type Theme = 'light' | 'dark'
-type Direction = 'ltr' | 'rtl'
 
 /**
  * Where a Docs page's examples portal their overlays, and the theme root while one is open.

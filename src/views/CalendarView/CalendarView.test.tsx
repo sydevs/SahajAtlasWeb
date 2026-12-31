@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CalendarView } from './CalendarView'
 
-import { DirectionProvider } from '@/components/atoms/direction'
+import { type Direction, DirectionProvider } from '@/components/atoms/direction'
 import { useCalendarPosition } from '@/config/store'
 import { InlineToolsProvider } from '@/hooks/use-inline-aside'
 import { mockRegionNodes } from '@/mocks/regions'
@@ -71,7 +71,7 @@ let dismiss: ReturnType<typeof vi.fn<() => void>>
 const mount = async (
   view: 'month' | 'week',
   entry: string | { pathname: string; search?: string; state?: unknown },
-  direction: 'ltr' | 'rtl' = 'ltr',
+  direction: Direction = 'ltr',
 ) => {
   const client = new QueryClient()
   const control: DrawerControl = { ...NO_DRAWER_CONTROL, dismiss }

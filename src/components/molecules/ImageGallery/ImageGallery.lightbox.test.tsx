@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ImageGallery } from './ImageGallery'
 
-import { DirectionProvider } from '@/components/atoms/direction'
+import { type Direction, DirectionProvider } from '@/components/atoms/direction'
 import { setThemeRoot } from '@/hooks/use-theme'
 
 /**
@@ -38,7 +38,7 @@ afterEach(async () => {
   document.body.innerHTML = ''
 })
 
-async function mount(items: EventImage[] = images, direction: 'ltr' | 'rtl' = 'ltr') {
+async function mount(items: EventImage[] = images, direction: Direction = 'ltr') {
   const host = document.createElement('div')
 
   document.body.append(host)
