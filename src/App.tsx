@@ -36,7 +36,7 @@ import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
 import { type Surface, WidgetModeContext } from '@/config/mode'
 import livePreview from '@/config/live-preview/protocol'
 import '@/styles/globals.css'
-// Registers the self-hosted Raleway faces (#91). This is a side-effect import beside the
+// Registers the self-hosted typeface's faces (#91). This is a side-effect import beside the
 // stylesheet, because that is what it is — the part of our CSS a `url()` in an
 // injected stylesheet cannot express. See src/styles/fonts.ts.
 import '@/styles/fonts'
