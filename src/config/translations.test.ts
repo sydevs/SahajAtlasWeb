@@ -160,14 +160,13 @@ const LITERAL_CALL = /\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/
 
 const LITERAL_KEYS = [...allSource.matchAll(new RegExp(LITERAL_CALL, 'g'))].map((m) => m[1])
 
-/** The names an object literal's own properties give, or `undefined` where one is not a plain name. */
-const namesOf = (options: ts.ObjectLiteralExpression): string[] | undefined => {
-  const names = options.properties.flatMap(({ name }) =>
-    name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) ? [name.text] : [],
-  )
-
-  return names.length === options.properties.length ? names.sort() : undefined
-}
+/** The names an object literal's own properties give. A spread or a computed key gives none. */
+const namesOf = (options: ts.ObjectLiteralExpression): string[] =>
+  options.properties
+    .flatMap(({ name }) =>
+      name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) ? [name.text] : [],
+    )
+    .sort()
 
 /**
  * Every `t('<key>')` in the source, with values or without: where it sits, the key, and the names
@@ -194,9 +193,11 @@ const valueCalls = files
         const [key, options] = node.arguments
 
         if (key && ts.isStringLiteral(key) && (!options || ts.isObjectLiteralExpression(options))) {
-          const names = options ? namesOf(options) : []
-
-          if (names) found.push({ where: at(source, node), key: key.text, names })
+          found.push({
+            where: at(source, node),
+            key: key.text,
+            names: options ? namesOf(options) : [],
+          })
         }
       }
 
