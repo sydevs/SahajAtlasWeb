@@ -2,8 +2,9 @@ import ts from 'typescript'
 
 import { memo, readSource } from './source-tree'
 
-// A module of its own so that importing the walk never loads `typescript`: eight of the eleven
-// specs that inventory `src/` read raw text and have no parse to pay for.
+// A module of its own so that importing the walk never loads `typescript`: most specs that
+// inventory `src/` read raw text and have no parse to pay for. Count them rather than quoting a
+// figure — this comment carried a stale one for as long as it named two.
 
 /**
  * Where a node sits, for a failure message a reader can click.
