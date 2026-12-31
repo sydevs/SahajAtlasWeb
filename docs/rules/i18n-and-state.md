@@ -144,14 +144,18 @@ paths:
   predecessor.** `servedLocale` is the locale the widget has resolved to serve — `bootLocale` until
   the offered set lands, the narrowed request after it — and `useLocale()` is the language on
   screen, which cannot move until that language's bundle has landed. **A locale-keyed query factory
-  is paired with `useServedLocale`** (`src/hooks/use-served-locale.tsx`); `useLocale()` is for copy,
+  is paired with `useServedLocale`** (`src/hooks/use-served-locale.ts`); `useLocale()` is for copy,
   formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
   language the page is leaving, and a cache-only read under it misses in silence (#740).
   `reads.inventory.test.ts` refuses the pairing at every call site.
-  ⚠ **`ServedLocale` resolves it once and PROVIDES it** (`src/hooks/use-served-locale.tsx`,
-  rendered by `App`), as `BrandTheme` does the brand palette: one writer, around thirty readers, several per results row. English is the context's
+  ⚠ **`App`'s `ServedLocale` resolves it once and PROVIDES it**, as `BrandTheme` does the brand
+  palette: one writer, around thirty readers, several per results row. English is the context's
   default, which is what a story and the node lane read. A reader of its own would hold a query
   observer and a store subscription per row.
+  ⚠ **The writer stays in `App.tsx`, not beside the hook.** `use-served-locale.ts` imports `react`
+  and nothing else, because thirty-odd modules import it: giving it the writer's own graph —
+  `config/locale`, `config/api`, `config/embed`, `config/store` — puts `config/i18n` in every
+  view's node-lane graph, which four specs mocking `react-i18next` then fail on.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`, which answers `null` until that read settles and `['en']` for anything
   unusable. SahajCloud refuses to save a locale there until its translations are published, so
