@@ -1394,9 +1394,11 @@ Ten honest exceptions, none of them styling your content:
   your page self-hosts the same typeface, the widget's faces cannot override yours. That is the
   whole reason for the odd name. Each range names a different file and a browser fetches only the
   ones it draws: one file for most pages, and two where the text carries Latin Extended diacritics
-  (Czech, Hungarian, Polish, Romanian) or a non-Latin script, whose digits and punctuation come
-  from the Latin file beside it. These five are the only `@font-face` rules the widget
-  contributes. Mapbox registers none.
+  (Czech, Hungarian, Polish, Romanian, Turkish) or a non-Latin script, whose digits and punctuation
+  come from the Latin file beside it. ⚠ **Two of the accepted locales have no face of ours**: a
+  `fa` (Persian) or `hy` (Armenian) page fetches the Latin file alone, and its own script is drawn
+  in your visitor's system sans. These five are the only `@font-face` rules the widget contributes.
+  Mapbox registers none.
 - **One hidden `aria-live` region sits in your `<body>`** while the widget's place-search field is
   mounted, and is removed with it. The search field announces its suggestion counts through it,
   and the library that owns it looks the region up on the document, which cannot see into the
