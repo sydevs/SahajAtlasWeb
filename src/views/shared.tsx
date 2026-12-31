@@ -22,7 +22,6 @@ import {
   regionsQuery,
   searchedRegionRoute,
 } from '@/config/api'
-import { useRegions } from '@/hooks/use-regions'
 import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
@@ -33,6 +32,7 @@ import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
 import { useMapController } from '@/hooks/use-map-controller'

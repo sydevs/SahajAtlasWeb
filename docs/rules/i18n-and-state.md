@@ -136,8 +136,8 @@ paths:
   published, so `preferredLocale` narrows against it verbatim, and anything unusable answers
   `['en']`: never switch to a language whose publication cannot be proven.
 - **`applyRequestContext` sets `?locale=` only when it is absent** (`src/config/api/client.ts`),
-  because the translations read names its own locale — the one request whose locale is
-  deliberately not the active language.
+  so a request that names its own keeps it: the translations read, which is how the widget
+  REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
 - **Detection persists nothing** (`i18nDetectionOptions`, `caches: []`). The library's defaults
   would read cookies and localStorage, and write `i18nextLng` onto the HOST page's own origin —
   undeclared storage on a domain that is not ours (#95). Read the active locale with

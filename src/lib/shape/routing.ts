@@ -257,14 +257,12 @@ export function homeRouteFor({
 export function homeRegionOf(
   client:
     | {
-        region?: number | null | { webPath?: string | null }
+        region?: null | { webPath?: string | null }
       }
     | null
     | undefined,
 ): string | undefined {
-  const region = client?.region
-
-  return (region && typeof region === 'object' && safePath(region.webPath)) || undefined
+  return safePath(client?.region?.webPath)
 }
 
 /**

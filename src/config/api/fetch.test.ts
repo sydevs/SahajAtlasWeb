@@ -14,7 +14,7 @@ import api, {
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protocol'
 import { previewRequestDecorator } from '@/config/live-preview/request'
-import { eventsQuery, regionQuery } from '@/config/api'
+import { eventsQuery, regionQuery, reportFormSuspenseQuery } from '@/config/api'
 import { MAX_RETRY_DELAY, queryClient } from '@/config/query-client'
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 import { EventDocSchema } from '@/types'
@@ -42,6 +42,10 @@ vi.mock('@payloadcms/sdk', () => ({
   },
 }))
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
+
+// What a caller hands a locale-keyed fetcher. It matches the stub above, so a call that reads the
+// active language instead still passes here — the localized-tree cases below ask for another.
+const LOCALE = 'fr'
 
 // This is a stubbed SDK Response. `sdk.request` resolves to a Response, and `requestJson` reads `.json()`.
 const jsonResponse = (data: unknown) => ({ json: async () => data })
@@ -395,7 +399,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
   it('leave what they fetched under the key each screen reads, so a screen asks for nothing', async () => {
     stubBackend()
 
-    await api.getCountries()
+    await api.getCountries(LOCALE)
 
     expect(queryClient.getQueryData(geojsonQuery('fr').queryKey)).toEqual({
       type: 'FeatureCollection',
@@ -421,7 +425,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
       sdk.find.mockRejectedValue(Object.assign(new Error('HTTP 503'), { status: 503 }))
       sdk.request.mockRejectedValue(Object.assign(new Error('HTTP 503'), { status: 503 }))
 
-      const failure = api.getCountries().catch((error: unknown) => error)
+      const failure = api.getCountries(LOCALE).catch((error: unknown) => error)
 
       // Past the longest backoff, so a retry that was coming has come.
       await vi.advanceTimersByTimeAsync(MAX_RETRY_DELAY + 1)
@@ -540,17 +544,41 @@ describe('getRegion (region-tree derivation)', () => {
   it('hands every list the one ancestry the feed derived for a class', async () => {
     mockBackend()
 
-    const near = (await api.getEvents(51.2, 4.4)).find((event) => event.id === 1)
-    const calendar = (await api.getCalendarEvents()).find((event) => event.id === 1)
+    const near = (await api.getEvents(51.2, 4.4, DEFAULT_FILTERS, LOCALE)).find(
+      (event) => event.id === 1,
+    )
+    const calendar = (await api.getCalendarEvents(DEFAULT_FILTERS, LOCALE)).find(
+      (event) => event.id === 1,
+    )
 
     expect(near?.ancestry?.map((node) => node.name)).toEqual(['Antwerpen', 'Belgium'])
     expect(near?.ancestry).toBe(calendar?.ancestry)
   })
 
+  it('answers each locale with its own `webUrl`', async () => {
+    mockBackend()
+    // Answers in the locale the REQUEST carried. i18next says `fr` throughout, so a fetcher reading
+    // the active language gets the French tree for `de` (#694).
+    sdk.find.mockImplementation(({ locale }: { locale: string }) =>
+      Promise.resolve({
+        docs: tree.map((node) =>
+          node.id === 28 ? { ...node, webUrl: `https://atlas.example/${locale}/belgium` } : node,
+        ),
+        totalPages: 1,
+      }),
+    )
+
+    const french = await api.getRegion('belgium', 'fr')
+    const german = await api.getRegion('belgium', 'de')
+
+    expect(french.webUrl).toBe('https://atlas.example/fr/belgium')
+    expect(german.webUrl).toBe('https://atlas.example/de/belgium')
+  })
+
   it('cards every child with a located event, counting its online ones, and rolls up online', async () => {
     mockBackend()
 
-    const region = await api.getRegion('belgium')
+    const region = await api.getRegion('belgium', LOCALE)
 
     // This asserts the core derivations: level, path, canonical URL, and bounds of located events.
     // The tree gives Belgium no `isoCode`, so it has no country code rather than an error.
@@ -589,7 +617,7 @@ describe('getRegion (region-tree derivation)', () => {
       feature({ id: 6, regionId: 470, slug: 'brussels', eventType: 'online' }),
     ])
 
-    const brussels = (await api.getRegion('belgium')).subregions.find(
+    const brussels = (await api.getRegion('belgium', LOCALE)).subregions.find(
       (child) => child.slug === 'brussels',
     )
 
@@ -602,9 +630,9 @@ describe('getRegion (region-tree derivation)', () => {
   it('names the one class a place holds', async () => {
     mockBackend()
 
-    expect((await api.getRegion('brussels')).singleEventPath).toBe('/belgium/brussels/3')
+    expect((await api.getRegion('brussels', LOCALE)).singleEventPath).toBe('/belgium/brussels/3')
     // Belgium cards two child places and rolls up online classes: a list worth showing.
-    expect((await api.getRegion('belgium')).singleEventPath).toBeUndefined()
+    expect((await api.getRegion('belgium', LOCALE)).singleEventPath).toBeUndefined()
   })
 
   // The place search on a city's page narrows to the box SahajCloud holds for it; a country's
@@ -617,8 +645,11 @@ describe('getRegion (region-tree derivation)', () => {
       { ...tree.find((node) => node.id === 470), bbox: box },
     ])
 
-    expect((await api.getRegion('brussels')).searchArea).toEqual({ name: 'Brussels', bounds: box })
-    expect((await api.getRegion('belgium')).searchArea).toBeUndefined()
+    expect((await api.getRegion('brussels', LOCALE)).searchArea).toEqual({
+      name: 'Brussels',
+      bounds: box,
+    })
+    expect((await api.getRegion('belgium', LOCALE)).searchArea).toBeUndefined()
   })
 
   // Live preview writes `regionQuery(slug, locale)` and the boot warm-up writes
@@ -628,13 +659,6 @@ describe('getRegion (region-tree derivation)', () => {
     expect(countriesQuery('en').queryKey).toEqual(['countries', 'en'])
     // A region's name is per locale, so a language switch reads the tree again.
     expect(regionsQuery('kn').queryKey).toEqual(['regions', 'kn'])
-  })
-
-  // The home list's "Online Classes" badge counts the placeless classes worldwide.
-  it('counts online classes worldwide', async () => {
-    mockBackend()
-
-    expect(await api.getOnlineCount()).toBe(2)
   })
 
   // A cold entry here makes the root drawer suspend straight after the app's boundary reveals,
@@ -647,7 +671,7 @@ describe('getRegion (region-tree derivation)', () => {
     const { queryKey } = countriesQuery('fr')
 
     await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBeDefined())
-    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries())
+    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries(LOCALE))
     // Derived from the tree and the feed already in flight: no read of its own.
     expect(sdk.find).toHaveBeenCalledTimes(1)
     expect(sdk.request).toHaveBeenCalledTimes(1)
@@ -682,12 +706,12 @@ describe('getRegion (region-tree derivation)', () => {
 
     // `Intl.DisplayNames({ type: 'region' })` is case-sensitive, so a lowercase code would echo
     // back through `fallback: 'code'` and the views would render "de" instead of the name.
-    const germany = await api.getRegion('germany')
+    const germany = await api.getRegion('germany', LOCALE)
 
     expect(germany.countryCode).toBe('DE')
     expect(new Intl.DisplayNames('en', { type: 'region' }).of(germany.countryCode!)).toBe('Germany')
 
-    expect((await api.getRegion('fr')).countryCode).toBeUndefined()
+    expect((await api.getRegion('fr', LOCALE)).countryCode).toBeUndefined()
   })
 
   describe('the outline', () => {
@@ -707,7 +731,7 @@ describe('getRegion (region-tree derivation)', () => {
       mockBackend()
       sdk.findByID.mockResolvedValue({ id: 28, shape })
 
-      expect((await api.getRegion('belgium')).shape).toEqual(shape)
+      expect((await api.getRegion('belgium', LOCALE)).shape).toEqual(shape)
       expect(sdk.findByID).toHaveBeenCalledWith(
         expect.objectContaining({ collection: 'regions', id: 28, select: { shape: true } }),
       )
@@ -716,13 +740,13 @@ describe('getRegion (region-tree derivation)', () => {
     it('leaves a place SahajCloud holds no shape for, or whose read fails, without one', async () => {
       mockBackend()
       sdk.findByID.mockResolvedValue({ id: 28 })
-      expect((await api.getRegion('belgium')).shape).toBeNull()
+      expect((await api.getRegion('belgium', LOCALE)).shape).toBeNull()
 
       queryClient.clear()
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 
       sdk.findByID.mockRejectedValue(new Error('down'))
-      expect((await api.getRegion('belgium')).shape).toBeNull()
+      expect((await api.getRegion('belgium', LOCALE)).shape).toBeNull()
       // Reported, since nothing else on the page says the outline is gone.
       expect(logged).toHaveBeenCalled()
       logged.mockRestore()
@@ -735,7 +759,7 @@ describe('getRegion (region-tree derivation)', () => {
       mockBackend(countryFeed, [...nodes, flanders])
       sdk.findByID.mockReturnValue(new Promise(() => {}))
 
-      const region = await api.getRegion('flanders')
+      const region = await api.getRegion('flanders', LOCALE)
 
       expect(region.subregions).toHaveLength(1)
       expect(sdk.findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 30 }))
@@ -747,13 +771,13 @@ describe('getRegion (region-tree derivation)', () => {
       mockBackend(countryFeed, [...tree, flanders])
       sdk.findByID.mockResolvedValue({ id: 30, shape })
 
-      expect((await api.getRegion('flanders')).shape).toEqual(shape)
+      expect((await api.getRegion('flanders', LOCALE)).shape).toEqual(shape)
     })
 
     it('reads none for a city', async () => {
       mockBackend()
 
-      expect((await api.getRegion('brussels')).shape).toBeNull()
+      expect((await api.getRegion('brussels', LOCALE)).shape).toBeNull()
       expect(sdk.findByID).not.toHaveBeenCalled()
     })
   })
@@ -761,7 +785,7 @@ describe('getRegion (region-tree derivation)', () => {
   it('throws when the slug is not in the region tree', async () => {
     mockBackend()
 
-    await expect(api.getRegion('atlantis')).rejects.toThrow('Region not found')
+    await expect(api.getRegion('atlantis', LOCALE)).rejects.toThrow('Region not found')
   })
 
   it('resolves a region with no events into an empty one, rather than 404ing', async () => {
@@ -781,7 +805,7 @@ describe('getRegion (region-tree derivation)', () => {
 
     mockBackend([], empty)
 
-    const region = await api.getRegion('empty-land')
+    const region = await api.getRegion('empty-land', LOCALE)
 
     expect(region.eventCount).toBe(0)
     expect(region.events).toEqual([])
@@ -810,7 +834,7 @@ describe('getRegion (region-tree derivation)', () => {
 
     mockBackend(onlineFeed, onlineTree)
 
-    const region = await api.getRegion('onlyonline')
+    const region = await api.getRegion('onlyonline', LOCALE)
 
     // Online events count toward `eventCount`, so the subtree is not "empty." It renders.
     expect(region.eventCount).toBe(1)
@@ -836,7 +860,7 @@ describe('getRegion (region-tree derivation)', () => {
 
     mockBackend(leafFeed, [city])
 
-    const region = await api.getRegion('brussels')
+    const region = await api.getRegion('brussels', LOCALE)
 
     expect(region.level).toBe('city')
     expect(region.subregions).toHaveLength(0)
@@ -884,7 +908,7 @@ describe('getRegion (region-tree derivation)', () => {
 
     mockBackend(leafFeed, [city])
 
-    const region = await api.getRegion('brussels')
+    const region = await api.getRegion('brussels', LOCALE)
 
     expect(region.events.map((event) => event.id)).toEqual([30, 21, 12, 5])
   })
@@ -946,6 +970,44 @@ describe('getRegion (region-tree derivation)', () => {
   })
 })
 
+describe('getClient (the widget bootstrap record)', () => {
+  // ⚠ The record is cached per API key for the whole session (`clientQuery`), and a region's
+  // `webUrl` follows the request's locale (sydevs/SahajCloud#1391), so it comes off the
+  // locale-keyed tree instead (#694). `name` is in the boot language, and only a fallback when the
+  // tree is missing.
+  it('populates the home region without its webUrl', async () => {
+    sdk.request.mockResolvedValue(jsonResponse({ user: { id: 1, title: 'We Meditate' } }))
+
+    await api.getClient()
+
+    const [options] = sdk.request.mock.calls[0] as [
+      { args: { populate: { regions: Record<string, unknown> } } },
+    ]
+
+    expect(options.args.populate.regions).toEqual({
+      slug: true,
+      name: true,
+      level: true,
+      webPath: true,
+    })
+  })
+})
+
+describe('getReportForm', () => {
+  it("names the key's locale, not the active language", async () => {
+    sdk.findByID.mockResolvedValue({ id: 5, fields: [] })
+
+    await reportFormSuspenseQuery(5, 'de').queryFn()
+
+    expect(sdk.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'forms', id: 5, locale: 'de' }),
+    )
+    expect(reportFormSuspenseQuery(5, 'de').queryKey).not.toEqual(
+      reportFormSuspenseQuery(5, 'fr').queryKey,
+    )
+  })
+})
+
 describe('getEvent', () => {
   // `getEvent` resolves image URLs at the boundary.
   // SahajCloud serves a relative `url` in dev, so the fetcher prefixes it with the origin.
@@ -964,11 +1026,19 @@ describe('getEvent', () => {
     ],
   }
 
+  it("names the key's locale on the detail request, not the active language", async () => {
+    sdk.findByID.mockResolvedValue(rawEvent)
+
+    await api.getEvent(13, 'de')
+
+    expect(sdk.findByID).toHaveBeenCalledWith(expect.objectContaining({ locale: 'de' }))
+  })
+
   it('resolves relative image URLs against the origin, leaving null urls null', async () => {
     // `findByID` returns the document directly, with no axios `.data` envelope.
     sdk.findByID.mockResolvedValue(rawEvent)
 
-    const event = await api.getEvent(13)
+    const event = await api.getEvent(13, LOCALE)
 
     // This is absolute after resolution, with no coupling to a specific origin.
     // The dev `.env.local` file and the CI `.env` file set different SahajCloud URLs.
@@ -1005,7 +1075,7 @@ describe('getEvent', () => {
       node(5, 'city', 4, 'Voronezh'),
     ])
 
-    const { ancestry } = await api.getEvent(13)
+    const { ancestry } = await api.getEvent(13, LOCALE)
 
     expect(ancestry?.map(({ id, level, name }) => [id, level, name])).toEqual([
       [5, 'city', 'Voronezh'],
@@ -1018,7 +1088,7 @@ describe('getEvent', () => {
     sdk.findByID.mockResolvedValue(rawEvent)
     sdk.find.mockRejectedValue(new Error('regions down'))
 
-    const event = await api.getEvent(13)
+    const event = await api.getEvent(13, LOCALE)
 
     expect(event.title).toBe('Voronezh Class')
     expect(event.ancestry).toBeUndefined()
@@ -1039,7 +1109,7 @@ describe('getEvent — the mailing-list flag', () => {
       offersMailingList: true,
     })
 
-    const event = await api.getEvent(13)
+    const event = await api.getEvent(13, LOCALE)
     const [options] = sdk.findByID.mock.calls[0] as [{ select: Record<string, unknown> }]
 
     expect(options.select.offersMailingList).toBe(true)

@@ -688,9 +688,9 @@ describe('homeRouteFor', () => {
 })
 
 describe('homeRegionOf', () => {
-  it('reads the resolved region’s path, and nothing from an unresolved one', () => {
+  it('reads the resolved region’s path, and nothing from none', () => {
     expect(homeRegionOf({ region: { webPath: '/nl' } })).toBe('/nl')
-    expect(homeRegionOf({ region: 12 })).toBeUndefined()
+    expect(homeRegionOf({ region: null })).toBeUndefined()
     expect(homeRegionOf({ region: { webPath: '//evil.example' } })).toBeUndefined()
     expect(homeRegionOf(undefined)).toBeUndefined()
   })

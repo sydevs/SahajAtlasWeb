@@ -17,7 +17,6 @@ import { ToggleGroup } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips } from '@/components/molecules'
 import { ResetErrorBoundary } from '@/components/organisms'
 import api from '@/config/api'
-import { useRegions } from '@/hooks/use-regions'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
@@ -25,6 +24,7 @@ import { useElementHeight } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import {
   type CalendarViewName,
   type CalendarWindow,
@@ -362,7 +362,7 @@ function CalendarBody({
   const anyDateKey = filtersKey(anyDate)
   const { data: source } = useSuspenseQuery({
     queryKey: ['calendar', anyDateKey, locale],
-    queryFn: () => api.getCalendarEvents(anyDate),
+    queryFn: () => api.getCalendarEvents(anyDate, locale),
   })
 
   // Keyed on the filters' string form, so a page of the Week does not expand the whole feed again.
