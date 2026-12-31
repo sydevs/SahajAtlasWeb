@@ -29,7 +29,8 @@ export const ClientSchema = z.object({
   color3: z.string().nullish(),
   allowedDomains: z.string().nullish(),
   clientId: z.string().nullish(),
-  region: z.union([RegionRefSchema, z.number(), z.null()]).optional(),
+  // A bare id is a region SahajCloud could not resolve, which every reader treats as none.
+  region: z.union([RegionRefSchema, z.number().transform(() => null), z.null()]).optional(),
   /**
    * Canonical ownership (SahajCloud #635). The widget reads exactly one thing from it: `embed`, the
    * mount key naming the page whose URLs this client owns, which is where `routing=path` gets its

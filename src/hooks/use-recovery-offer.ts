@@ -82,7 +82,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       // ranks below rung 1, and `AppShell` already suspends on the client record, so it costs no
       // request. `!== '/'` because the root is the last rung's job; `!== location.pathname` because
       // a France-scoped embed whose France listing has emptied would link back to this very page.
-      const home = typeof client?.region === 'object' ? client.region : undefined
+      const home = client?.region
       const homePath = homeRegionOf(client)
 
       if (home && homePath && homePath !== '/' && !isCanonicalPath(location.pathname, homePath)) {
