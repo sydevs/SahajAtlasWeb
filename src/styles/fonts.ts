@@ -4,10 +4,10 @@
 // ⚠ Every package here is pinned to its 5.x line, and a 6.x bump is not a version bump. Fontsource
 // 6 re-subsets each face and repeats `U+D, U+20, U+A0` in EVERY range, so a 6.x face declared below
 // would claim the space character from the latin face and be fetched by every visitor, whatever
-// script they read. Bump the four together, and re-derive every range below from the new `wght.css`.
+// script they read. Bump the three together, and re-derive every range below from the new `wght.css`.
+import cyrillic from '@fontsource-variable/manrope/files/manrope-cyrillic-wght-normal.woff2?url'
 import greek from '@fontsource-variable/manrope/files/manrope-greek-wght-normal.woff2?url'
 import kannada from '@fontsource-variable/noto-sans-kannada/files/noto-sans-kannada-kannada-wght-normal.woff2?url'
-import cyrillic from '@fontsource-variable/raleway/files/raleway-cyrillic-wght-normal.woff2?url'
 import latinExt from '@fontsource-variable/rethink-sans/files/rethink-sans-latin-ext-wght-normal.woff2?url'
 import latin from '@fontsource-variable/rethink-sans/files/rethink-sans-latin-wght-normal.woff2?url'
 
@@ -55,8 +55,8 @@ const SUBSETS = [
     range:
       'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',
   },
-  // ⚠ FOUR typefaces under ONE family name, split by `unicode-range`: Rethink Sans carries no
-  // Cyrillic, Greek or Kannada, so Raleway, Manrope and Noto Sans Kannada each keep one script, and
+  // ⚠ THREE typefaces under ONE family name, split by `unicode-range`: Rethink Sans carries no
+  // Cyrillic, Greek or Kannada, so Manrope takes the first two and Noto Sans Kannada the third, and
   // no script is served by two, so two faces cannot meet inside a word. Each range is Google's own,
   // from that package's `wght.css`, bar the Kannada narrowing below.
   { url: cyrillic, range: 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116' },
@@ -78,8 +78,8 @@ const STYLE_ID = 'sahaj-atlas-fonts'
  * `scripts/assert-css-scoped.mjs` checks the rest. `@font-face` carries no selector and cannot be
  * scoped, so what has to be true instead is narrower: every block is an `@font-face`, and every one
  * names OUR family rather than a plain typeface name, which would override that face on a host page
- * self-hosting it. That holds for EVERY typeface here — the Cyrillic face must not be published as
- * `Raleway` either, and `fonts.test.ts` asserts exactly that.
+ * self-hosting it. That holds for EVERY typeface here — the Cyrillic and Greek faces must not be
+ * published as `Manrope` either, and `fonts.test.ts` asserts exactly that.
  */
 export function fontFaceCss() {
   // A relative `url()` in our own CSS would resolve against the HOST document's base URL, and the

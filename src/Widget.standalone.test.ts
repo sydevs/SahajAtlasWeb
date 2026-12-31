@@ -299,7 +299,6 @@ const BARRELS = ['components/molecules/index.ts', 'components/organisms/index.ts
 const SHELL_PACKAGES = [
   '@fontsource-variable/manrope',
   '@fontsource-variable/noto-sans-kannada',
-  '@fontsource-variable/raleway',
   '@fontsource-variable/rethink-sans',
   '@payloadcms/sdk',
   '@radix-ui/react-dialog',

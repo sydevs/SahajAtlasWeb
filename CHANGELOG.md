@@ -1261,6 +1261,9 @@ no-referrer`.
   either script. Each script now has a face of its own, served from the widget's origin like the
   rest — `font-src` is unchanged, and no new origin enters your CSP. A browser still fetches only
   the subsets it draws, so a page in any other language downloads exactly what it did before.
+  Cyrillic moved onto that same Greek face, which carries the identical range: a Bulgarian,
+  Russian or Ukrainian page draws in a slightly different sans and fetches 14 KB where it
+  fetched 25 KB.
 
 - **In a right-to-left language, every control reads from the right.** ([#761]) The day and time
   buttons in the filters, the dropdown menus and the select boxes kept a left-to-right layout

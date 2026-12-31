@@ -35,9 +35,6 @@ importers:
       '@fontsource-variable/noto-sans-kannada':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource-variable/raleway':
-        specifier: 5.3.0
-        version: 5.3.0
       '@fontsource-variable/rethink-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -795,9 +792,6 @@ packages:
 
   '@fontsource-variable/noto-sans-kannada@5.3.1':
     resolution: {integrity: sha512-IcFacNOr2pTRWCfwO8Do6WVnPyHVLRvox3CMKcuQdmEGWKQfQtgyev5KxY59OKW65X6zz+59uHDwMRW00mzpLg==}
-
-  '@fontsource-variable/raleway@5.3.0':
-    resolution: {integrity: sha512-aSV2k+V6Zz+od0dHpBOzkVxEzmgEdiXcxDfant39jLOx+T89dielQRrZylukwK3Fp+FY255gPqz67ruOfs1rqA==}
 
   '@fontsource-variable/rethink-sans@5.3.0':
     resolution: {integrity: sha512-TxcGrNeylZZ3eL5WuNxvm1OLOMOrmYTRZcqMUoYhOfpcMgvE6PhssC6JGkPHhN93phU569RLD8cSykOjyHCuxg==}
@@ -5979,8 +5973,6 @@ snapshots:
   '@fontsource-variable/manrope@5.3.2': {}
 
   '@fontsource-variable/noto-sans-kannada@5.3.1': {}
-
-  '@fontsource-variable/raleway@5.3.0': {}
 
   '@fontsource-variable/rethink-sans@5.3.0': {}
 

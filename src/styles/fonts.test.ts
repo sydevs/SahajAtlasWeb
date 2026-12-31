@@ -10,7 +10,7 @@ import { FONT_FAMILY, fontFaceCss } from './fonts'
 // asserted here, so the single exemption from the invariant is mechanical.
 
 /** The typefaces in play, by the stem fontsource puts in every one of its filenames. */
-const TYPEFACES = ['rethink-sans', 'raleway', 'manrope', 'noto-sans-kannada'] as const
+const TYPEFACES = ['rethink-sans', 'manrope', 'noto-sans-kannada'] as const
 
 type Typeface = (typeof TYPEFACES)[number]
 
@@ -24,7 +24,7 @@ const SCRIPTS: Record<
   Exclude<Config['locale'], 'en-AU'> | 'fi' | 'kn',
   readonly [string, Typeface | null]
 > = {
-  bg: ['б', 'raleway'],
+  bg: ['б', 'manrope'],
   cs: ['ě', 'rethink-sans'],
   de: ['ü', 'rethink-sans'],
   el: ['δ', 'manrope'],
@@ -41,9 +41,9 @@ const SCRIPTS: Record<
   pl: ['ł', 'rethink-sans'],
   'pt-BR': ['ã', 'rethink-sans'],
   ro: ['ș', 'rethink-sans'],
-  ru: ['я', 'raleway'],
+  ru: ['я', 'manrope'],
   tr: ['ı', 'rethink-sans'],
-  uk: ['ї', 'raleway'],
+  uk: ['ї', 'manrope'],
 }
 
 /**
@@ -98,19 +98,19 @@ describe('fontFaceCss', () => {
   it('claims our own family, never a plain typeface name', () => {
     // @font-face is document-global and ours is registered last, so declaring a plain name
     // would override that face on a host page self-hosting the same typeface. Every typeface
-    // here is affected: the Cyrillic face must not ship as `Raleway` either.
+    // here is affected: the Cyrillic and Greek faces must not ship as `Manrope` either.
     expect(FONT_FAMILY).toBe('Atlas Rethink Sans')
     expect(css.match(/font-family:'([^']+)'/g)).toEqual(
       Array(blocks.length).fill(`font-family:'${FONT_FAMILY}'`),
     )
   })
 
-  // Rethink Sans has no Cyrillic subset, so ru/uk would fall back to the visitor's system
-  // sans on a straight swap. Raleway's Cyrillic face is kept and claims that range under
-  // the same family name, which is why more than one typeface is in play at all.
-  it('still serves Cyrillic, from the retained Raleway face', () => {
-    expect(blocks.find((block) => block.includes('U+0400-045F'))).toContain('raleway')
-    // And the latin ranges come from the new typeface, not the old one.
+  // Rethink Sans has no Cyrillic subset, so bg/ru/uk would fall back to the visitor's system
+  // sans without a second typeface. Manrope declares the identical range to the Raleway face it
+  // retired, so Cyrillic and Greek cost one package between them rather than two (#763).
+  it('serves Cyrillic from the face that serves Greek', () => {
+    expect(blocks.find((block) => block.includes('U+0400-045F'))).toContain('manrope')
+    // And the latin ranges come from Rethink Sans, which is the family's own typeface.
     expect(blocks.find((block) => block.includes('U+2212'))).toContain('rethink-sans')
   })
 
