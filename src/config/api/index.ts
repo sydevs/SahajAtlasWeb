@@ -41,8 +41,7 @@ export const regionQuery = (slug: string, locale: string) => ({
   // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
   // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
   queryKey: ['region', slug, locale] as const,
-  // ⚠ Handed the locale, never left to read the active one: a key naming a language its read did
-  // not ask for is #694 one layer out from the tree's own key.
+  // ⚠ Pass the key's locale: the active language can change before the request leaves (#694).
   queryFn: () => api.getRegion(slug, locale),
 })
 

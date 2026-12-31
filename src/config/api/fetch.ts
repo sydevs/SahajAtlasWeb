@@ -201,8 +201,6 @@ export const regionsQuery = (locale: string) => ({
   queryKey: ['regions', locale] as const,
   queryFn: () => getRegions(locale),
   staleTime: REGIONS_STALE_TIME,
-  // ⚠ Holds the tree across the language switch `AppShell`'s own boot performs: without it every
-  // name, breadcrumb and ancestry blanks for a whole walk.
   placeholderData: keepPreviousData,
   // Pinned because the 5-minute default is SHORTER than the stale window above: the tree would be
   // evicted while still nominally fresh, and every navigation after an idle gap would re-read the
@@ -696,7 +694,7 @@ const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
       collection: 'events',
       id,
       depth: 1,
-      locale: locale as Parameters<typeof sdk.findByID>[0]['locale'],
+      locale: locale as Config['locale'],
       // This select list has no `onlineUrl` field.
       // Atlas never shows a join link. The CMS delivers it after registration. See issue #52.
       select: {
@@ -786,9 +784,9 @@ const getClient = async () => {
         // `routing=path` mode reads its prefix from `canonical.embed`. See `mountPrefix`.
         canonical: true,
       },
-      // No `webUrl`: it follows the request's `?locale=`, and this record is cached per API key
-      // for the session. The home region's canonical comes off the locale-keyed tree instead
-      // (`CountriesView`).
+      // ⚠ No `webUrl`: it follows the request's `?locale=`, and this record is cached per API key
+      // for the session, so the home page's canonical comes off the region tree. `name` is in the
+      // boot language, and only a fallback for a missing tree (`useRecoveryOffer`).
       populate: { regions: { slug: true, name: true, level: true, webPath: true } },
     },
   })
@@ -880,9 +878,8 @@ const getReportForm = async (id: number, locale: string): Promise<ReportForm> =>
   return ReportFormSchema.parse(form)
 }
 
-// ONE locale's bundle, naming the locale explicitly. This is why `applyRequestContext` fills
-// `?locale=` only when absent: it is the one request whose locale is not the active UI language —
-// fetching `fr` while the widget still shows English is how the widget gets to French at all.
+// ONE locale's bundle, read before the widget switches to it: fetching `fr` while it still shows
+// English is how the widget gets to French at all.
 const getTranslations = async (locale: string): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({

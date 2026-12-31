@@ -572,12 +572,11 @@ describe('getRegion (region-tree derivation)', () => {
     sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
   }
 
-  it('names a place in the language its tree was read in, not the one read first', async () => {
+  it('answers each locale with its own `webUrl`', async () => {
     localizedTree()
 
     const french = await api.getRegion('belgium', 'fr')
-    // i18next still says `fr`, so a fetcher reading the active language answers the French tree
-    // here and this case goes red — which is the whole of #694 one layer out from the tree's key.
+    // i18next still says `fr`, so a fetcher reading the active language answers the French tree.
     const german = await api.getRegion('belgium', 'de')
 
     expect(french.webUrl).toBe('https://atlas.example/fr/belgium')
@@ -980,10 +979,10 @@ describe('getRegion (region-tree derivation)', () => {
 })
 
 describe('getClient (the widget bootstrap record)', () => {
-  // ⚠ The record is cached per API key for the whole session (`clientQuery`), so nothing it
-  // carries may depend on the request's locale. A region's `webUrl` does
-  // (sydevs/SahajCloud#1391), and the home region's canonical comes off the locale-keyed tree
-  // instead (#694).
+  // ⚠ The record is cached per API key for the whole session (`clientQuery`), and a region's
+  // `webUrl` follows the request's locale (sydevs/SahajCloud#1391), so it comes off the
+  // locale-keyed tree instead (#694). `name` is in the boot language, and only a fallback when the
+  // tree is missing.
   it('populates the home region without its webUrl', async () => {
     sdk.request.mockResolvedValue(jsonResponse({ user: { id: 1, title: 'We Meditate' } }))
 

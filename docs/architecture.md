@@ -91,16 +91,15 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
 5. Views drive the camera only through `useMapController()`, never the map
    or a store directly, so map-less mode needs no view-level branching.
 6. Every SahajCloud request carries `Authorization: clients API-Key
-<apiKey>` and a `?locale=`. There is no interceptor: the shared
-   `PayloadSDK<Config>` wraps `fetch` (`interceptFetch`) to run
-   `applyRequestContext` on every call, so auth attaches once, never per fetcher.
-   ⚠ The locale is the one thing a fetcher may name itself, and one called by a
-   locale-keyed contract must: the interceptor would otherwise send the language
-   resolved when the request leaves rather than the one its key names (#694). It ends in `livePreview.decorateRequest`, null in the embedded
-   graph. The standalone build fills it from `config/live-preview/request.ts`
-   once a live-preview token verifies, which is what adds the token header and
-   `draft=true` — the embedded `<sahaj-atlas>` element carries neither that
-   code nor the header's name. See `docs/rules/data-layer.md`.
+<apiKey>` and a `?locale=`. One `fetch` wrapper on the shared
+   `PayloadSDK<Config>` (`interceptFetch`, which runs `applyRequestContext`) adds
+   auth to every request, and a locale only where the request names none. ⚠ A
+   fetcher behind a locale-keyed query must name its own (#694). The wrapper ends
+   in `livePreview.decorateRequest`, null in the embedded graph. The standalone
+   build fills it from `config/live-preview/request.ts` once a live-preview token
+   verifies, which is what adds the token header and `draft=true` — the embedded
+   `<sahaj-atlas>` element carries neither that code nor the header's name. See
+   `docs/rules/data-layer.md`.
 
 ## Build & deploy
 

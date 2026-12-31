@@ -110,8 +110,8 @@ replaced got wrong.
   against the generated CMS types. Add `as const` to an extracted `select` object to
   keep its `true` literals.
 - Route every request through a custom `fetch` that runs **`applyRequestContext`**.
-  It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` and the resolved
-  i18next locale to every call.
+  It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` to every call, and the
+  resolved i18next locale to one that names none.
 - Anything a host page may not send attaches through **`livePreview.decorateRequest`**,
   which `applyRequestContext` calls last. One field, not a list, so iteration order never
   becomes a contract. It holds exactly one decorator: the live-preview token header and
@@ -126,10 +126,8 @@ replaced got wrong.
   reference to that module's function, and the type the field is declared with is erased.
   `Widget.standalone.test.ts` scans the widget entry's graph for the literal, and pins the
   session's writer list, which is what stops widget-graph code filling the field itself.
-- Never re-attach auth per call — `applyRequestContext` already does it, and the apiKey
-  is **late-bound** in the fetch wrapper, not baked into `baseInit`. ⚠ **The locale is the
-  exception, and a deliberate one**: a fetcher called by a locale-keyed contract names its own,
-  and the interceptor fills in only the requests that name none.
+- Never re-attach auth per call — `applyRequestContext` already does it,
+  and the apiKey is **late-bound** in the fetch wrapper, not baked into `baseInit`.
 - Use `sdk.find` / `sdk.findByID` for collection reads (typed). Nested `select`,
   `populate`, and `where` serialize via `qs-esm`.
 - Use the **`requestJson`** helper over `sdk.request` for custom, non-CRUD
@@ -212,7 +210,7 @@ Parse every fetcher's response through a zod schema from `src/types/` — raw
 `*DocSchema` / `FeedEventSchema` / `GeoFeatureSchema` for the wire shape, derived
 view-model schemas for what components consume. A walked read parses each page as it
 arrives, so one bad row fails inside the page that carried it. Keep a stable `queryKey`
-(`['geojson', locale]`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
+(`['geojson', locale]`, `['client', apiKey]`, `['region', slug, locale]`, …), so a SahajCloud
 shape change surfaces as a parse error, never a deep runtime crash.
 
 ## Server-provided routes are untrusted until `safePath`

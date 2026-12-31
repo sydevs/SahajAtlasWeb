@@ -28,10 +28,9 @@ export const activeLocale = (): Config['locale'] =>
  * prop AFTER this module loads, in `auth.ts`, wired in `Widget.tsx`.
  */
 export const applyRequestContext = (url: URL, headers: Headers): void => {
-  // ⚠ **Only when absent.** The translations read (`getTranslations`, `fetch.ts`) is the one
-  // request whose locale is not the active language — it is how the widget REACHES a language, so
-  // it names its own and must win. Overwriting it would serve a `?locale=fr` page English forever,
-  // because the resolved language never changes.
+  // ⚠ **Only when absent: a request that names its own locale keeps it.** Overwriting the
+  // translations read's would serve a `?locale=fr` page English forever, since that read is how
+  // the widget REACHES a language.
   if (!url.searchParams.has('locale')) url.searchParams.set('locale', activeLocale())
 
   if (atlasAuth.apiKey) {
@@ -46,7 +45,7 @@ export const applyRequestContext = (url: URL, headers: Headers): void => {
 }
 
 // This is a `fetch` that runs `applyRequestContext` on every request, before hitting the network.
-// So auth, locale, and preview attach in ONE place, and the fetchers never re-attach them.
+// So auth and preview attach in ONE place, and so does the locale of a request that names none.
 // The SDK always calls this with a fully-built URL string and `RequestInit`. See `PayloadSDK.request`.
 // So parsing `input` as a URL is safe.
 export const interceptFetch: typeof fetch = (input, init) => {
