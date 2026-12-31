@@ -1605,6 +1605,13 @@ export interface Region {
    * Search for this place (country, region, city, or venue) to set its geographic identity, or "Enter manually" to provide your own coordinates.
    */
   mapboxId: string;
+  /**
+   * Only shown inside SahajCloud. Visitors see the Name below.
+   */
+  label?: string | null;
+  /**
+   * What visitors see in this language: Mapbox’s name, or the Internal Name where Mapbox has none. Choose another place to change it.
+   */
   name?: string | null;
   /**
    * An alternate name for this region, or the towns in this area, e.g. "Bangalore" or "Mississauga, Brampton".
@@ -1636,7 +1643,7 @@ export interface Region {
    */
   generateSlug?: boolean | null;
   /**
-   * Stable identifier for Atlas routing (auto-generated from name). Picking a country fills it with that country's code. Cannot be a route word such as "world", "search" or "calendar".
+   * Stable identifier for Atlas routing (auto-generated from label). Picking a country fills it with that country's code. Cannot be a route word such as "world", "search" or "calendar".
    */
   slug: string;
   /**
@@ -5317,6 +5324,7 @@ export interface RegionsSelect<T extends boolean = true> {
   parent?: T;
   managers?: T;
   mapboxId?: T;
+  label?: T;
   name?: T;
   subtitle?: T;
   latitude?: T;
@@ -6146,6 +6154,26 @@ export interface WmWebTranslationsMeditationGeneralStrings {
    * The clickable words inside `upsell_app`, naming the mobile app and that it costs nothing. Translate as a noun phrase, not a sentence. `upsell_app` ends in a possessive, so inflect this phrase to follow it.
    */
   upsell_app_link?: string;
+  /**
+   * Hint on the speaker button under a guided meditation, and the name of the panel of volume sliders it opens.
+   */
+  audio_settings?: string;
+  /**
+   * Hint on the button that silences the spoken guidance, in the audio settings panel.
+   */
+  mute_voice?: string;
+  /**
+   * Hint on the same button once the guidance is silenced.
+   */
+  unmute_voice?: string;
+  /**
+   * Hint on the button that silences the background music, in the audio settings panel.
+   */
+  mute_music?: string;
+  /**
+   * Hint on the same button once the music is silenced.
+   */
+  unmute_music?: string;
   [k: string]: unknown;
 }
 export interface WmWebTranslationsLectureGeneralStrings {
@@ -6282,6 +6310,30 @@ export interface WmWebTranslationsMediaGeneralStrings {
    * Replaces `copy` for a moment after the code is copied.
    */
   copied?: string;
+  /**
+   * Hint on the round button that starts playback, in the music player and on a guided meditation. A screen reader also reads it as the button's name.
+   */
+  play?: string;
+  /**
+   * Hint on the same button while something is playing. A screen reader also reads it as the button's name.
+   */
+  pause?: string;
+  /**
+   * Hint on the music player's button that goes back one track. A screen reader also reads it as the button's name.
+   */
+  previous_track?: string;
+  /**
+   * Hint on the music player's button that skips to the next track. A screen reader also reads it as the button's name.
+   */
+  next_track?: string;
+  /**
+   * Hint on the music player's speaker button, which silences it. A screen reader also reads it as the button's name.
+   */
+  mute?: string;
+  /**
+   * Hint on the same speaker button once the player is silenced. A screen reader also reads it as the button's name.
+   */
+  unmute?: string;
   [k: string]: unknown;
 }
 export interface WmWebTranslationsLocationGeneralStrings {
@@ -9284,6 +9336,10 @@ export interface SyAtlasTranslationsCommonChromeStrings {
    */
   see_nearby?: string;
   /**
+   * Hint on the button that switches the atlas’s own language, shown before the current language’s name (“Display language: Deutsch”). It is the language the atlas is shown in, never a class’s language.
+   */
+  display_language?: string;
+  /**
    * The atlas’s name in this language. Used as the browser-tab title of the atlas page when the SEO title is empty. Not shown in the widget.
    */
   widget_label?: string;
@@ -9488,6 +9544,10 @@ export interface SyAtlasTranslationsFiltersChromeStrings {
    */
   clear_question?: string;
   /**
+   * Hint and screen-reader name of the × on an active-filter chip. %{label} = the filter’s own label, e.g. “Sunday”.
+   */
+  remove?: string;
+  /**
    * Chip text while no time of day is chosen.
    */
   any_time?: string;
@@ -9682,6 +9742,14 @@ export interface SyAtlasTranslationsCalendarStrings {
    * Button that leaves the calendar for the list of classes.
    */
   view_list?: string;
+  /**
+   * Hint on the arrow button that steps the calendar back one month or week.
+   */
+  previous?: string;
+  /**
+   * Hint on the arrow button that steps the calendar forward one month or week.
+   */
+  next?: string;
   /**
    * Note above the calendar when online classes are shown. %{zone} = the visitor’s time zone.
    */
@@ -10923,6 +10991,14 @@ export interface SyAtlasTranslationsErrorsPageStrings {
    * Link to the list of all countries.
    */
   browse_countries?: string;
+  /**
+   * Link that phones a class’s organiser, shown when the class cannot be joined online. %{name} = the organiser’s name, %{phone} = their phone number.
+   */
+  call_named?: string;
+  /**
+   * The same link when the organiser’s name is not known. %{phone} = their phone number.
+   */
+  call?: string;
   /**
    * Hint text in the search box on an error screen.
    */
