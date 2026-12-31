@@ -2,6 +2,7 @@
 import './clock'
 
 import type { Decorator, Preview } from '@storybook/react-vite'
+import type { Direction } from '@/components/atoms/direction'
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -12,7 +13,7 @@ import { configure, sb } from 'storybook/test'
 
 import { installBackend } from './backend'
 import { ComponentPage } from './ComponentPage'
-import storyI18n from './i18n'
+import { STORY_I18N } from './i18n'
 import { propArgs, propArgTypes } from './prop-controls'
 
 import Providers from '@/providers'
@@ -80,6 +81,7 @@ type StoryRootProps = {
   /** The story's id, so each starts at `/`, not where the last one navigated. */
   id: string
   theme: Theme
+  direction: Direction
   palette: PaletteRoles
   /** A Docs page, with other examples beside this one. */
   docs: boolean
@@ -96,7 +98,16 @@ type StoryRootProps = {
  * root, as `Widget.tsx`'s is in an embed. On a Docs page the shared `docsThemeRoot` is, and each
  * wrapper carries the scope class, the theme and the brand variables for its own subtree.
  */
-function StoryRoot({ id, theme, palette, docs, onHostPage, fullBleed, children }: StoryRootProps) {
+function StoryRoot({
+  id,
+  theme,
+  direction,
+  palette,
+  docs,
+  onHostPage,
+  fullBleed,
+  children,
+}: StoryRootProps) {
   const [wrapper, setWrapper] = useState<HTMLElement | null>(null)
 
   // `overlayContainer()` is read in a render body, so the root is published as the wrapper
@@ -115,7 +126,10 @@ function StoryRoot({ id, theme, palette, docs, onHostPage, fullBleed, children }
 
     const root = docs ? docsThemeRoot() : wrapper
 
-    if (docs) root.className = clsx(WIDGET_SCOPE_CLASS, theme)
+    if (docs) {
+      root.className = clsx(WIDGET_SCOPE_CLASS, theme)
+      root.dir = direction
+    }
     setThemeRoot(root)
     applyTheme(theme)
     applyPalette(root, palette, theme)
@@ -124,7 +138,7 @@ function StoryRoot({ id, theme, palette, docs, onHostPage, fullBleed, children }
     return () => {
       if (!docs) setThemeRoot(null)
     }
-  }, [wrapper, docs, theme, palette])
+  }, [wrapper, docs, theme, direction, palette])
 
   // The canvas takes the theme's background, so a dark story scrolled past its first screen
   // never shows a light page behind it. A Docs page keeps Storybook's own.
@@ -141,13 +155,14 @@ function StoryRoot({ id, theme, palette, docs, onHostPage, fullBleed, children }
   }, [wrapper, docs, onHostPage, fullBleed, palette, theme])
 
   return (
-    <I18nextProvider i18n={storyI18n}>
+    <I18nextProvider i18n={STORY_I18N[direction]}>
       <MemoryRouter key={id}>
         <Providers>
           <div
             ref={attach}
             // Inline styles on purpose: this file sits outside what Tailwind scans for classes.
             className={clsx(WIDGET_SCOPE_CLASS, theme)}
+            dir={direction}
             style={{
               color: 'var(--color-foreground)',
               backgroundColor: onHostPage || fullBleed ? undefined : 'var(--color-background)',
@@ -179,6 +194,7 @@ const withWidgetRoot: Decorator = (Story, context) => {
 
   return (
     <StoryRoot
+      direction={globals.direction === 'rtl' ? 'rtl' : 'ltr'}
       docs={context.viewMode === 'docs'}
       fullBleed={parameters.layout === 'fullscreen'}
       id={context.id}
@@ -280,6 +296,18 @@ const preview: Preview = {
         ],
       },
     },
+    direction: {
+      description: 'The reading direction, as the page language sets it in an embed',
+      toolbar: {
+        title: 'Direction',
+        icon: 'transfer',
+        dynamicTitle: true,
+        items: [
+          { value: 'ltr', title: 'Left to right' },
+          { value: 'rtl', title: 'Right to left' },
+        ],
+      },
+    },
     palette: {
       description: 'Tenant brand palette, applied through the production applyPalette',
       toolbar: {
@@ -292,6 +320,7 @@ const preview: Preview = {
   },
   initialGlobals: {
     theme: 'light',
+    direction: 'ltr',
     palette: PALETTE_NAMES[0],
   },
 }

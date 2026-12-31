@@ -7,19 +7,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ImageGallery } from './ImageGallery'
 
+import { type Direction, DirectionProvider } from '@/components/atoms/direction'
 import { setThemeRoot } from '@/hooks/use-theme'
 
 /**
  * The lightbox is a portal, so only a DOM can say what it shows: which photo opens, how the
  * controls move between them, and that it closes.
  */
-const direction = vi.hoisted(() => ({ value: 'ltr' }))
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, unknown>) =>
       values ? `${key}:${values.current}/${values.total}` : key,
-    i18n: { dir: () => direction.value },
   }),
 }))
 
@@ -38,10 +36,9 @@ afterEach(async () => {
   cleanup = null
   setThemeRoot(null)
   document.body.innerHTML = ''
-  direction.value = 'ltr'
 })
 
-async function mount(items: EventImage[] = images) {
+async function mount(items: EventImage[] = images, direction: Direction = 'ltr') {
   const host = document.createElement('div')
 
   document.body.append(host)
@@ -49,7 +46,11 @@ async function mount(items: EventImage[] = images) {
   const root = createRoot(host)
 
   await act(async () => {
-    root.render(<ImageGallery images={items} />)
+    root.render(
+      <DirectionProvider dir={direction}>
+        <ImageGallery images={items} />
+      </DirectionProvider>,
+    )
   })
   cleanup = () => root.unmount()
 
@@ -123,8 +124,7 @@ describe('ImageGallery lightbox', () => {
   })
 
   it('swaps the arrow keys right to left', async () => {
-    direction.value = 'rtl'
-    await mount()
+    await mount(images, 'rtl')
     await click(byLabel('A'))
 
     await press('ArrowLeft')
@@ -143,8 +143,7 @@ describe('ImageGallery lightbox', () => {
   })
 
   it('mirrors the swipe right to left', async () => {
-    direction.value = 'rtl'
-    await mount()
+    await mount(images, 'rtl')
     await click(byLabel('A'))
 
     await swipe(80)
