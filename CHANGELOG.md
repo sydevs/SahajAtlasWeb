@@ -1263,6 +1263,12 @@ no-referrer`.
 
 ### Fixed
 
+- **The security check in a form is named in your page's language.** ([#759]) The frame holding
+  the captcha was named "Security check" in English for every visitor, so a screen reader read one
+  English phrase in the middle of a registration, a correction or a report being filled in in
+  another language. It now carries that name in the language the widget is running in, in every
+  language the atlas offers. Nothing changes on screen.
+
 - **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
   `<html>` and `<body>`.** ([#732]) A stylesheet like that, such as
   `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the
@@ -2293,4 +2299,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
+[#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
 [#PR]: https://github.com/sydevs/SahajAtlasWeb/pull/PR

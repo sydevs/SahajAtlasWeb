@@ -5,7 +5,8 @@
   "common": {
     "loading": "Wird geladen …",
     "finding_classes": "Kurse werden gesucht …",
-    "expanded_map": "Karte"
+    "expanded_map": "Karte",
+    "security_check": "Sicherheitsprüfung"
   },
   "event": {
     "view_photo": "Foto ansehen",

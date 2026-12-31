@@ -5,7 +5,8 @@
   "common": {
     "loading": "Betöltés…",
     "finding_classes": "Foglalkozások keresése…",
-    "expanded_map": "Térkép"
+    "expanded_map": "Térkép",
+    "security_check": "Biztonsági ellenőrzés"
   },
   "event": {
     "view_photo": "Fotó megtekintése",
