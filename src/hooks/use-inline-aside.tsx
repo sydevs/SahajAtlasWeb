@@ -60,19 +60,16 @@ export const {
   Portal: InlineTools,
 } = inlineSlot('InlineTools')
 
-const InlineLeadContext = createContext<HTMLElement | null>(null)
-
-export const InlineLeadProvider = InlineLeadContext.Provider
-
 /**
- * The bands a view leads its list with where its route holds a place search (`hasSearchChrome`).
- * In one column the inline embed draws them ahead of its map, so that is where they render
- * (`InlineColumns`), and a keyboard reaches the search before the map, as the eye does. Beside the
- * map and in a drawer (`null`) they stay in the view's flow. ⚠ Changing host remounts them, so
- * state that must outlive that is held above this (`SearchLead`).
+ * The box ahead of the inline embed's map in one column, for the bands a view leads its list with
+ * where its route holds a place search (`hasSearchChrome`): a keyboard then reaches the search
+ * before the map, as the eye does. `null` beside the map and in a drawer, where the bands stay in
+ * the view's flow.
+ * ⚠ A change of host remounts the bands, so `SearchLead` holds the search's state above it.
+ * Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
  */
-export function InlineLead({ children }: { children: ReactNode }) {
-  const host = useContext(InlineLeadContext)
-
-  return host ? createPortal(children, host) : children
-}
+export const {
+  Provider: InlineLeadProvider,
+  use: useInlineLead,
+  Portal: InlineLead,
+} = inlineSlot('InlineLead')

@@ -29,7 +29,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
-import { InlineLead, InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import { InlineLead, InlineTools, useInlineLead, useInlineTools } from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useRegions } from '@/hooks/use-regions'
@@ -408,14 +408,17 @@ type PlaceSearch = ReturnType<typeof usePlaceSearch>
 const PlaceSearchContext = createContext<PlaceSearch | null>(null)
 
 /**
- * The bands a view leads its list with where its route holds a place search (`InlineLead`).
- * ⚠ Crossing the inline embed's two layouts remounts them, so the search's state is held here,
- * above that: only the field's focus and its open suggestions are lost there.
+ * The bands a view leads its list with where its route holds a place search, ahead of the inline
+ * embed's map where that is their place (`InlineLead`). It holds the search's state above the
+ * remount a change of layout costs them there: only the field's focus and its open suggestions
+ * are lost.
  */
 export function SearchLead({ children }: { children: ReactNode }) {
+  const ahead = useInlineLead() !== null
+
   return (
     <PlaceSearchContext.Provider value={usePlaceSearch()}>
-      <InlineLead>{children}</InlineLead>
+      {ahead ? <InlineLead>{children}</InlineLead> : children}
     </PlaceSearchContext.Provider>
   )
 }
