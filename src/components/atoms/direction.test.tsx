@@ -38,7 +38,7 @@ const mountRtl = (node: ReactNode) =>
 const options = ['a', 'b', 'c'].map((value) => ({ value, label: value }))
 
 describe('the providers', () => {
-  it('follow the page language, as it changes', async () => {
+  it('follow the page language as it changes, before its copy lands', async () => {
     const Probe = () => <p>{useDirection()}</p>
 
     await act(async () =>
@@ -50,8 +50,6 @@ describe('the providers', () => {
     )
     expect(host.textContent).toBe('ltr')
 
-    // Copy first: until a language's own words land the page still reads English, left to right.
-    i18n.addResourceBundle('ar', 'translation', { countries: { title: 'x' } })
     await act(async () => i18n.changeLanguage('ar'))
     expect(host.textContent).toBe('rtl')
 
