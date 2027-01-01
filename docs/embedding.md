@@ -1675,11 +1675,11 @@ after 90 days. All three go over HTTPS to SahajCloud. None is stored in the brow
 
 One thing the widget itself sends in the background, about your page rather than your visitor:
 the **embed report** described under [what the loader reports back](#what-the-loader-reports-back)
-— your origin and path, the same for any page [your site names in another
-language](#naming-your-pages-in-other-languages), and a few facts about how the widget is mounted. Its _body_ carries
-nothing about the visitor: no identifier, no location, and none of your query string bar a
-WordPress `?p=<number>`. Like any request, it still carries the visitor's IP and `User-Agent` as
-headers, which no client-side code can suppress — unlike the crash reports above, which put the
+— your origin and path, the address and language of each page
+[your site names in another language](#naming-your-pages-in-other-languages), and a few facts
+about how the widget is mounted. Its _body_ carries nothing about the visitor: no identifier, no
+location, and none of your query string bar a WordPress `?p=<number>`. Like any request, it still
+carries the visitor's IP and `User-Agent` as headers, which no client-side code can suppress — unlike the crash reports above, which put the
 user agent in the payload deliberately.
 
 A mobile app's map sends [the same report about our own page](#what-the-page-reports-back).

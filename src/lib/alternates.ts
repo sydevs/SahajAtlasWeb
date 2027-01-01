@@ -53,7 +53,7 @@ export function parseAlternatesParam(value: string | undefined): AlternateRow[] 
 }
 
 /** A path as a path-routed page files it: raw letters, no trailing slash. */
-const spelled = (pathname: string) => safeDecode(pathname).replace(/\/$/, '') || '/'
+const asBase = (pathname: string) => safeDecode(pathname).replace(/\/$/, '') || '/'
 
 /** The same site however it is spelled: either scheme, with or without `www.`. */
 const bareHost = (origin: string) => origin.replace(/^https?:\/\/(www\.)?/, '')
@@ -80,7 +80,7 @@ export function reportAlternates({
   const pages = new Map<string, ReportAlternate>()
   // Every row that survives the host check below is on this page's own site, so the path alone
   // separates two pages.
-  const self = spelled(mount.pathname)
+  const self = asBase(mount.pathname)
 
   for (const { tag, href } of rows) {
     const locale = matchLocale(tag, offered)
@@ -88,11 +88,11 @@ export function reportAlternates({
 
     if (!locale || !parts || bareHost(parts.origin) !== bareHost(mount.origin)) continue
 
-    // ⚠ Spelled as that page will report itself: a path-routed page files its `base`. SahajCloud
-    // keys two percent-spellings alike, but keeps a trailing slash, so that half lists it twice.
-    if (routing === 'path') parts.pathname = spelled(parts.pathname)
+    // ⚠ Spelled as that page will report itself, its `base`: SahajCloud keys a trailing slash, or
+    // the lowercase percent-encoding WordPress writes, as another page.
+    if (routing === 'path') parts.pathname = asBase(parts.pathname)
 
-    const key = spelled(parts.pathname)
+    const key = asBase(parts.pathname)
 
     if (key !== self && !pages.has(key)) pages.set(key, { locale, ...parts })
   }
