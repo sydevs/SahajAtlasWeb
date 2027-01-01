@@ -96,20 +96,20 @@ export const revealKey = (queryKey: readonly unknown[]): string =>
 type Segmentable = { distance?: number; address?: { country?: string | null } | null }
 
 /**
- * How far a class may be from a searched place and still count as nearby: half the cut for a
- * class across a border, the full cut otherwise. Both countries must be known to demote anything,
- * so a class with no address country (every online one) is judged on distance alone, rather than
- * on a fact we do not have. `isoCountryCode` lets a malformed CMS value degrade to unknown.
+ * Nearby, by the list's own rule: half the cut for a class across a border, the full cut
+ * otherwise. A class with no distance (online, or no point) always is.
+ *
+ * Both countries must be known to demote anything, so a class with no address country (every
+ * online one) is judged on distance alone, rather than on a fact we do not have. `isoCountryCode`
+ * lets a malformed CMS value degrade to unknown.
  */
-const nearbyLimitKm = (event: Segmentable, searchCountry?: string): number => {
+export const isNearby = (event: Segmentable, searchCountry?: string): boolean => {
   const country = isoCountryCode(event.address?.country)
+  const limitKm =
+    searchCountry && country && country !== searchCountry ? FOREIGN_NEARBY_KM : NEARBY_KM
 
-  return searchCountry && country && country !== searchCountry ? FOREIGN_NEARBY_KM : NEARBY_KM
+  return event.distance === undefined || event.distance <= limitKm
 }
-
-/** Nearby, by the list's own rule. A class with no distance (online, or no point) always is. */
-export const isNearby = (event: Segmentable, searchCountry?: string): boolean =>
-  event.distance === undefined || event.distance <= nearbyLimitKm(event, searchCountry)
 
 /**
  * The classes as their list shows them. A distance from the map's centre orders the list and names
@@ -151,13 +151,6 @@ export type Reveal<T> = {
    * count reads "60 of 60" at the very moment the only control offers 40 more.
    */
   total: number
-  /**
-   * The boundary the empty state should name: the smallest limit actually applied, so the
-   * sentence stays true. "No classes within 300 km" is a lie when a cross-border match sits at
-   * 200 km and the 150 km foreign limit is what excluded it; "within 150 km" holds either way,
-   * because an empty nearby segment means nothing cleared either limit.
-   */
-  nearbyKm: number
 }
 
 /**
@@ -180,15 +173,9 @@ export function revealRows<T extends Segmentable>(
     searchCountry,
   }: { shown: number; showAll: boolean; searched: boolean; searchCountry?: string },
 ): Reveal<T> {
-  const limitFor = (event: T) => nearbyLimitKm(event, searchCountry)
   const isNear = (event: T) => isNearby(event, searchCountry)
   const near = searched ? sorted.filter(isNear) : sorted
   const far = searched ? sorted.filter((event) => !isNear(event)) : []
-  // This is the smallest limit any excluded event was held to. It is what the empty
-  // state can name without lying (see `nearbyKm` on the return type).
-  const nearbyKm = far.some((event) => limitFor(event) === FOREIGN_NEARBY_KM)
-    ? FOREIGN_NEARBY_KM
-    : NEARBY_KM
 
   // The nearby segment gets its own ceiling whenever something sits past the
   // boundary, so paging through it always stops with budget left for the crossing —
@@ -249,6 +236,5 @@ export function revealRows<T extends Segmentable>(
         }
       : null,
     total,
-    nearbyKm,
   }
 }
