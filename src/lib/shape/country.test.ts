@@ -1,6 +1,6 @@
 import type { CountryTreeNode, RegionedFeature } from './country'
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 import {
   countryCodeOf,
@@ -13,6 +13,8 @@ import {
   slugPlaceName,
 } from './country'
 import { indexRegions } from './hierarchy'
+
+import { turkishBrowser } from '@/test-support/turkish-browser'
 
 // A country is found by its own `isoCode` (SahajCloud#1360), never its slug: India's slug is not
 // its code here, and Germany's names the wrong country. Iceland is deliberately absent — the "no
@@ -287,6 +289,10 @@ describe('slugPlaceName', () => {
   it('makes any other unnamed slug readable', () => {
     expect(slugPlaceName('united-kingdom', undefined, countryName)).toBe('United Kingdom')
     expect(slugPlaceName('nova-lima', city(null), countryName)).toBe('Nova Lima')
+
+    turkishBrowser()
+    expect(slugPlaceName('isle-of-man', undefined, countryName)).toBe('Isle Of Man')
+    vi.restoreAllMocks()
   })
 
   it('reads an unnamed namesake slug as a place, not as a country code', () => {
