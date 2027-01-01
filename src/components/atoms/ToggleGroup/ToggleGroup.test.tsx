@@ -63,6 +63,18 @@ describe('ToggleGroup', () => {
     expect(classesOf(days({ joined: true }), 'Mo')).not.toContain(capped)
   })
 
+  it('pins the text an item shortens, and leaves its count to the row', () => {
+    const html = days({ joined: true, proportional: true })
+    const countClasses = html.match(/<span class="([^"]*)">4<\/span>/)?.[1] ?? ''
+
+    // The variant selects `.truncate`, which is where `ChoiceOptionContent` puts an option's
+    // label and hint. Its count and its icon frame carry no such class.
+    expect(classesOf(html, 'Tu')).toContain('[&amp;&gt;.truncate]:shrink-0')
+    expect(html).toContain('<span class="truncate">Tu</span>')
+    expect(countClasses).not.toBe('')
+    expect(countClasses).not.toContain('truncate')
+  })
+
   it('tints its resting items inside a field whose answer is in use', () => {
     const inField = (highlight: boolean) =>
       renderToStaticMarkup(

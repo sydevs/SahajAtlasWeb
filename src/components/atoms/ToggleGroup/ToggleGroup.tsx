@@ -45,13 +45,14 @@ const toggleGroup = tv({
     },
     /** Fills its row, each item as wide as its label plus an equal share of what is left. */
     proportional: {
-      // ⚠ `shrink-0` keeps the label whole in a row short of room: centred, it runs into the item's
-      // own padding, where a label that shrank by 0.01px would draw its "…" in Safari.
-      // ⚠ The touch floor is `--sy-item-min`, set on the root below, rather than `joined`'s flat
-      // 45px: items sized by their labels need a floor the row can give every one of them.
+      // ⚠ `shrink-0` keeps the shortened text whole in a row short of room: centred, it runs into
+      // the item's own padding, where text that shrank by 0.01px would draw its "…" in Safari. It
+      // names `.truncate` rather than every span, so an option's count keeps its own sizing.
+      // ⚠ The touch floor is `--sy-item-min`, set on the root below, not `joined`'s flat 45px:
+      // items sized by their labels need a floor the row can give every one of them.
       true: {
         root: 'flex',
-        item: 'min-w-0 flex-auto pointer-coarse:min-w-[var(--sy-item-min,45px)] [&>span]:shrink-0',
+        item: 'min-w-0 flex-auto pointer-coarse:min-w-[var(--sy-item-min,45px)] [&>.truncate]:shrink-0',
       },
     },
     // An answered filter: tints the UNSELECTED items primary, and the chosen one keeps its solid
