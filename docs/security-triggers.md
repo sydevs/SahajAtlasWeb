@@ -38,9 +38,10 @@ one component (`atoms/Link/`) and fails if it stops calling
 Deleting one of those assertions is precisely the diff worth seeing.
 
 So **prefer adding the assertion over adding the path** — a red unit lane is faster and surer
-than a review. That is why `src/config/i18n-options.ts` is deliberately absent: its one privacy
-property, `caches: []` (it must never write `i18nextLng` onto the host's origin, **#95**), is
-asserted in `i18n-options.test.ts` instead.
+than a review. That is why `src/config/i18n.ts` is deliberately absent: its one privacy property is
+that nothing writes `i18nextLng` onto the host's origin (**#95**), which only i18next's language
+detector would do, and the closed package list in `src/Widget.standalone.test.ts` fails if that
+library comes back.
 
 ## The content trigger
 

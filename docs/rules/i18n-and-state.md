@@ -121,28 +121,24 @@ paths:
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **The widget has ONE locale, `useLocale().locale`** (`activeLocale()` outside React). Query keys,
   dates, `lang` and `dir` all read it. `startLocale` (`src/config/locale.ts`) names it before the
-  first render, so nothing is read in English first and again in the page's language (#740). The
-  copy arrives a fetch later, and until then `t()` answers the compiled English.
+  first render, so nothing is read in English first and again in the page's language (#740).
   ⚠ **Read `i18n.language`, never `i18n.resolvedLanguage`**, which stays English until the copy
   lands: keyed on that, a German page downloaded the feed and the region tree twice.
 - **`applyLocale` is the ONE writer after that**, with one caller: `AppShell`'s layout effect. The
   language button (`LanguageMenu`) only stores a pick in `useLocalePick`, which that effect reads.
   Never call `i18n.changeLanguage` anywhere else — a language change is a fetch, a resource write
   and a switch in that order, and PR #168 found that two owners of that sequence disagree within a
-  frame, with the winner decided by effect ordering. So a pick moves the content and the copy
-  together. `en` goes through the same path, which is what lets an English copy edit in the CMS
-  reach a live widget with no deploy. A language whose copy cannot be read leaves the whole widget
-  in English, content included, until the visitor picks it again.
+  frame, with the winner decided by effect ordering. `en` goes through the same path, which is what
+  lets an English copy edit in the CMS reach a live widget with no deploy.
   ⚠ **One writer is not one call at a time.** A visitor can pick twice inside one bundle's fetch,
   so a module-level generation counter in `locale.ts` makes the last CALL win rather than the last
   read to settle — keep any new await inside `applyLocale` behind that check.
 - **The published locales are `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
   published, so `preferredLocale` narrows against it verbatim.
-  Until that read lands, and if it fails, **`KNOWN_LOCALES`** stands in (`config/a11y/a11y.ts`, the
-  locales this repo holds strings for), so `de-DE` is `de` from the first read and an outage never
-  turns a German page English. ⚠ **A stand-in, never a limit** (#198): a language on only one of
-  the two lists moves when the config lands, and everything is read again in the other one. One
+  Until that read lands, and if it fails, **`KNOWN_LOCALES`** stands in (`config/a11y/a11y.ts`), so
+  an outage never turns a German page English. ⚠ **A stand-in, never a limit** (#198): a language
+  on one list and not the other moves when the config lands, and everything is read again. One
   SahajCloud defines and has not published opens in that language, then turns English.
   ⚠ **Published translations are not a shipped typeface.** The widget draws a script only where
   `src/styles/fonts.ts` carries a face for it, and nothing here fails when one is offered without
@@ -150,16 +146,12 @@ paths:
 - **`applyRequestContext` sets `?locale=` only when it is absent** (`src/config/api/client.ts`),
   so a request that names its own keeps it: the translations read, which is how the widget
   REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
-- **`resolveLocale` (`src/config/locale.ts`) is the whole of language detection**: the page's
-  `?locale=`, its `<html lang>` (`hostHtmlLang`), then the browser, or the host's own `locale` list
-  first. A `?locale=` naming a language nobody publishes falls through to the page's own, `cimode`
-  included — i18next's debug pseudo-language, which would render someone's embed as raw dotted key
-  names. ⚠ **Never add i18next's detector library** (#95): by default it reads cookies and
-  localStorage and writes `i18nextLng` onto the HOST page's own origin, undeclared storage on a
-  domain that is not ours.
+- **`resolveLocale` (`src/config/locale.ts`) is the whole of language detection.** ⚠ **Never add
+  i18next's detector library** (#95): by default it reads cookies and localStorage and writes
+  `i18nextLng` onto the HOST page's own origin, undeclared storage on a domain that is not ours.
 - **`preferredLocale` replaced `supportedLngs`** (`src/config/i18n-options.ts`): it narrows a
-  requested tag against the runtime set, before the fetch, falling back through the base tag and
-  a regional variant of it to English.
+  requested tag against the published locales, before the fetch, falling back through the base tag
+  and a regional variant of it to English.
 - **A copy budget is declared beside the key**, as `maxLength` plus `strict`
   (sydevs/SahajCloud#705), and SahajCloud is what blocks a save over it. There is still no budget
   spec here — a gate in this repo could only ever see English.

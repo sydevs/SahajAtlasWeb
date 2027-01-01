@@ -423,9 +423,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches `countriesQuery(locale)`, which
-  derives from those two with no request of its own: cold, the root drawer suspends right after
-  the app boundary reveals, and React 19 holds every fallback it shows for at least 300 ms.
+  the waterfall.
 - **Prefetch event details.** Warm `['event', id, locale]` on hover/focus
   (`useHoverPrefetch`) and a region's first few cards on idle
   (`usePrefetchEvents`), so opening an event is a cache hit. Build the key through
