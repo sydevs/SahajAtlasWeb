@@ -1564,6 +1564,12 @@ Inside that landmark, every control the widget draws:
 component in the library — `axe-core` for the rule set, a hit test for the tap areas, and a
 keyboard walk for the rest. A change that breaks one does not merge.
 
+**One exception to the first of those: crossing between the layouts drops focus.** The atlas is
+one column at narrow widths and two beside the map at wide ones, and it draws the place search in
+a different place in each — so a `<sahaj-atlas>` that crosses between them, such as a phone turned
+on its side, rebuilds the search. The field keeps what the visitor typed; keyboard focus is lost,
+and the visitor tabs from the top of the widget again. Resizing within one layout costs nothing.
+
 **What that costs you**: on a touch screen a few rows are a little taller than they would
 otherwise be, so a `<sahaj-atlas>` you have given a fixed height has slightly less room for its
 content at phone widths. The desktop layout is unchanged but for one control — the share
