@@ -6,7 +6,8 @@ import { expect, hostPage, test, widget } from './fixtures'
 
 // The place search in the inline embed (`InlineLead`), on `full-map.html`: in one column it is
 // drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it heads the
-// list, and a phone turned across the two layouts finds it, and its suggestions, where each draws it.
+// list, and after a phone is turned, the search and its suggestion list sit where the new layout
+// draws them.
 
 const PORTRAIT = { width: 390, height: 844 }
 const LANDSCAPE = { width: 844, height: 390 }
@@ -121,9 +122,14 @@ test('turned across the two layouts, the place search is where each draws it', a
   await page.keyboard.type('Rams')
   await expect(suggestion).toBeVisible()
 
-  const field = (await search(page).boundingBox())!
-  const gap = (await suggestion.boundingBox())!.y - (field.y + field.height)
+  const gap = async () => {
+    const field = (await search(page).boundingBox())!
 
-  expect(gap).toBeGreaterThanOrEqual(0)
-  expect(gap).toBeLessThan(24)
+    return (await suggestion.boundingBox())!.y - (field.y + field.height)
+  }
+
+  // Polled: the geocoder places its list off a ResizeObserver, a frame after the list shows, and
+  // until then it holds the place worked out while hidden. 3 reads in 24 met that one.
+  await expect.poll(gap).toBeLessThan(24)
+  expect(await gap()).toBeGreaterThanOrEqual(0)
 })
