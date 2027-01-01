@@ -65,8 +65,8 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **A country's outline stays a clean line when the map is zoomed out.** The soft glow round every
-  outline is gone, and a zoomed-out country is drawn with a simpler coast, so places with many
+- **A country's outline stays a clean line when the map is zoomed out.** ([#771]) The soft glow round
+  every outline is gone, and a zoomed-out country is drawn with a simpler coast, so places with many
   islands, such as western Scotland, no longer fill in. The tiniest islands have no line of their
   own there; the exact coast returns as a visitor zooms in. The simpler coast is a few more
   requests to `api.mapbox.com`, which the CSP already allows.
@@ -2341,4 +2341,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
 [#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
+[#771]: https://github.com/sydevs/SahajAtlasWeb/pull/771
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
