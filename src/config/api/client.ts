@@ -1,3 +1,4 @@
+import type { Locale } from '@/types'
 import type { Config } from '@/types/payload/payload-types'
 
 import { PayloadSDK } from '@payloadcms/sdk'
@@ -14,7 +15,7 @@ import { atlasError } from '@/lib/report'
  * there (sydevs/SahajCloud#578), never remapped here, and a code it does not recognise answers in
  * its default.
  */
-export const activeLocale = (): Config['locale'] => (i18n.language || 'en') as Config['locale']
+export const activeLocale = (): Locale => (i18n.language || 'en') as Locale
 
 /**
  * The cross-cutting request context every SahajCloud request passes through.

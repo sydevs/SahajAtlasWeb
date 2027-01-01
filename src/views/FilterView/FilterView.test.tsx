@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { EventFilters, FilterFacets } from '@/lib/shape'
 
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -21,14 +22,12 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => ({ data: undefined }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    t: (key: string) => key,
-    locale: 'en',
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
+    t: ((key: string) => key) as TFunction,
     formatLocale: 'en-GB',
-    languageLabel: (code: string) => code,
   }),
-}))
+)
 vi.mock('@/config/api', () => ({
   regionQuery: () => ({ queryKey: ['region'] }),
   regionsQuery: () => ({ queryKey: ['regions'] }),

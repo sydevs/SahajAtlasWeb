@@ -2,11 +2,13 @@
 // This version reworks it to track i18next's active language reactively. See #35.
 // So every consumer relocalizes together on a language change.
 
+import type { Locale } from '@/types'
 import type { i18n as I18n } from 'i18next'
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { baseLanguage } from '@/lib/shape/locale'
 import { browserRegion, regionalLocale } from '@/lib/time'
 
 // This holds one `Intl.DisplayNames` per locale and type, for the widget's lifetime.
@@ -57,8 +59,8 @@ export function useLocale() {
   const { t, i18n } = useTranslation()
 
   // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the locale at once
-  // when `applyLocale` moves it. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
-  // on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
+  // when `applyLocale` moves it. A per-instance copy left each consumer's country names in
+  // the old language until it remounted, since its `Intl.DisplayNames` never rebuilt.
   const subscribe = useCallback(
     (onChange: () => void) => {
       i18n.on('languageChanged', onChange)
@@ -69,8 +71,8 @@ export function useLocale() {
   )
   // ⚠ Never `i18n.resolvedLanguage`, which stays English until the copy lands, a fetch later: every
   // query key reads this, so a German page would download the feed and the tree twice (#740).
-  const getSnapshot = useCallback(() => i18n.language || 'en', [i18n])
-  const locale = useSyncExternalStore(subscribe, getSnapshot, () => 'en')
+  const getSnapshot = useCallback(() => (i18n.language || 'en') as Locale, [i18n])
+  const locale = useSyncExternalStore<Locale>(subscribe, getSnapshot, () => 'en')
 
   // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped
   // to the component, so a results list up to `MAX_REVEAL` rows held one pair of ICU objects per
@@ -116,10 +118,8 @@ export function useLocale() {
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),
     formatRegion: browserRegion(),
-    languageCode: locale.split('-')[0],
-    languageNames,
+    languageCode: baseLanguage(locale),
     languageLabel,
-    regionNames,
     countryName,
   }
 }

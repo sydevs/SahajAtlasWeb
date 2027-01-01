@@ -3,7 +3,6 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 
 import { DateTime } from 'luxon'
-import { useTranslation } from 'react-i18next'
 
 import { type StepProps, DraftField, ListingPreview } from './fields'
 
@@ -58,8 +57,7 @@ export function TimeStep({
   /** A correction keeps the week the class started in when its day changes. */
   correction: boolean
 }) {
-  const { t } = useTranslation()
-  const { formatLocale, formatRegion } = useLocale()
+  const { t, formatLocale, formatRegion } = useLocale()
   const strings = useEventDisplay(listing)
   const today = todayIn(draft.timeZone)
   const names = weekdayNames(formatLocale, 'short')

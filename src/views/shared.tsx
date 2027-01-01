@@ -313,8 +313,7 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
 export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
-  const { t } = useTranslation()
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
@@ -584,10 +583,9 @@ export function EmptyEventList() {
  * reach of the guess (`shouldShowGeolocationPrompt`).
  */
 export function LocationLine({ near }: { near: SearchNear }) {
-  const { t } = useTranslation()
+  const { t, countryName } = useLocale()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
-  const { countryName } = useLocale()
   const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
   const countryCode = useApproxLocation((s) => s.location?.countryCode)
   const dismiss = useApproxLocation((s) => s.dismiss)

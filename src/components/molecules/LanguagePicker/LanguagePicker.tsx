@@ -2,7 +2,6 @@ import type { ValueProps } from '@/components/atoms/props'
 
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { ChoiceOptionContent } from '@/components/atoms/choice-option'
@@ -47,8 +46,7 @@ export function LanguagePicker({
   onChange,
   'aria-label': ariaLabel,
 }: LanguagePickerProps) {
-  const { t } = useTranslation()
-  const { languageLabel } = useLocale()
+  const { t, languageLabel } = useLocale()
   const {
     invalid,
     'aria-describedby': describedBy,

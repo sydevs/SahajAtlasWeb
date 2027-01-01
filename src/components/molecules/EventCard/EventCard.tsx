@@ -101,8 +101,7 @@ function Row({
   searchedPlace,
   listedUnder,
 }: Pick<EventCardProps, 'searchedPlace' | 'listedUnder'> & { event: EventSlim }) {
-  const { t } = useTranslation()
-  const { formatLocale, formatRegion } = useLocale()
+  const { t, formatLocale, formatRegion } = useLocale()
   const { highlightEvent } = useMapController()
   const prefetch = useHoverPrefetch()
 

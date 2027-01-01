@@ -26,15 +26,12 @@ vi.mock('react-i18next', () => ({
       [key, ...Object.values(vars ?? {})].join(' '),
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    locale: 'en',
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
     formatLocale: 'en-GB',
     formatRegion: 'BR',
-    languageCode: 'en',
-    languageLabel: (code: string) => code,
   }),
-}))
+)
 vi.mock('@/hooks/use-map-controller', () => ({
   useMapController: () => ({ highlightEvent: () => {} }),
 }))

@@ -1,7 +1,10 @@
-import type { SyAtlasConfig } from '@/types/payload/payload-types'
+import type { Config, SyAtlasConfig } from '@/types/payload/payload-types'
 import type { PartialZodShape } from './zod-shape'
 
 import { z } from 'zod'
+
+/** A tag SahajCloud defines. An operator publishes some of them (`availableLocales`). */
+export type Locale = Config['locale']
 
 /**
  * The atlas-wide operator configuration, `sy-atlas-config`.
@@ -16,7 +19,7 @@ import { z } from 'zod'
  * trimmed, answers `undefined`. That leaves the widget English, or with no report path.
  */
 export const AtlasConfigSchema = z.object({
-  availableLocales: z.array(z.string()).nullish(),
+  availableLocales: z.array(z.custom<Locale>((value) => typeof value === 'string')).nullish(),
   reportIssueForm: z.number().nullish(),
 } satisfies PartialZodShape<SyAtlasConfig>)
 

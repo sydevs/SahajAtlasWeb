@@ -36,7 +36,9 @@ vi.mock('@payloadcms/sdk', () => ({
   },
 }))
 vi.mock('@/config/i18n', () => ({ default: { language: 'fr' } }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'fr' }) }))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({ locale: 'fr' }),
+)
 
 const SERVER_ORIGIN = new URL(import.meta.env.VITE_SAHAJCLOUD_URL).origin
 const REGION_PATH = mockLeafRegion.path

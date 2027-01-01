@@ -1,6 +1,8 @@
 // chrono-node and linkify-it, the libraries that widen what the checks see. They load beside the
 // checks' own chunk the first time the flow opens (`loadListingChecks`), never before.
 
+import { baseLanguage } from '@/lib/shape/locale'
+
 type Chrono = {
   parse: (text: string) => {
     text: string
@@ -15,8 +17,8 @@ type Linkify = { match: (text: string) => { schema: string; url: string }[] | nu
 /** chrono's parser for the visitor's language, where it has one, and linkify. */
 export type ScanLibraries = { chrono: Chrono | null; linkify: Linkify }
 
-// chrono-node's languages, by the atlas locale's language. The atlas's bg, cs, el, fa, hu, hy,
-// pl, ro and tr have none, and read by pattern alone, as every language does until it loads.
+// chrono-node's languages, by the atlas locale's language. Any other language
+// reads by pattern alone, as every one does until its parser loads.
 // ⚠ Through a module of our own per language, not `chrono-node/<code>`: a resolver that cannot
 // read that package's `./*` export pattern would fail on it.
 const CHRONO: Record<string, () => Promise<{ chrono: Chrono }>> = {
@@ -37,7 +39,7 @@ const CHRONO: Record<string, () => Promise<{ chrono: Chrono }>> = {
  * 15–20 KB gzipped.
  */
 export const loadScanLibraries = async (locale: string): Promise<ScanLibraries> => {
-  const load = CHRONO[locale.split('-')[0]]
+  const load = CHRONO[baseLanguage(locale)]
   const [{ LinkifyIt }, chrono] = await Promise.all([import('linkify-it'), load?.()])
 
   return {

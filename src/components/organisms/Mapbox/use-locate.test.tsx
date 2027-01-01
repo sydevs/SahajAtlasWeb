@@ -18,7 +18,7 @@ import { LocatorProvider, useLocateState } from '@/hooks/use-locator'
  * reach.
  */
 
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/config/api', () => ({
   geojsonQuery: () => ({ queryKey: ['geojson'], queryFn: () => new Promise(() => {}) }),
 }))

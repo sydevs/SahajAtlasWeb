@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { ToolbarVariant } from '@/components/atoms/Button'
 
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -31,15 +32,12 @@ vi.mock('@/hooks/use-filters', () => ({
   useEventFilters: () => state.filters,
   useSetFilters: () => ({ setFilters() {}, clearFilters() {} }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    t: (key: string) => key,
-    locale: 'en',
-    formatLocale: 'en-US',
-    languageLabel: (code: string) => code,
-    countryName: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined),
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
+    t: ((key: string) => key) as TFunction,
+    countryName: (code) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
-}))
+)
 vi.mock('@/hooks/use-filter-counts', () => ({
   useFilterCounts: () => undefined,
   useFilterScope: () => state.scope,

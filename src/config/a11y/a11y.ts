@@ -8,7 +8,7 @@
 // Each file holds `<group>.<key>`, mounted at `<group>.a11y.<key>`, so `t('calendar.a11y.pick_date')`
 // reads one exactly as it reads a SahajCloud string. The rule is the path: a key with an `a11y`
 // segment comes from here, and SahajCloud declares none.
-import type { TranslationTree } from '@/types'
+import type { Locale, TranslationTree } from '@/types'
 
 import en from './en.json'
 
@@ -51,17 +51,17 @@ const LOCALE_FILES = import.meta.glob<TranslationTree>(
  * ⚠ **A stand-in, never a limit** (#198): once the published locales are known they alone decide
  * (`hooks/use-available-locales.ts`), so an operator's new language needs no release of this repo.
  */
-export const KNOWN_LOCALES: readonly string[] = [
+export const KNOWN_LOCALES: readonly Locale[] = [
   'en',
-  ...Object.keys(LOCALE_FILES).map((path) => path.replace(/^\.\/|\.json$/g, '')),
+  ...Object.keys(LOCALE_FILES).map((path) => path.replace(/^\.\/|\.json$/g, '') as Locale),
 ]
 
 /**
  * One locale's strings. English — and any locale without a file — answers the English set, and a
  * key a file lacks falls back to it through i18next's `fallbackLng`.
  *
- * ⚠ **An exact filename is the whole lookup, with no base-tag narrowing.** `preferredLocale`
- * already resolved the tag before this is reached (`config/i18n-options.ts`), and every locale
+ * ⚠ **An exact filename is the whole lookup, with no base-tag narrowing.** `resolveLocale`
+ * already resolved the tag before this is reached (`config/locale.ts`), and every locale
  * SahajCloud defines has a file (`a11y.test.ts`).
  */
 export async function loadA11yStrings(locale: string): Promise<TranslationTree> {

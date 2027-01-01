@@ -20,9 +20,7 @@ vi.mock('./EventRegister', () => ({
   EventRegisterBar: () => <i>register-slot</i>,
   useStickyRegister: () => false,
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageCode: 'en' }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/components/molecules/EventActions', () => ({ EventActions: () => <i>actions-slot</i> }))
 vi.mock('@/components/molecules/EventChips', () => ({ EventChips: () => <i>chips-slot</i> }))
 vi.mock('@/components/molecules/EventFacts', () => ({ EventFacts: () => <i>facts-slot</i> }))

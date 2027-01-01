@@ -2,8 +2,6 @@ import type { DisplayEventLike, EventDisplay, EventKind, EventStatus } from '@/l
 import type { EventAddress, PlaceAncestor, RegionRef } from '@/types'
 import type { DateTime } from 'luxon'
 
-import { useTranslation } from 'react-i18next'
-
 import { useLocale } from './use-locale'
 
 import {
@@ -14,6 +12,8 @@ import {
   resolveEventDisplay,
   scheduleNamesZone,
 } from '@/lib/shape'
+import { formatList } from '@/lib/list'
+import { baseLanguage } from '@/lib/shape/locale'
 import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } from '@/lib/time'
 
 /** This is what the formatting layer reads on top of the resolver input: the address and
@@ -205,8 +205,7 @@ export function useEventDisplay(
   event: DisplayableEvent,
   listedUnder?: number,
 ): EventDisplayStrings {
-  const { t } = useTranslation()
-  const { locale, formatLocale, countryName, languageCode, copyRevision } = useLocale()
+  const { t, locale, formatLocale, countryName, languageCode, copyRevision } = useLocale()
   // The resolver reads the wall clock.
   // A stable event identity, through TanStack's structural sharing, would otherwise freeze
   // "Today" and open-versus-closed for as long as a surface stays mounted.
@@ -257,9 +256,7 @@ export function useEventDisplay(
     if (next && recurrence) {
       const interval = schedule?.interval ?? 1
       const weekdayNames = display.weekdayInstants.map((dt) => formatWeekday(dt, formatLocale))
-      const weekdays = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
-        weekdayNames,
-      )
+      const weekdays = formatList(weekdayNames, locale)
 
       if (recurrence === 'DAILY')
         recurrenceLine =
@@ -418,7 +415,7 @@ export function useEventDisplay(
       timeRange: eventTimeRange,
       typeLabel,
       languages,
-      ownLanguageOnly: languages.length === 1 && languages[0].split('-')[0] === languageCode,
+      ownLanguageOnly: languages.length === 1 && baseLanguage(languages[0]) === languageCode,
       isDefaultType,
       pageWhere,
     }

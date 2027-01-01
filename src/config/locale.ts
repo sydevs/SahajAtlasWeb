@@ -1,11 +1,7 @@
+import type { Locale } from '@/types'
+
 import i18n from './i18n'
-import {
-  LOCALE_PARAM,
-  hostHtmlLang,
-  listedLocales,
-  localeList,
-  preferredLocale,
-} from './i18n-options'
+import { LOCALE_PARAM, hostHtmlLang, listedLocales, localeList } from './i18n-options'
 import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 import { KNOWN_LOCALES } from './a11y/a11y'
@@ -16,7 +12,9 @@ import { reportInternalError } from '@/lib/report'
 import { matchLocale } from '@/lib/shape/locale'
 
 /**
- * The widget's locale, out of `offered`, and English where nothing below is offered.
+ * The widget's locale, out of `offered`, and English where nothing below is offered: SahajCloud
+ * refuses to save `availableLocales` without it. Narrowed BEFORE the fetch, because a bundle is one
+ * request per locale, and asking for one nobody published is a round trip answered in English.
  *
  * Without a host `locale`: the page's `?locale=` where it is offered, then its `<html lang>`, or
  * the browser's language where it declares none. With one: a visitor's pick, the page's `?locale=`,
@@ -26,17 +24,19 @@ import { matchLocale } from '@/lib/shape/locale'
 export function resolveLocale(args: {
   hostLocale: string | null | undefined
   search: string
-  offered: readonly string[]
+  offered: readonly Locale[]
   picked: string | null
   htmlLang: string | null | undefined
   browserLang: string | undefined
-}): string {
+}): Locale {
   const { offered, htmlLang } = args
   const list = localeList(args.hostLocale)
   const fromPage = new URLSearchParams(args.search).get(LOCALE_PARAM)
 
   if (!list.length)
-    return matchLocale(fromPage, offered) ?? preferredLocale(htmlLang ?? args.browserLang, offered)
+    return (
+      matchLocale(fromPage, offered) ?? matchLocale(htmlLang ?? args.browserLang, offered) ?? 'en'
+    )
 
   const listed = listedLocales(list, offered)
 
@@ -55,9 +55,9 @@ export function resolveLocale(args: {
  * other.
  */
 export const requestedLocale = (
-  published: readonly string[] | null,
+  published: readonly Locale[] | null,
   picked: string | null,
-): string =>
+): Locale =>
   resolveLocale({
     hostLocale: embed.config.locale,
     search: window.location.search,
@@ -74,9 +74,9 @@ export const requestedLocale = (
  */
 export const pageLocale = (args: {
   hostLocale: string | null | undefined
-  offered: readonly string[]
+  offered: readonly Locale[]
   htmlLang: string | null | undefined
-}): string => resolveLocale({ ...args, search: '', picked: null, browserLang: undefined })
+}): Locale => resolveLocale({ ...args, search: '', picked: null, browserLang: undefined })
 
 /**
  * ⚠ **One writer is not one call at a time**, which is what this counter is for. A pick, or a
@@ -106,7 +106,7 @@ export function startLocale(): void {
  * ⚠ **English goes through this path too**, which is what lets an English copy edit in SahajCloud
  * reach a live widget with no deploy of this repo: the compiled English is only the fallback.
  */
-export async function applyLocale(locale: string) {
+export async function applyLocale(locale: Locale) {
   // Claimed BEFORE the await, so the ordering this establishes is call order, not
   // settle order. A request that is no longer the newest one applies nothing at all.
   const request = ++generation

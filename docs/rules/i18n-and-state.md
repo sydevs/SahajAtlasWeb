@@ -135,7 +135,7 @@ paths:
   read to settle — keep any new await inside `applyLocale` behind that check.
 - **The published locales are `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
-  published, so `preferredLocale` narrows against it verbatim.
+  published, so `resolveLocale` narrows against it verbatim.
   Until that read lands, and if it fails, **`KNOWN_LOCALES`** stands in (`config/a11y/a11y.ts`), so
   an outage never turns a German page English. ⚠ **A stand-in, never a limit** (#198): a language
   on one list and not the other moves when the config lands, and everything is read again. One
@@ -149,9 +149,9 @@ paths:
 - **`resolveLocale` (`src/config/locale.ts`) is the whole of language detection.** ⚠ **Never add
   i18next's detector library** (#95): by default it reads cookies and localStorage and writes
   `i18nextLng` onto the HOST page's own origin, undeclared storage on a domain that is not ours.
-- **`preferredLocale` replaced `supportedLngs`** (`src/config/i18n-options.ts`): it narrows a
-  requested tag against the published locales, before the fetch, falling back through the base tag
-  and a regional variant of it to English.
+- **`matchLocale` replaced `supportedLngs`** (`src/lib/shape/locale.ts`): it narrows a requested
+  tag against the published locales, before the fetch, falling back through the base tag and a
+  regional variant of it. `resolveLocale` supplies the English under it.
 - **A copy budget is declared beside the key**, as `maxLength` plus `strict`
   (sydevs/SahajCloud#705), and SahajCloud is what blocks a save over it. There is still no budget
   spec here — a gate in this repo could only ever see English.

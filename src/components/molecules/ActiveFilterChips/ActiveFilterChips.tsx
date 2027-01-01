@@ -1,5 +1,4 @@
 import { DateTime } from 'luxon'
-import { useTranslation } from 'react-i18next'
 
 import { Chip } from '@/components/atoms/Chip'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
@@ -22,8 +21,7 @@ import { isDateRestricted, isTimeRestricted } from '@/lib/shape'
  */
 export function ActiveFilterChips() {
   const menusShown = useFilterButtonsShown()
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const filters = useEventFilters()
   const { timeOfDay, dateRange } = filters
   const { setFormat, setCadence, setTimeOfDay, setDaysOfWeek, setLanguages, setDateRange } =

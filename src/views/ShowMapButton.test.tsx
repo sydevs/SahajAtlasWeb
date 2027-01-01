@@ -1,9 +1,15 @@
+import type { TFunction } from 'i18next'
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ShowMapButton } from './ShowMapButton'
 
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ t: (key: string) => key }) }))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
+    t: ((key: string) => key) as TFunction,
+  }),
+)
 
 describe('ShowMapButton', () => {
   it('floats fixed at the bottom middle, mirrored for a right-to-left page', () => {

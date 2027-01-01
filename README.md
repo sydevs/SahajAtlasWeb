@@ -62,9 +62,11 @@ The colour scheme is not stored: it follows the visitor's system setting, or
 the host's `theme` parameter. The two `mapbox.*` keys appear only when the map renders,
 so `map=false` removes them.
 
-Working out the language persists **nothing** on your origin. The language
-comes from a `?locale=` on your page's URL, then the loader script's `locale=`,
-then your page's `<html lang>`, then the browser, per page load.
+Working out the language persists **nothing** on your origin. Per page load, it
+comes from a `?locale=` on your page's URL, then your page's `<html lang>`, then
+the browser where your page declares none. A `locale=` on the loader script
+limits that to the languages it lists
+([how it is chosen](docs/embedding.md#listing-several-languages)).
 
 The visitor's approximate town and country come from the widget's own origin,
 as `/geo.js`: Cloudflare reads them off that request, and the widget sends them

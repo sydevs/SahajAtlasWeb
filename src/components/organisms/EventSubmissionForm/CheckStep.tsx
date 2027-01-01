@@ -224,8 +224,7 @@ type Lines = Record<string, string>
 
 /** Each line of a listing as words, from a draft and the display strings of what it publishes. */
 function useLines(from: ListingDraft, display: EventDisplayStrings): Lines {
-  const { t } = useTranslation()
-  const { formatLocale, languageLabel } = useLocale()
+  const { t, formatLocale, languageLabel } = useLocale()
   const online = from.eventType === 'online'
 
   return {
@@ -416,8 +415,7 @@ function Changes({
   onUndo: (rowId: string) => void
   onRemoveReport: (intent: ReportIntent) => void
 }) {
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const { baseDraft, report } = correction
   // Only a correction has a published class to read its Was lines from.
   const baseLines = useLines(baseDraft, useEventDisplay(correction.event))

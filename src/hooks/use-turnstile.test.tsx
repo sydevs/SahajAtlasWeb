@@ -20,7 +20,9 @@ let theme = 'dark'
 let languageCode = 'cs'
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme }) }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ languageCode }) }))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale(() => ({ languageCode })),
+)
 // A marker rather than the English, so the frame's name can only come from the key — the boot
 // English for this one is `Security check`, which a name owing nothing to the key would also read.
 vi.mock('@/config/i18n', () => ({ default: { t: (key: string) => `translated:${key}` } }))

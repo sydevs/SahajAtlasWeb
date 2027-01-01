@@ -70,8 +70,7 @@ function DrawerChrome({
   /** The page failed because the place doesn't exist, so nothing can be scoped to it. */
   notFound?: boolean
 }) {
-  const { t } = useTranslation()
-  const { countryName } = useLocale()
+  const { t, countryName } = useLocale()
   const { hasMap } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const inline = useDrawerMode() === 'inline'

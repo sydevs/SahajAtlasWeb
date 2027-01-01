@@ -18,12 +18,8 @@ type Typeface = (typeof TYPEFACES)[number]
  * Every locale SahajCloud defines, with a letter only its script writes and the typeface that must
  * draw it — `null` where none does and the fallback sans is accepted. Typed as `a11y.test.ts`'s own
  * set is, so a locale added upstream fails `pnpm typecheck` until somebody decides which it is.
- * `fi` and `kn` are named outright until `pnpm types:cms` brings them into `Config['locale']`.
  */
-const SCRIPTS: Record<
-  Exclude<Config['locale'], 'en-AU'> | 'fi' | 'kn',
-  readonly [string, Typeface | null]
-> = {
+const SCRIPTS: Record<Exclude<Config['locale'], 'en-AU'>, readonly [string, Typeface | null]> = {
   bg: ['б', 'manrope'],
   cs: ['ě', 'rethink-sans'],
   de: ['ü', 'rethink-sans'],

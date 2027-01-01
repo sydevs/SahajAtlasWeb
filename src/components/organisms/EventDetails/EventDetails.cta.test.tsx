@@ -20,9 +20,7 @@ vi.mock('./EventRegister', async (original) => ({
   ...(await original<typeof import('./EventRegister')>()),
   EventRegisterBar: () => <i>register-slot</i>,
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageCode: 'en' }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/components/molecules/EventActions', () => ({
   EventActions: () => <i>actions-slot</i>,
 }))

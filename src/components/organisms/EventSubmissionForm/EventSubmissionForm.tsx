@@ -56,6 +56,7 @@ import {
   searchProximity,
   todayIn,
 } from '@/lib/event-submission'
+import { formatList } from '@/lib/list'
 import { buildReportContext } from '@/lib/report'
 import { formatDate, viewerTimeZone } from '@/lib/time'
 import { tv } from '@/styles/tv'
@@ -487,8 +488,7 @@ function Review({
   )
   const { update, setSender, markDistinct, markSent } = useListingDraft.getState()
   const { pathname } = useLocation()
-  const { t } = useTranslation()
-  const { formatLocale, locale } = useLocale()
+  const { t, formatLocale, locale } = useLocale()
   const [emailError, setEmailError] = useState(false)
   const base = correction?.baseDraft
   const [unanswered, ruledOut] = useMemo(
@@ -698,12 +698,13 @@ const submissionNote = ({
     report.other?.trim(),
     ruledOut.length > 0 &&
       t('submit.duplicate.note', {
-        classes: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+        classes: formatList(
           // The punctuation around each class is the copy's; the list is the language's own. A
           // class whose title never loaded is named by its id alone, which is what resolves it.
           ruledOut.map(({ id, title }) =>
             title ? t('submit.duplicate.note_class', { title, id }) : `#${id}`,
           ),
+          locale,
         ),
       }),
     note.trim(),

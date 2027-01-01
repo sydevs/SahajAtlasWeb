@@ -12,9 +12,7 @@ import { mockEvent } from '@/mocks/events'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 const FULL = '5 Market St, Cambridge CB2 3QJ'
 

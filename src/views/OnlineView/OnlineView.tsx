@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { DrawerBody } from '@/components/atoms/Drawer'
 import { ActiveFilterChips, EventCard } from '@/components/molecules'
@@ -39,8 +38,7 @@ export function OnlineView({
   /** This drawer's own route, `<region-path>/online`, which the events under it nest beneath. */
   path: string
 }) {
-  const { t } = useTranslation()
-  const { countryName, locale } = useLocale()
+  const { t, countryName, locale } = useLocale()
   const { frameRegion } = useMapController()
 
   const filters = useEventFilters()

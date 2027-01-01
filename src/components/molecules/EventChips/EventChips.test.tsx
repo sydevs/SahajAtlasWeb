@@ -6,9 +6,7 @@ import { EventChips } from './EventChips'
 // Which chips a surface shows is `surfaceView`'s decision, specced beside it. This covers only the
 // rendering. `languageLabel` echoes the code, so the combined language text is greppable.
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ languageCode: 'en', languageLabel: (code: string) => code }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 describe('EventChips', () => {
   it('names the type and folds every language into one chip', () => {
