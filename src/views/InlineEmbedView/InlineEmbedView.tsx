@@ -373,7 +373,7 @@ export function InlineColumns({
   const sideBySide = hasMap && !stacked
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
-  const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
+  const headingHeight = useElementHeight(sideBySide ? headingRow : null)
   // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
   // view's own flow beside it.
   // ⚠ Crossing the two layouts remounts them, and only the typed text is carried (`useLeadDraft`).
