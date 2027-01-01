@@ -582,16 +582,18 @@ html.sy-atlas {
   & .sy-results-band:has([role='search'], [data-sy-sticky]) {
     @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-(--sy-gap) before:bg-(--sy-surface,var(--color-background));
   }
-  /* In the view's flow only, beside the map: in one column the grid's gap is above every band
-     (`search-first`), at every width where there is no map. */
-  &:not(.search-first) [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
+}
+
+/* The bands a view leads its list with (`InlineLead`) beside the map, spaced by their own padding,
+   which a field under a header band carries above it too. */
+@utility search-beside {
+  & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
     @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
   }
 }
 
-/* One column under a place search (`InlineColumns`): the bands a view leads its list with
-   (`InlineLead`) share the grid's flex column with the map strip, ahead of it, spaced by the gap
-   alone, which the search's strips cover above and below it. */
+/* The same bands in one column, which they share with the map strip under them: spaced by the
+   column's gap alone, which the search's strips cover above and below it. */
 @utility search-first {
   & :is([data-band], [data-location-line]) {
     padding-block: 0;

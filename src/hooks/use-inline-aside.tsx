@@ -61,12 +61,11 @@ export const {
 } = inlineSlot('InlineTools')
 
 /**
- * The box ahead of the inline embed's map in one column, for the bands a view leads its list with
- * where its route holds a place search (`hasSearchChrome`): a keyboard then reaches the search
- * before the map, as the eye does. `null` beside the map and in a drawer, where the bands stay in
- * the view's flow.
- * ⚠ A change of host remounts the bands, so `SearchLead` holds the search's state above it.
- * Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
+ * The box ahead of the inline embed's map, for the bands a view leads its list with where its
+ * route holds a place search (`hasSearchChrome`): a keyboard then reaches the search before the
+ * map, as the eye does. `null` in a drawer, where the bands stay in the view's flow.
+ * ⚠ One box at every width, never one per layout: a change of host rebuilds the field and drops
+ * its focus, and moving its DOM misplaces the geocoder's list (`tab-order.spec.ts`).
  */
 export const {
   Provider: InlineLeadProvider,

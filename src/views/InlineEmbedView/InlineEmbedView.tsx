@@ -331,8 +331,10 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
 /**
  * The inline embed's body: the page heading across the top, then the content column, and the square
  * map box beside it from `--container-sy-cols` wide, measured on the widget rather than the window
- * (#107). A narrower one stacks a short map strip above the content, and it does not stick; on a
- * view with a place search, the search leads instead, and the map follows it (`InlineLead`).
+ * (#107). A narrower one stacks a short map strip above the content, and it does not stick.
+ *
+ * At every width the DOM, and so Tab, runs the place search (`InlineLead`), the map's toolbar, the
+ * map, then the list: the filters come before a list of any length (owner decision).
  *
  * Side by side the map gets up to 60% beside a list, 40% beside a class, and one screen at most
  * (`--sy-map-cap`). Its controls sit in a toolbar above it (`FilterMenus layout="fit"`,
@@ -361,6 +363,8 @@ export function InlineColumns({
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
+  const [mapColumn, setMapColumn] = useState<HTMLDivElement | null>(null)
+  const mapColumnHeight = useElementHeight(mapColumn)
   const [tools, setTools] = useState<HTMLDivElement | null>(null)
   const toolbarHeight = useElementHeight(toolbar)
   // ⚠ The aside arrives with the class, so its height may never reach the map's TRACK: the content
@@ -368,15 +372,11 @@ export function InlineColumns({
   const asideHeight = useElementHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
-  const stacked = useMeasured(grid, isStacked, false)
-  const sideBySide = hasMap && !stacked
+  const sideBySide = useMeasured(mapColumn, isBeside, hasMap)
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(sideBySide ? headingRow : null)
-  // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
-  // view's own flow beside it.
   const [ahead, setAhead] = useState<HTMLDivElement | null>(null)
-  const lead = stacked ? ahead : null
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
   // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
@@ -388,27 +388,12 @@ export function InlineColumns({
     <div
       ref={setGrid}
       className={clsx(
-        // The heading runs across the top, and the content and the toolbar start level under it.
-        // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
-        // nothing more: a taller strip painted over the heading's descenders.
+        // ⚠ The gap under the heading is the sticky search's own strip (`sticky-search`), which
+        // covers it and nothing more: a taller strip painted over the heading's descenders.
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
-        'scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
-        // ⚠ One column is a flex column, not a grid: a view's search bands are its items
-        // (`search-first`), and a sticky grid item would stick only within its own row. It is the
-        // layout at every width with no map, which has nothing to sit beside.
-        'flex flex-col',
+        'flex scroll-mt-[var(--sy-inline-top,0px)] flex-col gap-y-(--sy-gap) [--sy-gap:16px]',
         // Stacked, it is the one vertical spacing, tighter on a phone's narrow screen.
         '@max-sy-cols:[--sy-gap:10px]',
-        // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
-        '@min-sy-cols:gap-x-6 @min-sy-wide-cols:gap-x-12',
-        // Beside a map it is a grid, whose heading row hugs the heading: a map column taller than
-        // the content would otherwise share its spare height into that row, opening a gap under it.
-        hasMap && '@min-sy-cols:grid @min-sy-cols:grid-rows-[auto_1fr]',
-        // The map's track stops where its square does, so the content takes the room it leaves.
-        hasMap &&
-          (classPage
-            ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
-            : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
       )}
       // Where the host's header ends, and a gap under it, where everything that sticks stops: the
       // strip above a stuck band is that gap, so it covers the rows passing over its top. The
@@ -420,99 +405,122 @@ export function InlineColumns({
           '--sy-stick-top': `calc(${top}px + var(--sy-gap))`,
           '--sy-map-cap': `max(240px, min(75vh, 100vh - ${top + 48 + toolbarHeight + headingHeight}px - var(--sy-box-pad, 0px)))`,
           '--sy-aside-h': `${asideHeight}px`,
+          '--sy-map-column-h': `${mapColumnHeight}px`,
         } as CSSProperties
       }
     >
-      <div
-        ref={setHeadingRow}
-        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
-      >
+      <div ref={setHeadingRow} className="min-w-0 scroll-mt-[var(--sy-stick-top,0px)]">
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
         {optedIn(embed.config.intro) && <IntroLine />}
       </div>
-      {/* The search's bands in one column, their width cap lifted as the column lifts it. */}
-      <div ref={setAhead} className="sticky-search search-first contents [--sy-content-max:none]" />
-      {hasMap && (
-        <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
-          <div
-            // The toolbar, the map and what the view puts under it stick together. The square is
-            // capped to what fits below the header beside them, so all of it stays in view; the
-            // track already is, but for a cap under its 352px floor.
-            className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]"
-          >
-            {filtering && (
-              <div
-                ref={setToolbar}
-                // Beside a list its gap to the map is its own padding, so the height measured for
-                // `--sy-map-cap` holds it.
-                className="@min-sy-cols:pb-3"
-              >
-                {/* A view's own control leads it (`InlineTools`: a list's Calendar, the calendar's
+      {/* One box for the search, the map and the list, in that order, so the search sticks for as
+          long as the list runs. ⚠ Beside them the map leaves the flow, never the DOM's order: a
+          grid would hold the search to a row of its own, and it would stop sticking there. */}
+      <div
+        className={clsx(
+          'relative flex flex-col gap-y-(--sy-gap)',
+          // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
+          '[--sy-col-gap:24px] @min-sy-wide-cols:[--sy-col-gap:48px]',
+          // The map's width stops where its square does, so the content takes the room it leaves.
+          classPage
+            ? '[--sy-map-w:max(352px,min(40%,var(--sy-map-cap)))]'
+            : '[--sy-map-w:min(60%,var(--sy-map-cap),100%_-_352px_-_var(--sy-col-gap))]',
+          // Room for the map beside the content, and for its whole height beside a short list.
+          hasMap &&
+            '@min-sy-cols:min-h-(--sy-map-column-h) @min-sy-cols:gap-y-0 @min-sy-cols:pe-[calc(var(--sy-map-w)+var(--sy-col-gap))]',
+        )}
+      >
+        {/* The search's bands, their width cap lifted as the column lifts it. */}
+        <div
+          ref={setAhead}
+          className={clsx(
+            'sticky-search contents [--sy-content-max:none]',
+            hasMap ? '@max-sy-cols:search-first @min-sy-cols:search-beside' : 'search-first',
+          )}
+        />
+        {hasMap && (
+          <div className="px-gutter @min-sy-cols:absolute @min-sy-cols:inset-y-0 @min-sy-cols:end-0 @min-sy-cols:w-(--sy-map-w) @min-sy-cols:ps-0">
+            <div
+              ref={setMapColumn}
+              // The toolbar, the map and what the view puts under it stick together. The square is
+              // capped to what fits below the header beside them, so all of it stays in view; the
+              // track already is, but for a cap under its 352px floor.
+              className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]"
+            >
+              {filtering && (
+                <div
+                  ref={setToolbar}
+                  // Beside a list its gap to the map is its own padding, so the height measured for
+                  // `--sy-map-cap` holds it.
+                  className="@min-sy-cols:pb-3"
+                >
+                  {/* A view's own control leads it (`InlineTools`: a list's Calendar, the calendar's
                     List), then the filter buttons, on one line where they fit. One gap between
                     every control. */}
-                <div className="flex items-start gap-2">
-                  <div ref={setTools} className="flex shrink-0 empty:hidden" />
-                  {/* In one column the toolbar always takes the one Filters button, even where the
+                  <div className="flex items-start gap-2">
+                    <div ref={setTools} className="flex shrink-0 empty:hidden" />
+                    {/* In one column the toolbar always takes the one Filters button, even where the
                       row would fit: a phone's toolbar stays one tap target, whatever the answers
                       make the row. */}
-                  <FilterMenus layout={sideBySide ? 'fit' : 'collapse'} />
-                  <LanguageMenu />
+                    <FilterMenus layout={sideBySide ? 'fit' : 'collapse'} />
+                    <LanguageMenu />
+                  </div>
                 </div>
+              )}
+              <div
+                ref={setMapBox}
+                // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
+                // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
+                // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
+                // and shrinks back into a smaller square, leaving its track half empty. So the aside
+                // takes the square's height alone, and what is left of it is a wider rectangle.
+                className="relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full"
+              >
+                {map}
               </div>
-            )}
-            <div
-              ref={setMapBox}
-              // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
-              // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
-              // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
-              // and shrinks back into a smaller square, leaving its track half empty. So the aside
-              // takes the square's height alone, and what is left of it is a wider rectangle.
-              className="relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full"
-            >
-              {map}
+              <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
             </div>
-            <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
           </div>
-        </div>
-      )}
-      {/* The page heading sets the width here, so the bands' own cap is lifted. */}
-      <div
-        // The place search is where a visitor says where, so it stays in view while the list
-        // scrolls.
-        className="sticky-search flex min-w-0 flex-col [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2"
-      >
-        <InlineLeadProvider value={lead}>
-          <InlineAboveProvider value={above}>
-            <InlineAsideProvider value={sideBySide ? aside : null}>
-              <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
-            </InlineAsideProvider>
-          </InlineAboveProvider>
-        </InlineLeadProvider>
-        <div ref={setColumnEnd} aria-hidden />
-        {mapAway && (
-          <ShowMapButton
-            sticky
-            onClick={() => {
-              // The page goes back to the widget's top first, so closing the map lands on the
-              // place's heading, with the map strip in view, rather than deep in the list. Not
-              // where the map opens in a new tab instead: the page has nothing to come back to.
-              if ('expand' in expandMap) grid?.scrollIntoView({ block: 'start' })
-              openExpanded(expandMap)
-            }}
-          />
         )}
+        {/* The page heading sets the width here, so the bands' own cap is lifted. */}
+        <div
+          // The place search is where a visitor says where, so it stays in view while the list
+          // scrolls.
+          className="sticky-search flex min-w-0 flex-col [--sy-content-max:none]"
+        >
+          <InlineLeadProvider value={ahead}>
+            <InlineAboveProvider value={above}>
+              <InlineAsideProvider value={sideBySide ? aside : null}>
+                <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
+              </InlineAsideProvider>
+            </InlineAboveProvider>
+          </InlineLeadProvider>
+          <div ref={setColumnEnd} aria-hidden />
+          {mapAway && (
+            <ShowMapButton
+              sticky
+              onClick={() => {
+                // The page goes back to the widget's top first, so closing the map lands on the
+                // place's heading, with the map strip in view, rather than deep in the list. Not
+                // where the map opens in a new tab instead: the page has nothing to come back to.
+                if ('expand' in expandMap) grid?.scrollIntoView({ block: 'start' })
+                openExpanded(expandMap)
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
 /**
- * Whether the widget is one column, read off the layout CSS draws: a grid only beside a map, from
- * `--container-sy-cols` wide (`@min-sy-cols:`). A widget its host hides answers no container
- * query, so it reads as one column until it is shown again.
+ * Whether the map sits beside the content, read off the layout CSS draws: its column sticks only
+ * there (`@min-sy-cols:`). A widget its host hides answers no container query, so it reads as one
+ * column until it is shown again.
  */
-const isStacked = (grid: HTMLElement) => getComputedStyle(grid).display !== 'grid'
+const isBeside = (column: HTMLElement) => getComputedStyle(column).position === 'sticky'
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +

@@ -302,18 +302,18 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   )
 }
 
+// The geocoder search field in the CountriesView/SearchView headers. Selecting a place navigates
+// to /search with the geocoded bbox and centre, which SearchView ranks events by distance from.
+// What is typed stays in the field: the URL changes only when a place is picked. Half-typed text
+// in `?q` renamed everything that reads it — "5.1 km from Prag" over London's classes.
 /**
  * Where the place search stands, for the location line under it: the first screen (`'home'`),
  * or a place page's region.
  */
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
-/**
- * A place search's state: what is typed, the pick, and "Find my location" with its refusal note.
- * What is typed stays in the field: the URL changes only when a place is picked. Half-typed text
- * in `?q` renamed everything that reads it — "5.1 km from Prag" over London's classes.
- */
-function usePlaceSearch() {
+export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
+  const { t } = useTranslation()
   const { locale } = useLocale()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
@@ -382,51 +382,17 @@ function usePlaceSearch() {
     naming: hasMap,
     onPlace: (place) => navigate(placeSearchPath(searchParams, place)),
   })
-
   const locating = nearMe.status === 'locating'
   const failed = nearMe.status === 'failed' && !failureClosed
-
-  return {
-    text,
-    setText,
-    handleSelect,
-    locating,
-    failed,
-    locate: () => {
-      setFailureClosed(false)
-      nearMe.locate()
-    },
-    closeFailure: () => setFailureClosed(true),
-  }
-}
-
-const PlaceSearchContext = createContext<ReturnType<typeof usePlaceSearch> | null>(null)
-
-/**
- * The bands a view leads its list with where its route holds a place search, ahead of the inline
- * embed's map where that is their place (`InlineLead`). It holds the search's state above the
- * remount a change of layout costs them there: only the field's focus and its open suggestions
- * are lost.
- */
-export function SearchLead({ children }: { children: ReactNode }) {
-  const ahead = useInlineLead() !== null
-
-  return (
-    <PlaceSearchContext.Provider value={usePlaceSearch()}>
-      {ahead ? <InlineLead>{children}</InlineLead> : children}
-    </PlaceSearchContext.Provider>
-  )
-}
-
-export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
-  // Its `SearchLead`'s search, or alone on an empty page its own. A hook cannot be skipped, so
-  // under a lead the field's own idles.
-  const own = usePlaceSearch()
-  const search = useContext(PlaceSearchContext) ?? own
-  const { t } = useTranslation()
   // The empty field's offer. While a refusal's note shows, the note answers instead.
-  const nearMeOffer = search.failed ? undefined : (
-    <NearMeOption locating={search.locating} onLocate={search.locate} />
+  const nearMeOffer = failed ? undefined : (
+    <NearMeOption
+      locating={locating}
+      onLocate={() => {
+        setFailureClosed(false)
+        nearMe.locate()
+      }}
+    />
   )
 
   // A `search` landmark, named from the widget's own translations. The widget as a whole is one
@@ -438,23 +404,31 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       <div aria-label={t('search.chrome.title')} role="search">
         <MapSearch
           label={label}
-          value={search.text}
+          value={text}
           whenEmpty={nearMeOffer}
           within={within}
-          onChange={search.setText}
-          onSelect={search.handleSelect}
+          onChange={setText}
+          onSelect={handleSelect}
         />
       </div>
-      {search.failed && (
+      {failed && (
         <Alert
           className="mt-1.5"
           color="neutral"
           description={t('countries.location_failed')}
-          onClose={search.closeFailure}
+          onClose={() => setFailureClosed(true)}
         />
       )}
     </div>
   )
+}
+
+/**
+ * The bands a view leads its list with where its route holds a place search: in the inline embed
+ * they go ahead of its map (`InlineLead`), and in a drawer they stay where the view puts them.
+ */
+export function SearchLead({ children }: { children: ReactNode }) {
+  return useInlineLead() ? <InlineLead>{children}</InlineLead> : children
 }
 
 // Context handed to a top view's frame callback. `isEntry` is true when the view
