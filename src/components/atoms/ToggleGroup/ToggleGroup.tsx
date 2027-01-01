@@ -162,9 +162,10 @@ export function ToggleGroup({
     id,
     onBlur,
     // The touch floor of `joined`, until the row is too narrow to give every item one: held there,
-    // the items would overrun it.
+    // the items would overrun it. ⚠ 47px answers to 44: a chosen item on each side owns both
+    // shared borders, and an item of uneven width starts part-way into a pixel.
     style: proportional
-      ? ({ '--sy-item-min': `min(45px, 100% - ${44 * (options.length - 1)}px)` } as CSSProperties)
+      ? ({ '--sy-item-min': `min(47px, 100% - ${46 * (options.length - 1)}px)` } as CSSProperties)
       : undefined,
   }
 

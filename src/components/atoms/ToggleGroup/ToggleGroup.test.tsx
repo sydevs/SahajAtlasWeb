@@ -47,8 +47,8 @@ describe('ToggleGroup', () => {
     const html = days({ joined: true, proportional: true })
 
     expect(classesOf(html, 'Mo')).toEqual(expect.arrayContaining(['flex-auto', 'min-w-0']))
-    // Two items: 45px each, less the border they share, fit a row of 89px.
-    expect(html).toContain('--sy-item-min:min(45px, 100% - 44px)')
+    // Two items: 47px each, less the border they share, fit a row of 93px.
+    expect(html).toContain('--sy-item-min:min(47px, 100% - 46px)')
     expect(days({ joined: true })).not.toContain('--sy-item-min:')
   })
 
