@@ -99,20 +99,21 @@ test('turned across the two layouts, the place search is where each draws it', a
   await page.setViewportSize(PORTRAIT)
   await expect.poll(() => placed(page)).toBe('above')
 
-  // A host's tab panel closing over the widget, held for the frames a resize is reported in. A
-  // hidden widget answers no container query, so it reads as two columns and the bands remount.
-  // Watched failing with the text held by the field itself: it came back empty.
+  // Watched failing with the text held by the field itself, which a crossing remounts.
   await search(page).fill('Balham')
+  await page.setViewportSize(LANDSCAPE)
+  await expect.poll(() => placed(page)).toBe('beside')
+  await expect(search(page)).toHaveValue('Balham')
+
+  // A host's tab panel closing over the widget, held for the frames a resize is reported in. A
+  // hidden widget answers no container query, so it reads as one column and the bands remount.
+  // Watched failing the same way: the text came back empty.
   for (const display of ['none', '']) {
     await widget(page).evaluate(async (host, value) => {
       host.style.display = value
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     }, display)
   }
-  await expect(search(page)).toHaveValue('Balham')
-
-  // Watched failing with the text held by the field itself, which a crossing remounts.
-  await page.setViewportSize(LANDSCAPE)
   await expect.poll(() => placed(page)).toBe('beside')
   await expect(search(page)).toHaveValue('Balham')
 

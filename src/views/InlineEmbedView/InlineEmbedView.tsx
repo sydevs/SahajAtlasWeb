@@ -353,8 +353,7 @@ export function InlineColumns({
   const { hasMap } = useWidgetMode()
   const { pathname } = useLocation()
   // A class's own sign-up and its correction keep its split, so opening either moves no column.
-  const topEntry = resolveStack(pathname).at(-1)
-  const topKind = topEntry?.kind
+  const topKind = resolveStack(pathname).at(-1)?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_BUTTONS.has(topKind ?? '')
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
@@ -394,23 +393,22 @@ export function InlineColumns({
         // nothing more: a taller strip painted over the heading's descenders.
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
         'scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
-        // With no map there is nothing to sit beside, so it is the one column at every width.
-        hasMap ? 'grid' : 'flex flex-col',
+        // ⚠ One column is a flex column, not a grid: a view's search bands are its items
+        // (`search-first`), and a sticky grid item would stick only within its own row. It is the
+        // layout at every width with no map, which has nothing to sit beside.
+        'flex flex-col',
         // Stacked, it is the one vertical spacing, tighter on a phone's narrow screen.
         '@max-sy-cols:[--sy-gap:10px]',
         // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
         '@min-sy-cols:gap-x-6 @min-sy-wide-cols:gap-x-12',
-        // The heading's row hugs it: a map column taller than the content would otherwise share
-        // its spare height into that row, opening a gap under the heading.
-        hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
+        // Beside a map it is a grid, whose heading row hugs the heading: a map column taller than
+        // the content would otherwise share its spare height into that row, opening a gap under it.
+        hasMap && '@min-sy-cols:grid @min-sy-cols:grid-rows-[auto_1fr]',
         // The map's track stops where its square does, so the content takes the room it leaves.
         hasMap &&
           (classPage
             ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
             : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
-        // ⚠ One column is a flex column, not a grid: a view's search bands are its items
-        // (`search-first`), and a sticky grid item would stick only within its own row.
-        '@max-sy-cols:flex @max-sy-cols:flex-col',
       )}
       // Where the host's header ends, and a gap under it, where everything that sticks stops: the
       // strip above a stuck band is that gap, so it covers the rows passing over its top. The
@@ -510,8 +508,9 @@ export function InlineColumns({
 }
 
 /**
- * Whether the widget is one column: under `--container-sy-cols` wide (the container query's own
- * answer, `@max-sy-cols:`), and at every width with no map. Read off the layout those set.
+ * Whether the widget is one column, read off the layout CSS draws: a grid only beside a map, from
+ * `--container-sy-cols` wide (`@min-sy-cols:`). A widget its host hides answers no container
+ * query, so it reads as one column until it is shown again.
  */
 const isStacked = (grid: HTMLElement) => getComputedStyle(grid).display !== 'grid'
 
