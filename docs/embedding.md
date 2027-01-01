@@ -1552,7 +1552,8 @@ can tell that dialog from the panel inside it.
 Inside that landmark, every control the widget draws:
 
 - is reached by Tab, in the order it appears, and shows the same focus outline where it lands —
-  a 2px line in your brand colour, inside the control;
+  a 2px line in your brand colour, inside the control. Where the map sits beside the list, that is
+  the place search, the filters, the map, then the list;
 - is never a Tab stop while it is invisible;
 - carries a name in the page's language, icon-only controls included;
 - answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen,
@@ -1563,13 +1564,6 @@ Inside that landmark, every control the widget draws:
 **Each of those is checked on every change we make**, in a real browser at phone size, over every
 component in the library — `axe-core` for the rule set, a hit test for the tap areas, and a
 keyboard walk for the rest. A change that breaks one does not merge.
-
-**An exception to the first of those: crossing 728px rebuilds the place search.** With a map, the
-atlas draws the search above the map under 728px and beside it from 728px. A `<sahaj-atlas>` that
-crosses that width, such as a phone turned on its side, rebuilds the search: the field keeps what
-the visitor typed, a "Find my location" still waiting is answered as before, and keyboard focus
-leaves the field. Resizing on one side of 728px changes nothing, and nor does any resize with
-`map=false`.
 
 **What that costs you**: on a touch screen a few rows are a little taller than they would
 otherwise be, so a `<sahaj-atlas>` you have given a fixed height has slightly less room for its

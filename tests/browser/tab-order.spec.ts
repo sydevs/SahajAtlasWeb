@@ -4,13 +4,13 @@ import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { expect, hostPage, test, widget, withScriptParams } from './fixtures'
 
-// The place search in the inline embed (`InlineLead`), on `full-map.html`: in one column it is
-// drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it heads the
-// list, and after a phone is turned, the search and its suggestion list sit where the new layout
-// draws them.
+// The place search in the inline embed (`InlineLead`), on `full-map.html`: at every width a keyboard
+// reaches the search, then the map's toolbar and the map, then the list. After a phone is turned,
+// the same field is still there, and its suggestion list opens where the new layout draws it.
 
 const PORTRAIT = { width: 390, height: 844 }
 const LANDSCAPE = { width: 844, height: 390 }
+const DESKTOP = { width: 1280, height: 800 }
 
 const search = (page: Page) =>
   widget(page).getByRole('combobox', { name: en.search.chrome.placeholder })
@@ -59,8 +59,9 @@ async function placed(page: Page) {
   return field.y + field.height <= canvas.y ? 'above' : 'elsewhere'
 }
 
-// Watched failing on all three routes while the search was moved above the map in CSS alone
-// (`order: -1`): Tab took the map first, then the search drawn above it.
+// Watched failing on all three routes in one column while the search was moved above the map in CSS
+// alone (`order: -1`), and beside the map while the bands stayed in the list's own column: each time
+// Tab took the map first.
 for (const [name, route] of [
   ['the first screen', undefined],
   ['a country', '/gb'],
@@ -79,35 +80,68 @@ for (const [name, route] of [
     expect(await drawnOrder(stops)).toEqual(['search', 'map', 'list'])
     expect(await tabOrder(page, stops)).toEqual(['search', 'map', 'list'])
   })
+
+  test(`beside the map, Tab takes the place search, the filters, the map, then the list (${name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto(hostPage('full-map.html', route))
+    await expect(map(page)).toBeVisible()
+
+    const filters = widget(page).locator(
+      '[aria-haspopup="dialog"]:visible, [aria-haspopup="menu"]:visible',
+    )
+    const stops = { ...landmarks(page), filters: filters.first() }
+
+    await expect(stops.list).toBeVisible()
+    await expect(stops.filters).toBeVisible()
+    expect(await placed(page)).toBe('beside')
+    expect(await tabOrder(page, stops)).toEqual(['search', 'filters', 'map', 'list'])
+  })
 }
 
-// Watched failing three ways. With the bands left ahead of the map whatever the layout, they took
-// a grid row of their own under the list. With them held where the first layout put them, the
-// phone turned upright kept the search under the map. With their DOM moved across in place of a
-// remount, the geocoder's list opened 195px under its field.
-test('turned across the two layouts, the place search is where each draws it', async ({ page }) => {
+// A box or a grid row of its own would hold it: it has to stick for as long as the list
+// runs. Watched failing with its bands given a box of their own.
+test('beside the map, the place search sticks while the list scrolls under it', async ({
+  page,
+}) => {
+  await page.setViewportSize(LANDSCAPE)
+  await page.goto(hostPage('full-map.html', '/gb'))
+  await expect(landmarks(page).list).toBeVisible()
+
+  const top = (await search(page).boundingBox())!.y
+
+  // Far enough that a field left in its place would be off the screen.
+  await page.evaluate((y) => window.scrollTo(0, y), top + 100)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(top + 50)
+  expect((await search(page).boundingBox())!.y).toBeGreaterThanOrEqual(0)
+})
+
+// Watched failing with the bands rendered where each layout used to put them, ahead of the map or in
+// the list's column: the field was rebuilt, and focus went to the page. With their DOM moved across
+// instead, the geocoder's list opened 195px under its field.
+test('turned across the two layouts, the place search keeps its focus and its list', async ({
+  page,
+}) => {
   await page.setViewportSize(LANDSCAPE)
   await page.goto(hostPage('full-map.html', '/gb'))
   await expect(map(page)).toBeVisible()
-
-  const { list } = landmarks(page)
-
-  await expect(list).toBeVisible()
+  await expect(landmarks(page).list).toBeVisible()
   expect(await placed(page)).toBe('beside')
-  expect(await drawnOrder({ search: search(page), list })).toEqual(['search', 'list'])
 
-  await page.setViewportSize(PORTRAIT)
-  await expect.poll(() => placed(page)).toBe('above')
-
-  // Watched failing with the text held by the field itself, which a crossing remounts.
   await search(page).fill('Balham')
-  await page.setViewportSize(LANDSCAPE)
-  await expect.poll(() => placed(page)).toBe('beside')
-  await expect(search(page)).toHaveValue('Balham')
+  for (const [size, where] of [
+    [PORTRAIT, 'above'],
+    [LANDSCAPE, 'beside'],
+  ] as const) {
+    await page.setViewportSize(size)
+    await expect.poll(() => placed(page)).toBe(where)
+    await expect(search(page)).toBeFocused()
+    await expect(search(page)).toHaveValue('Balham')
+  }
 
   // A host's tab panel closing over the widget, held for the frames a resize is reported in. A
-  // hidden widget answers no container query, so it reads as one column and the bands remount.
-  // Watched failing the same way: the text came back empty.
+  // hidden widget answers no container query, so it reads as one column until it is shown.
   for (const display of ['none', '']) {
     await widget(page).evaluate(async (host, value) => {
       host.style.display = value

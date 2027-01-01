@@ -1288,17 +1288,15 @@ no-referrer`.
 
 ### Fixed
 
-- **On a narrow embed, Tab reaches the place search before the map.** ([#770]) Where the atlas is
-  one column wide, the search field is drawn above the map, and Tab went to the map's buttons and
-  the map before the search field drawn above them. Tab now takes them in the order they are
-  drawn. Beside the map, on a wide embed, nothing changes, and with a map nothing is drawn
-  differently at any width. ⚠ When the embed crosses 728px, such as a phone turned on its side,
-  the field keeps its text and a "Find my location" still waiting, but loses keyboard focus.
+- **Tab reaches the place search before the map.** ([#770]) Tab went to the map's buttons and the
+  map before the search field, which is drawn above the map on a narrow embed and beside it on a
+  wide one. At every width it now takes the search, the filters, the map, then the list. With a map,
+  nothing is drawn differently at any width, and a resize, such as a phone turned on its side, keeps
+  the field and its keyboard focus.
   **With `map=false` from 728px wide**, the heading, the search and the list are now spaced as
-  they are under 728px, and no resize rebuilds the search. The search sits 8px higher on the
-  first screen and on a place's page; the list sits 24px lower on search results, 8px lower on
-  the first screen under a guessed town, and where it was on a place's page. No parameter,
-  origin or CSP changes.
+  they are under 728px. The search sits 8px higher on the first screen and on a place's page; the
+  list sits 24px lower on search results, 8px lower on the first screen under a guessed town, and
+  where it was on a place's page. No parameter, origin or CSP changes.
 
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
   is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.

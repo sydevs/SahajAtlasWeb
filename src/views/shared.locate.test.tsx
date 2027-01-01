@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { type ReactNode, act } from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { SearchField, SearchLead } from './shared'
+import { SearchField } from './shared'
 
 import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
-import { InlineLeadProvider } from '@/hooks/use-inline-aside'
 import { LocatorProvider } from '@/hooks/use-locator'
 
 // The place search's "Find my location", offered under the empty field while it has focus: focus,
@@ -62,37 +61,25 @@ const FAILED = 'countries.location_failed'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-type Fix = (position: GeolocationPosition) => void
-
-/** What the browser does with the next position request. */
-function onRequest(getCurrentPosition: (resolve: Fix, reject: () => void) => void) {
+/** The browser's answer to the next position request: a fix, or a refusal. */
+function answer(position?: { latitude: number; longitude: number }) {
   Object.defineProperty(navigator, 'geolocation', {
     configurable: true,
-    value: { getCurrentPosition },
+    value: {
+      getCurrentPosition: (resolve: (position: GeolocationPosition) => void, reject: () => void) =>
+        position ? resolve({ coords: position } as GeolocationPosition) : reject(),
+    },
   })
 }
 
-/** The browser's answer to the next position request: a fix, or a refusal. */
-const answer = (position?: { latitude: number; longitude: number }) =>
-  onRequest((resolve, reject) =>
-    position ? resolve({ coords: position } as GeolocationPosition) : reject(),
-  )
-
-/** The field under a view's `SearchLead`, its bands in `host`: the inline embed's two layouts. */
-const underLead = (host: HTMLElement | null) => (
-  <InlineLeadProvider value={host}>
-    <SearchLead>
-      <SearchField />
-    </SearchLead>
-  </InlineLeadProvider>
-)
-
-async function mount(route = '/', field: ReactNode = <SearchField />) {
+async function mount(route = '/') {
   await act(async () => {
     root.render(
       <WidgetModeContext.Provider value={{ ...DEFAULT_WIDGET_MODE, hasMap: false }}>
         <LocatorProvider>
-          <MemoryRouter initialEntries={[route]}>{field}</MemoryRouter>
+          <MemoryRouter initialEntries={[route]}>
+            <SearchField />
+          </MemoryRouter>
         </LocatorProvider>
       </WidgetModeContext.Provider>,
     )
@@ -166,28 +153,6 @@ describe('SearchField — "Find my location" under the empty field', () => {
     )
 
     expect(container.textContent).not.toContain(FAILED)
-  })
-
-  // Watched failing with the state held by the field itself, which the crossing remounts: the
-  // position arrived and opened nothing.
-  it('still answers a request that was out when the inline embed crossed its layouts', async () => {
-    let fix!: Fix
-
-    onRequest((resolve) => (fix = resolve))
-    await mount('/', underLead(null))
-    await press()
-
-    const ahead = document.body.appendChild(document.createElement('div'))
-
-    await mount('/', underLead(ahead))
-    expect(ahead.querySelector('[role="search"]')).not.toBeNull()
-    await act(async () =>
-      fix({ coords: { latitude: 52.2053, longitude: 0.1218 } } as GeolocationPosition),
-    )
-    ahead.remove()
-
-    expect(seen.routes).toHaveLength(1)
-    expect(seen.routes[0]).toContain('center=0.122%2C52.205')
   })
 
   it('is not offered once the field holds a place', async () => {

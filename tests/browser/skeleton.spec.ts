@@ -49,7 +49,7 @@ const shape = (root: Locator) =>
     }
     // A sheet can hold a second layer mid cross-fade, so its bands are the body's siblings. With
     // no sheet the root draws one view, and inline the bands a place search leads with lie apart
-    // from the body's box, ahead of the map in one column (`InlineLead`).
+    // from the body's box, ahead of the map (`InlineLead`).
     const own = sheet
       ? body.parentElement.querySelectorAll(':scope > [data-band]')
       : root.querySelectorAll('[data-band]')
