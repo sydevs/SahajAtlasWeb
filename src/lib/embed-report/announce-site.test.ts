@@ -10,7 +10,7 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  */
 
 /** The module that declares it — its own signature is not a call site. */
-const DEFINITION = 'lib/embed-announce.ts'
+const DEFINITION = 'lib/embed-report/announce.ts'
 
 describe('the announce call site', () => {
   const callers = sourceFiles({ includeStories: true })

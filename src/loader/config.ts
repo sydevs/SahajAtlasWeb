@@ -66,6 +66,11 @@ export type LoaderConfig = {
   intro?: string
   /** The script's `collapse`, verbatim, read the same way: long inline lists start short. */
   collapse?: string
+  /**
+   * The script's `alternates`, verbatim: this page in other languages, as the host lists them.
+   * The widget reads it (`lib/embed-report/alternates.ts`) and reports them.
+   */
+  alternates?: string
 }
 
 /**
@@ -158,5 +163,6 @@ export function parseConfig(
     routeFromPage: fromPage,
     intro: text(params.get('intro')),
     collapse: text(params.get('collapse')),
+    alternates: text(params.get('alternates')),
   }
 }

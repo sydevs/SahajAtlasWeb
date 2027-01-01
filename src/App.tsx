@@ -16,8 +16,7 @@ import { useTheme } from './hooks/use-theme'
 
 import { homeRegionOf, homeRouteFor } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
-import { clearReadiness } from '@/lib/readiness'
-import { announceEmbed } from '@/lib/embed-announce'
+import { announceEmbed, clearReadiness } from '@/lib/embed-report'
 import { APP_CLIENT_TYPE } from '@/types/client'
 import { hasNativeHost } from '@/hooks/use-native-host'
 import embed from '@/config/embed'
@@ -253,17 +252,7 @@ function AppShell({
     adopt(homeRouteFor({ route: embed.config.home, region: homeRegionOf(client) }))
   }, [adopt, client])
 
-  // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not move
-  // the page SahajCloud files under it. Unknown until the published locales are, which holds the
-  // report below back.
   const published = useAvailableLocales()
-  const ownLocale =
-    published &&
-    pageLocale({
-      hostLocale: embed.config.locale,
-      offered: published,
-      htmlLang: hostHtmlLang(),
-    })
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153). It lives below the
@@ -274,18 +263,26 @@ function AppShell({
   useEffect(() => {
     // `clientLoaded` proves the widget reached the API, so the marker cannot precede a successful
     // boot and a failed read never publishes one. "Try again" remounts and re-publishes.
-    if (clientLoaded && ownLocale)
+    if (clientLoaded && published)
       void announceEmbed({
         routing,
         observed: embed.observed,
         prefix,
-        locale: ownLocale,
+        // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not
+        // move the page SahajCloud files under it.
+        locale: pageLocale({
+          hostLocale: embed.config.locale,
+          offered: published,
+          htmlLang: hostHtmlLang(),
+        }),
         home: embed.config.home,
+        offered: published,
+        alternates: embed.config.alternates,
         // Our own page only: in an embed, a global of the channel's name is the host's.
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-  }, [clientLoaded, routing, prefix, ownLocale, standalone, client?.type])
+  }, [clientLoaded, published, routing, prefix, standalone, client?.type])
 
   // ⚠ The whole state, not `picked`: each pick is a new object, so picking a language again asks
   // again for a copy that failed to load.

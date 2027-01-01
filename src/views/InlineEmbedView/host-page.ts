@@ -408,7 +408,7 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
  * long as `fit.ts` answers that a zero-sided box is no measurement.
  *
  * ⚠ **`null` is an answer, not a default.** It reaches the readiness marker, where SahajCloud's
- * verifier reads it as "has room" (`lib/readiness.ts`).
+ * verifier reads it as "has room" (`lib/embed-report/marker.ts`).
  *
  * `box` is the widget's outermost element, which fills the host element when `boxed`. A framed
  * document cannot grow past its frame either, so there the window's height is the box's height. The

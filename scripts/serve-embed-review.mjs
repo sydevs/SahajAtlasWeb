@@ -267,6 +267,19 @@ function pages(src) {
       'served for the whole /__review/pathmode subtree. Sends no base=, so expect console warnings asking for it.',
     ),
 
+    // A site publishing its map in several languages, which names the others in its own `<head>`
+    // and on the script. The widget reports the usable ones (#691): Dutch, French and German, once each.
+    'translations.html': page(
+      'Names its translations',
+      `<sahaj-atlas></sahaj-atlas>${loader('key=KEY&map=false&alternates=nl%7C%2Fnl%2Fkaart%20fr%7C%2Ffr%2Fcarte')}`,
+      'in the network panel, POST /api/clients/report carries `alternates` for the languages SahajCloud publishes, with no query string.',
+      false,
+      `<link rel="alternate" hreflang="x-default" href="/__review/translations.html">
+    <link rel="alternate" hreflang="fr" href="/fr/carte?utm_source=head">
+    <link rel="alternate" hreflang="de" href="/de/karte?token=secret">
+    <link rel="alternate" hreflang="nl" href="https://elsewhere.example/nl">`,
+    ),
+
     // A deep link on the PAGE url mounts eagerly, inline, on its route. The script-URL `atlas`
     // parameter is a configured default, and stays lazy.
     'deep-link.html': page(

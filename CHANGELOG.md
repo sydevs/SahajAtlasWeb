@@ -996,6 +996,12 @@ no-referrer`.
 
 ### Added
 
+- **Your map pages in other languages are found before anyone opens them.** ([#691]) The widget
+  now reads your page's own `<link rel="alternate" hreflang>` rows and sends the addresses on your
+  site, with their languages, in the report it already files. Query strings and fragments are never
+  sent. Where your page prints no such rows, list the pages in the new `alternates` script
+  parameter: `alternates=fr|/fr/cours nl|/nl/lessen`, percent-encoded. A page that names none
+  reports what it did before, and neither your CSP nor your Permissions Policy changes.
 - **`locale` can list several languages, and then the atlas offers a language button.** ([#739])
   `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in
   your order. It opens in your page's `<html lang>` where that is listed, else the first one, and
@@ -2302,6 +2308,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
 [#679]: https://github.com/sydevs/SahajAtlasWeb/pull/679
+[#691]: https://github.com/sydevs/SahajAtlasWeb/issues/691
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695

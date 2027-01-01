@@ -11,6 +11,7 @@ import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
+import { matchLocale } from '@/lib/shape/locale'
 
 /**
  * The widget's language, as a link on the host page's own URL names it. Read, never written:
@@ -90,27 +91,6 @@ export function preferredLocale(
   offered: readonly string[],
 ): string {
   return matchLocale(requested, offered) ?? 'en'
-}
-
-/** `preferredLocale`'s first three steps: the offered locale a request means, or none. */
-export function matchLocale(
-  requested: string | null | undefined,
-  offered: readonly string[],
-): string | undefined {
-  const wanted = requested?.trim().toLowerCase()
-
-  if (!wanted) return undefined
-
-  const exact = offered.find((locale) => locale.toLowerCase() === wanted)
-
-  if (exact) return exact
-
-  const base = wanted.split('-')[0]
-
-  return (
-    offered.find((locale) => locale.toLowerCase() === base) ??
-    offered.find((locale) => locale.toLowerCase().split('-')[0] === base)
-  )
 }
 
 /**

@@ -4,7 +4,6 @@ import {
   hostHtmlLang,
   listedLocales,
   localeList,
-  matchLocale,
   preferredLocale,
 } from './i18n-options'
 import { translationsQuery } from './api/fetch'
@@ -14,6 +13,7 @@ import embed from './embed'
 import { useLocalePick } from './store'
 
 import { reportInternalError } from '@/lib/report'
+import { matchLocale } from '@/lib/shape/locale'
 
 /**
  * The widget's locale, out of `offered`, and English where nothing below is offered.
