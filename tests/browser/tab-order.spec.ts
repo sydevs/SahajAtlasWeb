@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
-import { expect, hostPage, test, widget } from './fixtures'
+import { expect, hostPage, test, widget, withScriptParams } from './fixtures'
 
 // The place search in the inline embed (`InlineLead`), on `full-map.html`: in one column it is
 // drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it heads the
@@ -132,4 +132,22 @@ test('turned across the two layouts, the place search is where each draws it', a
   // until then it holds the place worked out while hidden. 3 reads in 24 met that one.
   await expect.poll(gap).toBeLessThan(24)
   expect(await gap()).toBeGreaterThanOrEqual(0)
+})
+
+// Watched failing with the map-less grid left a grid from 728px: the crossing moved the search's
+// bands into the view's flow, which remounts the field, and focus went to the page.
+test('with no map, the place search is left alone across 728px', async ({ page }) => {
+  await withScriptParams(page, 'map=false')
+  await page.setViewportSize(LANDSCAPE)
+  await page.goto(hostPage('full-map.html', '/gb'))
+  await search(page).focus()
+
+  for (const size of [PORTRAIT, LANDSCAPE]) {
+    await page.setViewportSize(size)
+    // The frames a resize is reported in, and the layout it sets measured.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+    await expect(search(page)).toBeFocused()
+  }
 })

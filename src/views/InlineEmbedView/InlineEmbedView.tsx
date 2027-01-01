@@ -395,7 +395,9 @@ export function InlineColumns({
         // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
         // nothing more: a taller strip painted over the heading's descenders.
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
-        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
+        'scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
+        // With no map there is nothing to sit beside, so it is the one column at every width.
+        hasMap ? 'grid' : 'flex flex-col',
         // Stacked, it is the one vertical spacing, tighter on a phone's narrow screen.
         '@max-sy-cols:[--sy-gap:10px]',
         // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
@@ -510,8 +512,8 @@ export function InlineColumns({
 }
 
 /**
- * Whether the widget is one column, with a map or without: the container query's own answer
- * (`@max-sy-cols:`), read off the layout it sets.
+ * Whether the widget is one column: under `--container-sy-cols` wide (the container query's own
+ * answer, `@max-sy-cols:`), and at every width with no map. Read off the layout those set.
  */
 const isStacked = (grid: HTMLElement) => getComputedStyle(grid).display !== 'grid'
 
