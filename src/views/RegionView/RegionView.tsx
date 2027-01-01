@@ -12,6 +12,7 @@ import { regionQuery } from '@/config/api'
 import { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
+import { InlineLead } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
@@ -141,26 +142,29 @@ export function RegionView({
           <meta content={canonicalUrl} property="og:url" />
         </Helmet>
       )}
-      {/* The calendar and the filters both open on this region, and on the answers narrowing it. */}
-      <NavHeader
-        actions={
-          <>
-            <CalendarButton to={filteredCalendarPath({ ...filters, region: region.slug })} />
-            <FilterButton iconOnly />
-          </>
-        }
-        place={region.level !== 'venue'}
-        subtitle={ownLine}
-        title={header}
-      />
-      {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
-          here. It looks in this place first, and anywhere once nothing here matches. */}
-      <DrawerToolbar field>
-        <SearchField within={region.searchArea} />
-      </DrawerToolbar>
-      {/* The location line this region allows. Not while the acknowledgement is up: two prompts
-          are more than the screen can carry. */}
-      {!feedback && <LocationLine near={region} />}
+      <InlineLead>
+        {/* The calendar and the filters both open on this region, and on the answers narrowing
+            it. */}
+        <NavHeader
+          actions={
+            <>
+              <CalendarButton to={filteredCalendarPath({ ...filters, region: region.slug })} />
+              <FilterButton iconOnly />
+            </>
+          }
+          place={region.level !== 'venue'}
+          subtitle={ownLine}
+          title={header}
+        />
+        {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
+            here. It looks in this place first, and anywhere once nothing here matches. */}
+        <DrawerToolbar field>
+          <SearchField within={region.searchArea} />
+        </DrawerToolbar>
+        {/* The location line this region allows. Not while the acknowledgement is up: two prompts
+            are more than the screen can carry. */}
+        {!feedback && <LocationLine near={region} />}
+      </InlineLead>
       <DrawerBody fitSheet>
         {/* Above the region's own content, which IS the "other classes near them" the
             acknowledgement hands off to, so the banner carries no onward link of its own. It stays

@@ -4,6 +4,7 @@ import {
   Activity,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -58,8 +59,10 @@ import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
+  InlineLeadProvider,
   InlineToolsProvider,
 } from '@/hooks/use-inline-aside'
+import { deepActiveElement } from '@/lib/active-element'
 import {
   hostElement,
   hostHeading,
@@ -374,6 +377,7 @@ export function InlineColumns({
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
   // The route decides, not the field, so the view's loading chrome lays out as the view will.
   const searchFirst = hasSearchChrome(topEntry)
+  const lead = useLeadBox(grid)
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
   // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
@@ -402,9 +406,11 @@ export function InlineColumns({
           (classPage
             ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
             : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
-        // ⚠ One column with the search first, a flex column, not a grid: the view's bands become its
+        // ⚠ One column with the search first, a flex column, not a grid: the search's bands are its
         // items (`search-first`), and a sticky grid item would stick only within its own row.
         searchFirst && '@max-sy-cols:flex @max-sy-cols:flex-col',
+        // One column, said where `useLeadBox` can read it: a map-less embed has one track always.
+        '@max-sy-cols:[--sy-stacked:1]',
       )}
       // Where the host's header ends, and a gap under it, where everything that sticks stops: the
       // strip above a stuck band is that gap, so it covers the rows passing over its top. The
@@ -421,12 +427,17 @@ export function InlineColumns({
     >
       <div
         ref={setHeadingRow}
-        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)] @max-sy-cols:order-first"
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
         {optedIn(embed.config.intro) && <IntroLine />}
       </div>
+      {/* The search's bands in one column, their width cap lifted as the column lifts it. */}
+      <div
+        ref={lead.ahead}
+        className="sticky-search search-first contents [--sy-content-max:none]"
+      />
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
           <div
@@ -474,24 +485,17 @@ export function InlineColumns({
       <div
         // The place search is where a visitor says where, so it stays in view while the list
         // scrolls.
-        // ⚠ Under `search-first` the column and the view's boxes measure 0px wide, so `DrawerStack`
-        // reads the column as narrow: it is.
-        className={clsx(
-          'sticky-search flex min-w-0 flex-col [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2',
-          searchFirst && 'search-first @max-sy-cols:contents',
-        )}
+        className="sticky-search flex min-w-0 flex-col [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2"
       >
-        <InlineAboveProvider value={above}>
-          <InlineAsideProvider value={sideBySide ? aside : null}>
-            <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
-          </InlineAsideProvider>
-        </InlineAboveProvider>
-        <div
-          ref={setColumnEnd}
-          aria-hidden
-          // A flex item under `search-first`, so it takes back the gap before it.
-          className={searchFirst ? '@max-sy-cols:-mt-(--sy-gap)' : undefined}
-        />
+        <div ref={lead.inColumn} className="contents" />
+        <InlineLeadProvider value={lead.box}>
+          <InlineAboveProvider value={above}>
+            <InlineAsideProvider value={sideBySide ? aside : null}>
+              <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
+            </InlineAsideProvider>
+          </InlineAboveProvider>
+        </InlineLeadProvider>
+        <div ref={setColumnEnd} aria-hidden />
         {mapAway && (
           <ShowMapButton
             sticky
@@ -519,6 +523,55 @@ function useTwoColumns(grid: HTMLElement | null) {
 
 const twoColumns = (grid: HTMLElement) =>
   getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1
+
+/** Whether the widget is one column, with a map or without: `@max-sy-cols:`'s own answer. */
+const isStacked = (grid: HTMLElement) =>
+  getComputedStyle(grid).getPropertyValue('--sy-stacked').trim() === '1'
+
+/** `contents`, so its bands lay out as the children of whichever host holds it. */
+function leadBox() {
+  const box = document.createElement('div')
+
+  box.className = 'contents'
+
+  return box
+}
+
+/**
+ * The one box a view's search bands render into (`InlineLead`): ahead of the map in one column,
+ * at the content column's start beside the map. ⚠ The box moves and its bands never remount. A
+ * slot switching between a portal and none would remount them, and a phone turned across the
+ * breakpoint would lose the text typed in the field.
+ */
+function useLeadBox(grid: HTMLElement | null) {
+  const [box] = useState(leadBox)
+  const ahead = useRef<HTMLDivElement>(null)
+  const inColumn = useRef<HTMLDivElement>(null)
+  const stacked = useMeasured<boolean | undefined>(grid, isStacked, undefined)
+
+  useLayoutEffect(() => {
+    const first = ahead.current
+    const parent = first?.parentElement
+
+    if (!first || !parent) return
+
+    // ⚠ Laid in the mounting commit, ahead of the measure, which a re-render brings: the place
+    // search's element throws when its wrapper's effects reach it outside a document.
+    const host = (stacked ?? isStacked(parent)) ? first : inColumn.current
+
+    if (!host || box.parentNode === host) return
+
+    const focused = deepActiveElement()
+
+    host.append(box)
+    // The move took the field's focus.
+    if (focused instanceof HTMLElement && box.contains(focused)) {
+      focused.focus({ preventScroll: true })
+    }
+  }, [box, stacked])
+
+  return { box, ahead, inColumn }
+}
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +

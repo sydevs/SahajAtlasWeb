@@ -59,3 +59,16 @@ export const {
   use: useInlineTools,
   Portal: InlineTools,
 } = inlineSlot('InlineTools')
+
+const { Provider, use: useInlineLead, Portal } = inlineSlot('InlineLead')
+
+export const InlineLeadProvider = Provider
+
+/**
+ * The bands a view leads its list with where its route holds a place search (`hasSearchChrome`).
+ * The inline embed lays them ahead of its map in one column (`InlineColumns`), so a keyboard
+ * reaches the search before the map, as the eye does. In a drawer they stay in the view's flow.
+ */
+export function InlineLead({ children }: { children: ReactNode }) {
+  return useInlineLead() ? <Portal>{children}</Portal> : children
+}

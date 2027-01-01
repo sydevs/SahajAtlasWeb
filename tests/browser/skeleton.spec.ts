@@ -40,13 +40,20 @@ const shape = (root: Locator) =>
 
     if (!body?.parentElement) return null
     // The sheet itself, or the boot panel standing where it opens.
-    const panel = (body.closest('[data-vaul-drawer]') ?? body.parentElement).getBoundingClientRect()
+    const sheet = body.closest('[data-vaul-drawer]')
+    const panel = (sheet ?? body.parentElement).getBoundingClientRect()
     const from = (top: number, el: Element) => {
       const r = el.getBoundingClientRect()
 
       return { top: Math.round(r.top - top), height: Math.round(r.height) }
     }
-    const bands = [...body.parentElement.querySelectorAll(':scope > [data-band]')].map((el) => ({
+    // A sheet can hold a second layer mid cross-fade, so its bands are the body's siblings. With
+    // no sheet the root draws one view, and inline the bands a place search leads with lie apart
+    // from the body's box, ahead of the map in one column (`InlineLead`).
+    const own = sheet
+      ? body.parentElement.querySelectorAll(':scope > [data-band]')
+      : root.querySelectorAll('[data-band]')
+    const bands = [...own].map((el) => ({
       band: el.getAttribute('data-band'),
       ...from(panel.top, el),
     }))
