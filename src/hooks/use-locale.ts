@@ -5,7 +5,7 @@
 import type { Locale } from '@/types'
 import type { i18n as I18n } from 'i18next'
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { baseLanguage } from '@/lib/shape/locale'
@@ -58,28 +58,12 @@ export function useLocale() {
   // That would double the i18next subscription, and its per-render `getFixedT`, for a value the first call could have returned.
   const { t, i18n } = useTranslation()
 
-  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the locale at once
-  // when `applyLocale` moves it. A per-instance copy left each consumer's country names in
-  // the old language until it remounted, since its `Intl.DisplayNames` never rebuilt.
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      i18n.on('languageChanged', onChange)
-
-      return () => i18n.off('languageChanged', onChange)
-    },
-    [i18n],
-  )
+  // A language change re-renders every caller through `useTranslation`, so they relocalize together.
   // ⚠ Never `i18n.resolvedLanguage`, which stays English until the copy lands, a fetch later: every
   // query key reads this, so a German page would download the feed and the tree twice (#740).
-  const getSnapshot = useCallback(() => (i18n.language || 'en') as Locale, [i18n])
-  const locale = useSyncExternalStore<Locale>(subscribe, getSnapshot, () => 'en')
-
-  // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped
-  // to the component, so a results list up to `MAX_REVEAL` rows held one pair of ICU objects per
-  // row. Constructing `Intl.DisplayNames` is not cheap and depends on nothing but the locale, so
-  // one pair per language lasts the widget's lifetime, as `formatDistance` already does.
-  const languageNames = useMemo(() => displayNames(locale, 'language'), [locale])
-  const regionNames = useMemo(() => displayNames(locale, 'region'), [locale])
+  const locale = (i18n.language || 'en') as Locale
+  const languageNames = displayNames(locale, 'language')
+  const regionNames = displayNames(locale, 'region')
 
   // This is a guarded language-name lookup.
   // `Intl.DisplayNames.of` throws on a malformed code, so this falls back to the raw code.

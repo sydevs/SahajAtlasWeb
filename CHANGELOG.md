@@ -1288,6 +1288,9 @@ no-referrer`.
 
 ### Fixed
 
+- **Country flags show in a browser set to Turkish.** ([#772]) Flags of countries whose code has an
+  `I`, such as Italy and India, were missing from the country list.
+
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
   is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.
 
@@ -2348,3 +2351,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
 [#771]: https://github.com/sydevs/SahajAtlasWeb/pull/771
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
+[#772]: https://github.com/sydevs/SahajAtlasWeb/pull/772

@@ -1,6 +1,6 @@
 import type { CountryTreeNode, RegionedFeature } from './country'
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 
 import {
   countryCodeOf,
@@ -292,7 +292,6 @@ describe('slugPlaceName', () => {
 
     turkishBrowser()
     expect(slugPlaceName('isle-of-man', undefined, countryName)).toBe('Isle Of Man')
-    vi.restoreAllMocks()
   })
 
   it('reads an unnamed namesake slug as a place, not as a country code', () => {

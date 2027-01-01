@@ -7,13 +7,13 @@ type LocaleValues = ReturnType<typeof useLocale>
 /**
  * An English `useLocale` for a spec that renders without an i18next instance. Its `t` is
  * `useTranslation`'s, as the real hook's is, so a spec mocks the copy once, on `react-i18next`.
- * `values` is a function where the spec moves one between renders.
+ * A spec that moves a value between renders mutates the object it passed.
  *
  *     vi.mock('@/hooks/use-locale', async () =>
  *       (await import('@/test-support/mock-locale')).mockLocale({ formatRegion: 'BR' }),
  *     )
  */
-export const mockLocale = (values: Partial<LocaleValues> | (() => Partial<LocaleValues>) = {}) => ({
+export const mockLocale = (values: Partial<LocaleValues> = {}) => ({
   useLocale: (): LocaleValues => ({
     t: useTranslation().t,
     locale: 'en',
@@ -23,6 +23,6 @@ export const mockLocale = (values: Partial<LocaleValues> | (() => Partial<Locale
     languageCode: 'en',
     languageLabel: (code) => code,
     countryName: () => undefined,
-    ...(typeof values === 'function' ? values() : values),
+    ...values,
   }),
 })

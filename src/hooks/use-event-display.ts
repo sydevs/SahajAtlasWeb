@@ -12,7 +12,6 @@ import {
   resolveEventDisplay,
   scheduleNamesZone,
 } from '@/lib/shape'
-import { formatList } from '@/lib/list'
 import { baseLanguage } from '@/lib/shape/locale'
 import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } from '@/lib/time'
 
@@ -256,7 +255,7 @@ export function useEventDisplay(
     if (next && recurrence) {
       const interval = schedule?.interval ?? 1
       const weekdayNames = display.weekdayInstants.map((dt) => formatWeekday(dt, formatLocale))
-      const weekdays = formatList(weekdayNames, locale)
+      const weekdays = new Intl.ListFormat(locale).format(weekdayNames)
 
       if (recurrence === 'DAILY')
         recurrenceLine =

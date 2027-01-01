@@ -29,7 +29,7 @@ vi.mock('react-i18next', () => ({
 }))
 vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale(() => ({ locale: geocoder.locale })),
+  (await import('@/test-support/mock-locale')).mockLocale(geocoder),
 )
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({

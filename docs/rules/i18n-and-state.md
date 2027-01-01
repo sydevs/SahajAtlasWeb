@@ -97,8 +97,8 @@ paths:
   `contractSync` copy of SahajCloud's `src/lib/livePreview/translationPreview.ts`: change it
   there, never here, and its behaviour is tested there too (sydevs/SahajCloud#1359).
 - **One namespace, nested keys** (`event.display.chip_today`). i18next resolves the
-  nesting natively, so there is no `common`/`events` split any more and every hook
-  call is a bare `useTranslation()`.
+  nesting natively, so there is no `common`/`events` split any more and no hook
+  call names a namespace.
 - **Interpolation uses Ruby-style delimiters** `%{var}`, not i18next's default
   `{{var}}` — the CMS stores the copy in that form. Match it in code and in the CMS.
 - **A link inside a sentence is `<link>…</link>` in the copy** (`splitInlineLink`,
@@ -135,7 +135,8 @@ paths:
   read to settle — keep any new await inside `applyLocale` behind that check.
 - **The published locales are `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
-  published, so `resolveLocale` narrows against it verbatim.
+  published, so `resolveLocale` narrows against it verbatim, with
+  `matchLocale` (`src/lib/shape/locale.ts`).
   Until that read lands, and if it fails, **`KNOWN_LOCALES`** stands in (`config/a11y/a11y.ts`), so
   an outage never turns a German page English. ⚠ **A stand-in, never a limit** (#198): a language
   on one list and not the other moves when the config lands, and everything is read again. One
@@ -149,9 +150,6 @@ paths:
 - **`resolveLocale` (`src/config/locale.ts`) is the whole of language detection.** ⚠ **Never add
   i18next's detector library** (#95): by default it reads cookies and localStorage and writes
   `i18nextLng` onto the HOST page's own origin, undeclared storage on a domain that is not ours.
-- **`matchLocale` replaced `supportedLngs`** (`src/lib/shape/locale.ts`): it narrows a requested
-  tag against the published locales, before the fetch, falling back through the base tag and a
-  regional variant of it. `resolveLocale` supplies the English under it.
 - **A copy budget is declared beside the key**, as `maxLength` plus `strict`
   (sydevs/SahajCloud#705), and SahajCloud is what blocks a save over it. There is still no budget
   spec here — a gate in this repo could only ever see English.

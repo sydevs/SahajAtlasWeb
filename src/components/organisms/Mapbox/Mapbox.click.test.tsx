@@ -26,7 +26,6 @@ const harness = vi.hoisted(() => ({
   geolocate: () => {},
   filters: {},
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
-  locale: { t: ((key: string) => key) as TFunction },
   // The mapbox-gl instance behind the ref, for what react-map-gl's ref does not forward: the
   // gesture handlers are properties, not methods.
   gl: {
@@ -97,7 +96,9 @@ vi.mock('@/hooks/use-mapbox', () => ({
 }))
 vi.mock('@/hooks/use-atlas-navigate', () => ({ useAtlasNavigate: () => harness.navigate }))
 vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale(() => harness.locale),
+  (await import('@/test-support/mock-locale')).mockLocale({
+    t: ((key: string) => key) as TFunction,
+  }),
 )
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => harness.filters }))

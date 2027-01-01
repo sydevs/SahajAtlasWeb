@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next'
 import type { EventFilters, FilterFacets } from '@/lib/shape'
 
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -24,7 +23,6 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 }))
 vi.mock('@/hooks/use-locale', async () =>
   (await import('@/test-support/mock-locale')).mockLocale({
-    t: ((key: string) => key) as TFunction,
     formatLocale: 'en-GB',
   }),
 )

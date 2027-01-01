@@ -17,11 +17,10 @@ import { type PageMessage, sendFromFrame } from '@/test-support/turnstile-frame'
 // Mutable, so the re-mount case can change one between renders — the hook keys its effect on
 // both, because Turnstile bakes them into the widget it renders.
 let theme = 'dark'
-let languageCode = 'cs'
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme }) }))
 vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale(() => ({ languageCode })),
+  (await import('@/test-support/mock-locale')).mockLocale({ languageCode: 'cs' }),
 )
 // A marker rather than the English, so the frame's name can only come from the key — the boot
 // English for this one is `Security check`, which a name owing nothing to the key would also read.
@@ -63,7 +62,6 @@ function fromFrame(message: PageMessage, overrides: MessageEventInit = {}) {
 
 beforeEach(() => {
   theme = 'dark'
-  languageCode = 'cs'
   container = document.createElement('div')
   document.body.appendChild(container)
 })

@@ -97,8 +97,6 @@ describe('CountriesView', () => {
     turkishBrowser()
 
     expect(render(mockGeojson, [italy])).toContain('data-flag="it"')
-
-    vi.restoreAllMocks()
   })
 
   it("names the home region's page in the language on screen", () => {

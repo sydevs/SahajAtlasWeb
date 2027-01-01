@@ -19,7 +19,7 @@ export type Locale = Config['locale']
  * trimmed, answers `undefined`. That leaves the widget English, or with no report path.
  */
 export const AtlasConfigSchema = z.object({
-  availableLocales: z.array(z.custom<Locale>((value) => typeof value === 'string')).nullish(),
+  availableLocales: z.array(z.string<Locale>()).nullish(),
   reportIssueForm: z.number().nullish(),
 } satisfies PartialZodShape<SyAtlasConfig>)
 

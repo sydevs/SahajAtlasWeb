@@ -1,5 +1,4 @@
-import type { Config } from '@/types/payload/payload-types'
-import type { TranslationTree } from '@/types'
+import type { Locale, TranslationTree } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
@@ -20,7 +19,7 @@ import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
  * Every locale SahajCloud defines bar the English ones, as a type-checked set: a locale added
  * upstream fails `pnpm typecheck` here until its file exists and is listed.
  */
-const TRANSLATED: Record<Exclude<Config['locale'], 'en' | 'en-AU'>, true> = {
+const TRANSLATED: Record<Exclude<Locale, 'en' | 'en-AU'>, true> = {
   bg: true,
   cs: true,
   de: true,

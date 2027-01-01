@@ -1,5 +1,3 @@
-import type { TFunction } from 'i18next'
-
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,11 +20,7 @@ vi.mock('react-i18next', () => ({
       values ? `${key}(${Object.values(values).join(',')})` : key,
   }),
 }))
-vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale({
-    t: ((key: string) => key) as TFunction,
-  }),
-)
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-filters', () => ({
   useEventFilters: () => applied,
   useSetFilters: () => ({ clearFilters: () => {}, setFilters: () => {} }),

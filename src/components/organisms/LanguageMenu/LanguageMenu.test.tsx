@@ -8,7 +8,11 @@ import { LanguageMenu } from './LanguageMenu'
 
 // Node-only SSR (see `docs/testing.md`): the menu is a closed portal, so only the trigger renders.
 // The listed set and the active language are mocked at the boundary.
-const state = vi.hoisted(() => ({ listed: [] as string[], locale: 'en' as Locale }))
+const state = vi.hoisted(() => ({
+  listed: [] as string[],
+  locale: 'en' as Locale,
+  t: ((key: string) => key) as TFunction,
+}))
 
 vi.mock('@/hooks/use-available-locales', () => ({ useAvailableLocales: () => state.listed }))
 vi.mock('@/config/embed', () => ({
@@ -19,10 +23,7 @@ vi.mock('@/config/embed', () => ({
   },
 }))
 vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale(() => ({
-    t: ((key: string) => key) as TFunction,
-    locale: state.locale,
-  })),
+  (await import('@/test-support/mock-locale')).mockLocale(state),
 )
 
 const render = (listed: string[], locale: Locale, variant?: 'header') => {
