@@ -306,10 +306,10 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
 export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
 /**
- * The same polygons, never read past zoom 2, so Mapbox's own generalised coast is stretched over the
+ * The same polygons, never read past zoom 3, so Mapbox's own generalised coast is stretched over the
  * closer zooms.
  */
-export const COARSE_COUNTRIES = { url: COUNTRY_TILESET, maxzoom: 2 }
+export const COARSE_COUNTRIES = { url: COUNTRY_TILESET, maxzoom: 3 }
 
 /** From here in, the exact coast has room for its islets, and the coarse one would look angular. */
 const EXACT_COAST_ZOOM = 6
