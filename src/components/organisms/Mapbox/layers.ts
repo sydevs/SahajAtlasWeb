@@ -275,17 +275,17 @@ export const hoveredAreaLayer: SymbolLayerProps = {
 }
 
 /**
- * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
- * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on screen shows
- * whether its color is right — the node lane asserts it instead.
- */
-/**
- * The brand line colour the two brand-coloured line layers share. Step 9 stays visible on both
+ * The brand line colour every brand-coloured line layer shares. Step 9 stays visible on both
  * basemaps: it caps its lightness in light mode and floors it in dark.
  */
 const brandSolid = (palette: PaletteRoles, mode: ThemeMode) =>
   scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
 
+/**
+ * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
+ * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on screen shows
+ * whether its color is right — the node lane asserts it instead.
+ */
 export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps => ({
   id: LAYER_IDS.bounds,
   type: 'line',
