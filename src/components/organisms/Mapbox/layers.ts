@@ -307,14 +307,11 @@ export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
 /**
  * The same polygons, never read past zoom 2, so Mapbox's own generalised coast is stretched over the
- * closer zooms. Named by tile URL because a tileset's `url` brings its own `maxzoom`, which wins.
+ * closer zooms.
  */
-export const COARSE_COUNTRIES = {
-  tiles: ['mapbox://tiles/mapbox.country-boundaries-v1/{z}/{x}/{y}.vector.pbf'],
-  maxzoom: 2,
-}
+export const COARSE_COUNTRIES = { url: COUNTRY_TILESET, maxzoom: 2 }
 
-/** Where a country's outline changes from the coarse coast to the exact one. */
+/** From here in, the exact coast has room for its islets, and the coarse one would look angular. */
 const EXACT_COAST_ZOOM = 6
 
 /**
@@ -343,16 +340,15 @@ const outline = (
   brand: string,
   on: boolean,
   layer: Pick<LayerProps, 'id' | 'source' | 'source-layer' | 'filter' | 'minzoom' | 'maxzoom'>,
-): LayerProps =>
-  ({
-    type: 'line',
-    ...layer,
-    layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
-    paint: {
-      'line-color': brand,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.75, 6, 1.5, 9, 2.5],
-    },
-  }) as LayerProps
+): LayerProps => ({
+  type: 'line',
+  ...layer,
+  layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
+  paint: {
+    'line-color': brand,
+    'line-width': ['interpolate', ['linear'], ['zoom'], EXACT_COAST_ZOOM, 1.75, 9, 2.5],
+  },
+})
 
 /**
  * The focus layers, in drawing order: the fade outside the place, then its outline. A country is

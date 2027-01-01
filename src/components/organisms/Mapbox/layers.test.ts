@@ -267,7 +267,7 @@ describe('focusLayers', () => {
 
   it('draws the same country, in the same worldview, on both sides of it', () => {
     expect(country.coarseOutline).toMatchObject({
-      filter: (country.outline as { filter: unknown }).filter,
+      filter: country.outline.filter,
       layout: { visibility: 'visible' },
     })
   })
