@@ -62,16 +62,21 @@ const FAILED = 'countries.location_failed'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 
-/** The browser's answer to the next position request: a fix, or a refusal. */
-function answer(position?: { latitude: number; longitude: number }) {
+type Fix = (position: GeolocationPosition) => void
+
+/** What the browser does with the next position request. */
+function onRequest(getCurrentPosition: (resolve: Fix, reject: () => void) => void) {
   Object.defineProperty(navigator, 'geolocation', {
     configurable: true,
-    value: {
-      getCurrentPosition: (resolve: (position: GeolocationPosition) => void, reject: () => void) =>
-        position ? resolve({ coords: position } as GeolocationPosition) : reject(),
-    },
+    value: { getCurrentPosition },
   })
 }
+
+/** The browser's answer to the next position request: a fix, or a refusal. */
+const answer = (position?: { latitude: number; longitude: number }) =>
+  onRequest((resolve, reject) =>
+    position ? resolve({ coords: position } as GeolocationPosition) : reject(),
+  )
 
 /** The field under a view's `SearchLead`, its bands in `host`: the inline embed's two layouts. */
 const underLead = (host: HTMLElement | null) => (
@@ -166,12 +171,9 @@ describe('SearchField — "Find my location" under the empty field', () => {
   // Watched failing with the state held by the field itself, which the crossing remounts: the
   // position arrived and opened nothing.
   it('still answers a request that was out when the inline embed crossed its layouts', async () => {
-    let fix!: (position: GeolocationPosition) => void
+    let fix!: Fix
 
-    Object.defineProperty(navigator, 'geolocation', {
-      configurable: true,
-      value: { getCurrentPosition: (resolve: typeof fix) => (fix = resolve) },
-    })
+    onRequest((resolve) => (fix = resolve))
     await mount('/', underLead(null))
     await press()
 
