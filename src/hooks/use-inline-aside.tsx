@@ -66,10 +66,10 @@ export const InlineLeadProvider = InlineLeadContext.Provider
 
 /**
  * The bands a view leads its list with where its route holds a place search (`hasSearchChrome`).
- * The inline embed draws them ahead of its map in one column, so that is where they render
- * (`InlineColumns`), and a keyboard reaches the search before the map, as the eye does. `null`
- * while the embed has yet to measure itself: nothing renders, so the bands mount once. With no
- * provider, in a drawer, they stay in the view's flow.
+ * In one column the inline embed draws them ahead of its map, so that is where they render
+ * (`InlineColumns`), and a keyboard reaches the search before the map, as the eye does. Beside the
+ * map and in a drawer (`undefined`) they stay in the view's flow. `null` while the embed has yet
+ * to measure itself: nothing renders, so the bands mount once.
  */
 export function InlineLead({ children }: { children: ReactNode }) {
   const host = useContext(InlineLeadContext)

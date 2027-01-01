@@ -52,7 +52,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
+import { isOnlineList, onlineTitle } from '@/views/nav-names'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import {
@@ -332,7 +332,7 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
  * The inline embed's body: the page heading across the top, then the content column, and the square
  * map box beside it from `--container-sy-cols` wide, measured on the widget rather than the window
  * (#107). A narrower one stacks a short map strip above the content, and it does not stick; on a
- * view with a place search, the search leads instead, and the map follows it (`searchFirst`).
+ * view with a place search, the search leads instead, and the map follows it (`InlineLead`).
  *
  * Side by side the map gets up to 60% beside a list, 40% beside a class, and one screen at most
  * (`--sy-map-cap`). Its controls sit in a toolbar above it (`FilterMenus layout="fit"`,
@@ -369,20 +369,17 @@ export function InlineColumns({
   const asideHeight = useElementHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
-  const sideBySide = useTwoColumns(grid)
+  const stacked = useMeasured<boolean | undefined>(grid, isStacked, undefined)
+  const sideBySide = hasMap && stacked === false
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
-  // The route decides, not the field, so the view's loading chrome lays out as the view will.
-  const searchFirst = hasSearchChrome(topEntry)
-  // Where the view's search bands render (`InlineLead`): `null` until the grid is measured, so
-  // they mount once. ⚠ Crossing the two layouts remounts them, and text typed but not yet searched
-  // goes with it. A box moved across instead reconnects the geocoder's element, which leaves one
-  // more live region in the host's body each time (`tests/browser/tab-order.spec.ts`).
+  // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
+  // view's own flow beside it, and nowhere until the grid is measured, so they mount once.
+  // ⚠ Crossing the two layouts remounts them: typed text, focus and a pending "Find my location"
+  // go. Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
   const [ahead, setAhead] = useState<HTMLDivElement | null>(null)
-  const [inColumn, setInColumn] = useState<HTMLDivElement | null>(null)
-  const stacked = useMeasured<boolean | undefined>(grid, isStacked, undefined)
-  const lead = stacked === undefined ? null : stacked ? ahead : inColumn
+  const lead = stacked === undefined ? null : stacked ? ahead : undefined
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
   // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
@@ -411,11 +408,9 @@ export function InlineColumns({
           (classPage
             ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
             : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
-        // ⚠ One column with the search first, a flex column, not a grid: the search's bands are its
-        // items (`search-first`), and a sticky grid item would stick only within its own row.
-        searchFirst && '@max-sy-cols:flex @max-sy-cols:flex-col',
-        // One column, said where `isStacked` can read it: a map-less embed has one track always.
-        '@max-sy-cols:[--sy-stacked:1]',
+        // ⚠ One column is a flex column, not a grid: a view's search bands are its items
+        // (`search-first`), and a sticky grid item would stick only within its own row.
+        '@max-sy-cols:flex @max-sy-cols:flex-col',
       )}
       // Where the host's header ends, and a gap under it, where everything that sticks stops: the
       // strip above a stuck band is that gap, so it covers the rows passing over its top. The
@@ -489,7 +484,6 @@ export function InlineColumns({
         // scrolls.
         className="sticky-search flex min-w-0 flex-col [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2"
       >
-        <div ref={setInColumn} className="contents" />
         <InlineLeadProvider value={lead}>
           <InlineAboveProvider value={above}>
             <InlineAsideProvider value={sideBySide ? aside : null}>
@@ -516,19 +510,12 @@ export function InlineColumns({
 }
 
 /**
- * Whether the grid lays out two columns, read off its computed tracks, so the answer is the
- * container query's own (`@min-sy-cols:`) rather than a second copy of its width.
+ * Whether the widget is one column, with a map or without: the container query's own answer
+ * (`@max-sy-cols:`), read off the layout it sets. `undefined` while a host hides the widget, when
+ * no container query answers, so the last layout stands (`useMeasured`).
  */
-function useTwoColumns(grid: HTMLElement | null) {
-  return useMeasured(grid, twoColumns, false)
-}
-
-const twoColumns = (grid: HTMLElement) =>
-  getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1
-
-/** Whether the widget is one column, with a map or without: `@max-sy-cols:`'s own answer. */
 const isStacked = (grid: HTMLElement) =>
-  getComputedStyle(grid).getPropertyValue('--sy-stacked').trim() === '1'
+  (grid.checkVisibility?.() ?? true) ? getComputedStyle(grid).display !== 'grid' : undefined
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +

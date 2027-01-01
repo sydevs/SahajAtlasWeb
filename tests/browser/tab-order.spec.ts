@@ -6,7 +6,7 @@ import { expect, hostPage, test, widget } from './fixtures'
 
 // The place search in the inline embed (`InlineLead`), on `full-map.html`: in one column it is
 // drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it heads the
-// list, and a phone turned across the two layouts finds it where each draws it.
+// list, and a phone turned across the two layouts finds it, and its suggestions, where each draws it.
 
 const PORTRAIT = { width: 390, height: 844 }
 const LANDSCAPE = { width: 844, height: 390 }
@@ -14,9 +14,6 @@ const LANDSCAPE = { width: 844, height: 390 }
 const search = (page: Page) =>
   widget(page).getByRole('combobox', { name: en.search.chrome.placeholder })
 const map = (page: Page) => widget(page).locator('canvas.mapboxgl-canvas')
-/** The geocoder's own live regions, which `geocoder-dom.ts` moves into the host's body. */
-const hostLiveRegions = (page: Page) =>
-  page.locator('body > [aria-live]:has([id$="--search-listbox__description"])')
 const landmarks = (page: Page) => ({
   search: search(page),
   map: widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }),
@@ -83,36 +80,47 @@ for (const [name, route] of [
   })
 }
 
-// Watched failing with the search's bands left ahead of the map whatever the layout: beside the
-// map they took a grid row of their own, and the field was drawn under the list.
-test('beside the map, the place search heads the list', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+// Watched failing three ways. With the bands left ahead of the map whatever the layout, they took
+// a grid row of their own under the list. With them held where the first layout put them, the
+// phone turned upright kept the search under the map. With their DOM moved across in place of a
+// remount, the geocoder's list opened 195px under its field.
+test('turned across the two layouts, the place search is where each draws it', async ({ page }) => {
+  await page.setViewportSize(LANDSCAPE)
   await page.goto(hostPage('full-map.html', '/gb'))
   await expect(map(page)).toBeVisible()
 
-  const stops = landmarks(page)
+  const { list } = landmarks(page)
 
-  await expect(stops.list).toBeVisible()
+  await expect(list).toBeVisible()
   expect(await placed(page)).toBe('beside')
-  expect(await drawnOrder({ search: stops.search, list: stops.list })).toEqual(['search', 'list'])
-})
+  expect(await drawnOrder({ search: search(page), list })).toEqual(['search', 'list'])
 
-// Watched failing two ways. With the bands held where the first layout put them, the phone on its
-// side drew the search in a row of its own under the list. With one box moved across the layouts
-// in place of a remount, each crossing left one more of the geocoder's live regions in the body.
-test('a phone turned on its side finds the place search where each layout draws it', async ({
-  page,
-}) => {
   await page.setViewportSize(PORTRAIT)
-  await page.goto(hostPage('full-map.html', '/gb'))
-  await expect(map(page)).toBeVisible()
-  expect(await placed(page)).toBe('above')
-  await expect(hostLiveRegions(page)).toHaveCount(1)
+  await expect.poll(() => placed(page)).toBe('above')
+
+  // A host's tab panel closing over the widget, held for the frames a resize is reported in.
+  // Watched failing with a hidden widget read as two columns: the field came back empty.
+  await search(page).fill('Balham')
+  for (const display of ['none', '']) {
+    await widget(page).evaluate(async (host, value) => {
+      host.style.display = value
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    }, display)
+  }
+  await expect(search(page)).toHaveValue('Balham')
 
   await page.setViewportSize(LANDSCAPE)
   await expect.poll(() => placed(page)).toBe('beside')
 
-  await page.setViewportSize(PORTRAIT)
-  await expect.poll(() => placed(page)).toBe('above')
-  await expect(hostLiveRegions(page)).toHaveCount(1)
+  const suggestion = widget(page).getByRole('option').first()
+
+  await search(page).click()
+  await page.keyboard.type('Rams')
+  await expect(suggestion).toBeVisible()
+
+  const field = (await search(page).boundingBox())!
+  const gap = (await suggestion.boundingBox())!.y - (field.y + field.height)
+
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThan(24)
 })
