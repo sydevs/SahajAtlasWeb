@@ -302,10 +302,6 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   )
 }
 
-// The geocoder search field in the CountriesView/SearchView headers. Selecting a place navigates
-// to /search with the geocoded bbox and centre, which SearchView ranks events by distance from.
-// What is typed stays in the field: the URL changes only when a place is picked. Half-typed text
-// in `?q` renamed everything that reads it — "5.1 km from Prag" over London's classes.
 /**
  * Where the place search stands, for the location line under it: the first screen (`'home'`),
  * or a place page's region.
@@ -314,7 +310,8 @@ export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center
 
 /**
  * A place search's state: what is typed, the pick, and "Find my location" with its refusal note.
- * Apart from the field that draws it, so `SearchLead` can hold it above a field that remounts.
+ * What is typed stays in the field: the URL changes only when a place is picked. Half-typed text
+ * in `?q` renamed everything that reads it — "5.1 km from Prag" over London's classes.
  */
 function usePlaceSearch() {
   const { locale } = useLocale()
@@ -403,9 +400,7 @@ function usePlaceSearch() {
   }
 }
 
-type PlaceSearch = ReturnType<typeof usePlaceSearch>
-
-const PlaceSearchContext = createContext<PlaceSearch | null>(null)
+const PlaceSearchContext = createContext<ReturnType<typeof usePlaceSearch> | null>(null)
 
 /**
  * The bands a view leads its list with where its route holds a place search, ahead of the inline
@@ -423,20 +418,11 @@ export function SearchLead({ children }: { children: ReactNode }) {
   )
 }
 
-type SearchFieldProps = Pick<MapSearchProps, 'label' | 'within'>
-
-/** The place search under a `SearchLead`, or alone on an empty page with its own state. */
-export function SearchField(props: SearchFieldProps = {}) {
-  const held = useContext(PlaceSearchContext)
-
-  return held ? <PlaceSearchField search={held} {...props} /> : <OwnSearchField {...props} />
-}
-
-function OwnSearchField(props: SearchFieldProps) {
-  return <PlaceSearchField search={usePlaceSearch()} {...props} />
-}
-
-function PlaceSearchField({ search, label, within }: SearchFieldProps & { search: PlaceSearch }) {
+export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
+  // Its `SearchLead`'s search, or alone on an empty page its own. A hook cannot be skipped, so
+  // under a lead the field's own idles.
+  const own = usePlaceSearch()
+  const search = useContext(PlaceSearchContext) ?? own
   const { t } = useTranslation()
   // The empty field's offer. While a refusal's note shows, the note answers instead.
   const nearMeOffer = search.failed ? undefined : (
