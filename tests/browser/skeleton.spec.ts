@@ -1,34 +1,11 @@
-import type { Locator, Page, Route } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { DateTime } from 'luxon'
 
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { SAHAJCLOUD_API_KEY, SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
 
-import { copy, expect, hostPage, test, widget } from './fixtures'
-import { LANE_API_ORIGIN } from './lane.mjs'
-
-/**
- * Holds SahajCloud reads until released, so a spec can measure the loading state — every read by
- * default, or just the ones `api` matches — and, for the boot panel, the interface's own code too,
- * so what is on screen is the panel that stands in before it arrives.
- */
-async function hold(
-  page: Page,
-  { boot = false, api = `${LANE_API_ORIGIN}/**` as string | RegExp },
-) {
-  let release = () => {}
-  const gate = new Promise<void>((resolve) => (release = resolve))
-  const wait = async (route: Route) => {
-    await gate
-    await route.fallback()
-  }
-
-  await page.context().route(api, wait)
-  if (boot) await page.context().route(/\/assets\/FullInterface-[\w-]+\.js$/, wait)
-
-  return release
-}
+import { copy, expect, hold, hostPage, test, widget } from './fixtures'
 
 /** The geojson feed alone — every class, every count, every bound the app draws from. */
 const FEED = /\/api\/events\/geojson/

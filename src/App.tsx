@@ -290,18 +290,19 @@ function AppShell({
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
   // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  const picked = useLocalePick((state) => state.picked)
+  // ⚠ The whole state, not `picked`: each pick is a new object, so picking a language again asks
+  // again for a copy that failed to load.
+  const pick = useLocalePick()
   // Asked when one of the two moves, never per render: a host rewriting its own `<html lang>` must
   // not switch the widget at some later, unrelated moment.
-  const requested = useMemo(() => requestedLocale(published, picked), [published, picked])
+  const requested = useMemo(() => requestedLocale(published, pick.picked), [published, pick])
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
-  // A LAYOUT effect, so the switch is decided before paint. Keyed on the pick beside the answer, so
-  // picking the language whose copy failed to load asks for it again.
+  // A LAYOUT effect, so the switch is decided before paint.
   useLayoutEffect(() => {
     void applyLocale(requested)
-  }, [requested, picked])
+  }, [requested, pick])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and

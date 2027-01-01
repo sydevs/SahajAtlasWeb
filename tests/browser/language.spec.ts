@@ -1,9 +1,18 @@
-import type { Locator, Page, Request } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { sahajCloud } from '../../src/mocks/sahajcloud'
 
-import { expect, hostPage, type Lane, rendered, test, widget, withScriptParams } from './fixtures'
+import {
+  expect,
+  hold,
+  hostPage,
+  type Lane,
+  rendered,
+  test,
+  widget,
+  withScriptParams,
+} from './fixtures'
 import { LANE_API_ORIGIN } from './lane.mjs'
 
 // A host listing several languages on the script's `locale` gets a language button, and the
@@ -79,54 +88,42 @@ test('over the full-width calendar its row carries it and Close map, and the cor
 
 // ── One download per wholesale read, in the language the page opens in (#740) ───────
 
-/** The paths whose answer is a whole locale's worth of content, each fetched once per language. */
+/** The reads whose answer is a whole locale's worth of content, in sorted order. */
 const WHOLESALE_PATHS = [
   '/api/events/geojson',
-  '/api/regions',
   '/api/globals/sy-atlas-translations',
+  '/api/regions',
 ]
 
-const isWholesale = (request: Request) => {
-  const url = new URL(request.url())
-
-  return url.origin === LANE_API_ORIGIN && WHOLESALE_PATHS.includes(url.pathname)
-}
-
-/** Every wholesale read the page makes, as `<path>?locale=<tag>`, sorted. */
+/** Every wholesale read the page has made, as `<path>?locale=<tag>`, sorted. */
 const wholesaleReads = (page: Page) => {
   const reads: string[] = []
 
   page.on('request', (request) => {
-    if (!isWholesale(request)) return
+    const { origin, pathname, searchParams } = new URL(request.url())
 
-    const url = new URL(request.url())
-
-    reads.push(`${url.pathname}?locale=${url.searchParams.get('locale')}`)
+    if (origin === LANE_API_ORIGIN && WHOLESALE_PATHS.includes(pathname))
+      reads.push(`${pathname}?locale=${searchParams.get('locale')}`)
   })
 
-  return { sorted: () => [...reads].sort() }
+  return () => [...reads].sort()
 }
+
+/** Each wholesale read once, in `locale`. */
+const onceEachIn = (locale: string) => WHOLESALE_PATHS.map((path) => `${path}?locale=${locale}`)
 
 test('a page naming its language downloads the feed, the tree and the copy once each, in it', async ({
   page,
   lane,
 }) => {
   const reads = wholesaleReads(page)
-  let release = () => {}
-  const released = new Promise<void>((resolve) => (release = resolve))
 
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, 'locale=en,fr,de')
   // ⚠ **The published languages and the copy are held until the interface has drawn.** Answered at
   // the lane's own speed they land before the lazy interface chunk, so a reader keyed on the
   // language whose copy has LANDED would already be right, and the scenario would prove nothing.
-  await page.route(
-    (url) => url.origin === LANE_API_ORIGIN && url.pathname.startsWith('/api/globals/sy-atlas-'),
-    async (route) => {
-      await released
-      await route.fallback()
-    },
-  )
+  const release = await hold(page, { api: /\/api\/globals\/sy-atlas-/ })
   const settled = rendered(page)
 
   await page.goto(`${hostPage('full-map.html')}?locale=de`)
@@ -139,11 +136,7 @@ test('a page naming its language downloads the feed, the tree and the copy once 
 
   // Watched failing with `useLocale` back on `resolvedLanguage`, which read all of it in English
   // first (#740).
-  expect(reads.sorted()).toEqual([
-    '/api/events/geojson?locale=de',
-    '/api/globals/sy-atlas-translations?locale=de',
-    '/api/regions?locale=de',
-  ])
+  expect(reads()).toEqual(onceEachIn('de'))
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
 })
 
@@ -163,11 +156,7 @@ test('a page stays in its language when the published languages cannot be read',
   await settled
 
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
-  expect(reads.sorted()).toEqual([
-    '/api/events/geojson?locale=de',
-    '/api/globals/sy-atlas-translations?locale=de',
-    '/api/regions?locale=de',
-  ])
+  expect(reads()).toEqual(onceEachIn('de'))
   // SahajCloud is told the same, rather than to file a German page as an English one.
   await expect(page.locator('html')).toHaveAttribute('data-sahaj-atlas-ready', /"locale":"de"/)
 })
@@ -185,14 +174,24 @@ test('a page whose copy cannot be read is English throughout, until its language
   await settled
 
   const button = languageButton(widget(page))
+  const germanCopyReads = () =>
+    reads().filter((read) => read === `/api${copyPath}?locale=de`).length
+  const pickGerman = async () => {
+    await button.click()
+    await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  }
 
   await expect(button).toHaveText(/EN$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'en')
-  await expect.poll(reads.sorted).toContain('/api/events/geojson?locale=en')
+  await expect.poll(reads).toContain('/api/events/geojson?locale=en')
+
+  // Picked while it still fails, so the pick after it names the language already on record.
+  await pickGerman()
+  await expect.poll(germanCopyReads).toBe(2)
+  await expect(button).toHaveText(/EN$/)
 
   await lane.answerSahajCloud(copyPath, { status: 200, json: sahajCloud.translations })
-  await button.click()
-  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  await pickGerman()
   await expect(button).toHaveText(/DE$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
 })
