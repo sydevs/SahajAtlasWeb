@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Layer, Source } from 'react-map-gl/mapbox'
 
-import { COUNTRY_TILESET, focusLayers } from './layers'
+import { COARSE_COUNTRIES, COUNTRY_TILESET, focusLayers } from './layers'
 
 import { regionShapeQuery } from '@/config/api'
 import { useViewState } from '@/config/store'
@@ -48,17 +48,16 @@ export function RegionFocusLayers({ worldview }: { worldview: string }) {
       <Layer {...layers.country.water} />
       <Source id="focus-countries" type="vector" url={COUNTRY_TILESET}>
         <Layer {...layers.country.wash} />
-        {layers.country.outline.map((layer) => (
-          <Layer key={layer.id} {...layer} />
-        ))}
+        <Layer {...layers.country.outline} />
+      </Source>
+      <Source id="focus-countries-coarse" type="vector" {...COARSE_COUNTRIES}>
+        <Layer {...layers.country.coarseOutline} />
       </Source>
       <Source data={mask} id="focus-mask" type="geojson">
         <Layer {...layers.region.wash} />
       </Source>
       <Source data={own} id="focus-shape" type="geojson">
-        {layers.region.outline.map((layer) => (
-          <Layer key={layer.id} {...layer} />
-        ))}
+        <Layer {...layers.region.outline} />
       </Source>
     </>
   )

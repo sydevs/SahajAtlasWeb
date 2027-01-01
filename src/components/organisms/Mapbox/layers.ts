@@ -306,6 +306,18 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
 export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
 /**
+ * The same polygons, never read past zoom 2, so Mapbox's own generalised coast is stretched over the
+ * closer zooms. Named by tile URL because a tileset's `url` brings its own `maxzoom`, which wins.
+ */
+export const COARSE_COUNTRIES = {
+  tiles: ['mapbox://tiles/mapbox.country-boundaries-v1/{z}/{x}/{y}.vector.pbf'],
+  maxzoom: 2,
+}
+
+/** Where a country's outline changes from the coarse coast to the exact one. */
+const EXACT_COAST_ZOOM = 6
+
+/**
  * How strongly the map outside the focused place fades. A wash lightens and greys what is under it,
  * which reads as faded: Mapbox GL has no per-area saturation for a vector basemap.
  */
@@ -323,36 +335,32 @@ const inWorldview = (worldview: string): ExpressionSpecification => [
   ['in', worldview, ['get', 'worldview']],
 ]
 
+/**
+ * ⚠ One plain line, with no blurred second one: a coast of small islands draws so many lines so
+ * close together that a blur merges them into a blob.
+ */
 const outline = (
   brand: string,
   on: boolean,
-  source: Pick<LayerProps, 'source' | 'source-layer' | 'filter'>,
-  id: string,
-): LayerProps[] => [
-  {
-    id: `${id}-glow`,
+  layer: Pick<LayerProps, 'id' | 'source' | 'source-layer' | 'filter' | 'minzoom' | 'maxzoom'>,
+): LayerProps =>
+  ({
     type: 'line',
-    ...source,
-    layout: { ...shown(on), 'line-join': 'round' },
-    paint: { 'line-color': brand, 'line-width': 8, 'line-blur': 4, 'line-opacity': 0.25 },
-  } as LayerProps,
-  {
-    id: `${id}-line`,
-    type: 'line',
-    ...source,
+    ...layer,
     layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
     paint: {
       'line-color': brand,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 8, 2.5],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.75, 6, 1.5, 9, 2.5],
     },
-  } as LayerProps,
-]
+  }) as LayerProps
 
 /**
  * The focus layers, in drawing order: the fade outside the place, then its outline. A country is
  * read from `COUNTRY_TILESET` (its own source, `focus-countries`), so its borders are the ones the
- * basemap draws in the visitor's worldview; a state from its shape (`focus-shape`) and the world
- * with that shape cut out (`focus-mask`). Every layer exists whatever is focused, hidden when off.
+ * basemap draws in the visitor's worldview. Zoomed out, its outline comes from `COARSE_COUNTRIES`
+ * (`focus-countries-coarse`), which has no tiny islets or inlets. A state is read from its shape
+ * (`focus-shape`) and the world with that shape cut out (`focus-mask`). Every layer exists whatever
+ * is focused, hidden when off.
  */
 export const focusLayers = (
   palette: PaletteRoles,
@@ -364,6 +372,11 @@ export const focusLayers = (
   const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': WASH[mode].opacity }
   const country = focus.countryCode ?? ''
   const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
+  const own: ExpressionSpecification = [
+    'all',
+    inWorldview(worldview),
+    ['==', ['get', 'iso_3166_1'], country],
+  ]
 
   return {
     country: {
@@ -389,15 +402,19 @@ export const focusLayers = (
         layout: shown(!!focus.countryCode),
         paint: wash,
       } as LayerProps,
-      outline: outline(
-        brand,
-        !!focus.countryCode,
-        {
-          ...tiles,
-          filter: ['all', inWorldview(worldview), ['==', ['get', 'iso_3166_1'], country]],
-        },
-        'focus-country',
-      ),
+      outline: outline(brand, !!focus.countryCode, {
+        id: 'focus-country-line',
+        ...tiles,
+        filter: own,
+        minzoom: EXACT_COAST_ZOOM,
+      }),
+      coarseOutline: outline(brand, !!focus.countryCode, {
+        id: 'focus-country-coarse-line',
+        ...tiles,
+        source: 'focus-countries-coarse',
+        filter: own,
+        maxzoom: EXACT_COAST_ZOOM,
+      }),
     },
     region: {
       wash: {
@@ -407,7 +424,7 @@ export const focusLayers = (
         layout: shown(focus.shape),
         paint: wash,
       } as LayerProps,
-      outline: outline(brand, focus.shape, { source: 'focus-shape' }, 'focus-region'),
+      outline: outline(brand, focus.shape, { id: 'focus-region-line', source: 'focus-shape' }),
     },
   }
 }

@@ -427,6 +427,10 @@ venue or a class.
   map's worldview, so its outline is the border the basemap draws for that visitor — one shape
   path would draw a border contradicting the basemap's own underneath it. The tileset has no sea,
   so the sea and lakes fade from the basemap's own `composite` water layer.
+- **Below zoom 6 a country's outline is the same tileset's zoom-2 coast** (`COARSE_COUNTRIES`),
+  which has no tiny islets or inlets; the exact coast takes over from there. ⚠ Keep each outline
+  one plain line: the exact coast with a blurred glow drew western Scotland as a solid blob (owner
+  decision 2027-01-01).
 - **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
   read from Natural Earth by the place's ISO code), read apart from the tree, one place at a time.
   `getRegion` starts that read and does not wait for it, so the outline can land after the list.

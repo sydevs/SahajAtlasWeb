@@ -10,6 +10,7 @@ import {
   approximateAreaLayer,
   boundsLayer,
   clusterLayer,
+  focusLayers,
   hoveredAreaLayer,
   onlineAreaLayer,
   selectedRingLayer,
@@ -253,5 +254,21 @@ describe('boundsLayer', () => {
 
   it('keeps its width', () => {
     expect(paintOf(boundsLayer({}, 'light'))['line-width']).toBe(4)
+  })
+})
+
+describe('focusLayers', () => {
+  const { country } = focusLayers({}, 'light', 'US', { countryCode: 'GB', shape: false })
+
+  it("hands a country's outline from the coarse coast to the exact one at one zoom", () => {
+    expect(country.coarseOutline.maxzoom).toBe(country.outline.minzoom)
+    expect(country.coarseOutline.source).not.toBe(country.outline.source)
+  })
+
+  it('draws the same country, in the same worldview, on both sides of it', () => {
+    expect(country.coarseOutline).toMatchObject({
+      filter: (country.outline as { filter: unknown }).filter,
+      layout: { visibility: 'visible' },
+    })
   })
 })

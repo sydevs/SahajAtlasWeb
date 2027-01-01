@@ -65,6 +65,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A country's outline stays a clean line when the map is zoomed out.** The soft glow round every
+  outline is gone, and a zoomed-out country is drawn with a simpler coast, so places with many
+  islands, such as western Scotland, no longer fill in. The tiniest islands have no line of their
+  own there; the exact coast returns as a visitor zooms in. The simpler coast is a few more
+  requests to `api.mapbox.com`, which the CSP already allows.
+
 - **A page in a language other than English fetches its classes, places and copy once, not twice.**
   ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and
   the widget's own copy in English first and then again in German — three extra requests per page
