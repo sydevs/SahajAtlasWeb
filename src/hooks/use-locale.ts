@@ -16,6 +16,16 @@ import { browserRegion, regionalLocale } from '@/lib/time'
 // This cache stays bounded by the locale count.
 const displayNamesCache = new Map<string, Intl.DisplayNames>()
 
+// `Intl.DisplayNames.of` throws on a malformed code, and both lookups below answer one the same
+// way, so the catch sits here and each keeps its own fallback.
+const guarded = (lookup: () => string | undefined): string | undefined => {
+  try {
+    return lookup()
+  } catch {
+    return undefined
+  }
+}
+
 const displayNames = (locale: string, type: 'language' | 'region'): Intl.DisplayNames => {
   const key = `${locale}:${type}`
   const cached = displayNamesCache.get(key)
@@ -64,32 +74,18 @@ export function useLocale() {
   const languageNames = displayNames(locale, 'language')
   const regionNames = displayNames(locale, 'region')
 
-  // This is a guarded language-name lookup.
-  // `Intl.DisplayNames.of` throws on a malformed code, so this falls back to the raw code.
   // The filter form and the active-filter chips use this.
   const languageLabel = useCallback(
-    (code: string) => {
-      try {
-        return languageNames.of(code) ?? code
-      } catch {
-        return code
-      }
-    },
+    (code: string) => guarded(() => languageNames.of(code)) ?? code,
     [languageNames],
   )
 
   // The guarded country-name lookup the place-naming rules take as a parameter.
-  // `Intl.DisplayNames.of` throws on a malformed code, and a pure rule in `lib/` is the wrong
-  // place for that to surface. It sits here beside `languageLabel` so no surface wraps
-  // `regionNames` itself; `place-naming.test.ts` refuses a second reader of the instance.
+  // A pure rule in `lib/` is the wrong place for a malformed code to surface. It sits here beside
+  // `languageLabel` so no surface wraps `regionNames` itself; `place-naming.test.ts` refuses a
+  // second reader of the instance.
   const countryName = useCallback(
-    (code: string) => {
-      try {
-        return regionNames.of(code)
-      } catch {
-        return undefined
-      }
-    },
+    (code: string) => guarded(() => regionNames.of(code)),
     [regionNames],
   )
 
