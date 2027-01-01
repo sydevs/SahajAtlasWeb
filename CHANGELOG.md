@@ -1288,13 +1288,13 @@ no-referrer`.
 
 ### Fixed
 
-- **Long day names are whole in the When filter.** ([#772]) In Kannada the day buttons read "ಸೋ…"
+- **Long day names are whole in the When filter.** ([#773]) In Kannada the day buttons read "ಸೋ…"
   for "ಸೋಮ". Each button now takes the width its name needs, and beside the map the menu widens
   with them, from 320px to 367px in Kannada. The Filters panel on a phone and the add-a-class form
   size their days the same way. On a phone narrower than 360px the shortest days' buttons give up
   some width for it.
 
-- **Kannada letters keep their undersides.** ([#772]) A line the atlas shortens with "…" cut off
+- **Kannada letters keep their undersides.** ([#773]) A line the atlas shortens with "…" cut off
   what hangs below it, such as the lower ಗ of "ಬೆಳಿಗ್ಗೆ". Nothing moves, in any language.
 
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
@@ -2357,4 +2357,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
 [#771]: https://github.com/sydevs/SahajAtlasWeb/pull/771
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
-[#772]: https://github.com/sydevs/SahajAtlasWeb/pull/772
+[#773]: https://github.com/sydevs/SahajAtlasWeb/pull/773
