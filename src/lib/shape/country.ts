@@ -184,10 +184,8 @@ export const countryHasPrograms = (
   const code = isoCountryCode(countryCode)
   const country = code ? regions.find((node) => countryCodeOf(node) === code) : undefined
 
-  // A country absent from the tree has no programs — the case the offer exists to catch. ⚠ One the
-  // tree holds under no code is indistinguishable from it here, so a country with classes and no
-  // `isoCode` is offered its own national website instead.
-  // shortcut: a code-less country reads as program-less, upgrade when SahajCloud requires isoCode.
+  // A country absent from the tree has no programs — the case the offer exists to catch. None in
+  // the tree lacks a code: SahajCloud refuses a country without an `isoCode` (SahajCloud#1360).
   if (!country) return false
 
   const subtree = subtreeIds(indexRegions(regions), country.id)
