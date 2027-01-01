@@ -292,8 +292,11 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   controls.
 - **In one column the place search comes before the map, in the DOM as on screen** (`InlineLead`,
   `tests/browser/tab-order.spec.ts`). ⚠ Crossing the two layouts remounts the search's bands, so
-  state a band holds is lost there: `InlineLead` carries the typed text across (`useLeadDraft`),
-  and nothing else. One `InlineLead` per view, so its bands stay adjacent siblings (`globals.css`).
+  a view renders them under `SearchLead`, which holds the search's state above the remount: the
+  typed text, a "Find my location" still out, and its refusal note. What only the DOM holds is
+  lost there: keyboard focus and an open suggestion list. One `SearchLead` per view, so its bands
+  stay adjacent siblings (`globals.css`). A `map=false` embed is one column at every width, so it
+  never crosses.
 - **The add-a-class flow is the inline column's view** (#147): it asks for a sheet to keep the
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the
