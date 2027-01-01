@@ -1,6 +1,6 @@
 /**
  * The readiness marker's wire shape, taken from SahajCloud rather than restated. The generated
- * type carries the field descriptions; `lib/readiness.ts`, which writes the marker, carries why.
+ * type carries the field descriptions; `lib/embed-report/marker.ts`, which writes the marker, carries why.
  */
 import type { RoutingMode } from '@/loader/config'
 import type { ReadinessMarker } from '@/types/payload/payload-types'

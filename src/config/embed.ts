@@ -33,7 +33,7 @@ type EmbedBoot = {
    *
    * **This is ONE observation, not two.** A second copy of it, captured on loader idle, drifted and
    * still named the first page after a host SPA navigated away. The mount is read at the send site
-   * instead (`lib/mount.ts`) and joined to this field there.
+   * instead (`lib/embed-report/mount.ts`) and joined to this field there.
    */
   observed: EmbedFingerprint | null
 }

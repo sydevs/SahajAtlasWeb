@@ -70,9 +70,9 @@ function probeParamPersisted(): boolean {
 
 /**
  * Can this document write its own URL? A genuine no-op: `replaceState` to the href it is already
- * on. ⚠ **This value has more than one reader** — besides the embed report's `canonicalViable` it
- * decides `mountDecision`'s router (`lib/shape/routing.ts`), where `false` puts the WHOLE widget
- * into memory routing, and it rides in the readiness marker (`lib/embed-announce.ts`, #153).
+ * on. ⚠ **This value has more than one reader** — besides `canonicalViable` it decides
+ * `mountDecision`'s router (`lib/shape/routing.ts`), where `false` puts the WHOLE widget into
+ * memory routing, and it rides in the readiness marker (`lib/embed-report/`, #153).
  */
 function probeUrlWritable(): boolean {
   try {
@@ -201,7 +201,7 @@ function whenVisible(element: HTMLElement, run: () => void): void {
  * Runs `run` once, when the page is idle or at {@link IDLE_DEADLINE_MS}, whichever comes first.
  * **The deadline timer runs on both paths**, because the failure this guards is a host that patched
  * `requestIdleCallback` into something that throws or never calls back — consent managers and
- * performance shims do. `lib/embed-announce.ts` guards the same case, as a copy (`./literals.ts`).
+ * performance shims do. `lib/embed-report/` guards the same case, as a copy (`./literals.ts`).
  */
 function whenIdle(run: () => void): void {
   let ran = false
@@ -265,7 +265,7 @@ function start(script: HTMLScriptElement | null): void {
         // Detection runs on idle, not here: `paramPersisted` is only meaningful once the host's own
         // router has had a turn, and a host SPA that rewrites the URL during boot would otherwise
         // get measured mid-flight. **The observation goes over as it is** — the mount is read by the
-        // send site itself (`lib/mount.ts`), so the loader has no business with the host's URL.
+        // send site itself (`lib/embed-report/mount.ts`), so the loader has no business with the host's URL.
         whenIdle(() => boot(config, detect(config), location))
       })
       // A blocked or 404'd chunk is the one failure here a host can act on, and unhandled it is

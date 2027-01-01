@@ -1,11 +1,9 @@
 /**
- * Which of the published locales a language tag means. A pure string match and never a
- * translation, so it belongs here rather than in `config/`, and `../alternates.ts` can resolve a
- * host's `hreflang` rows with the same answer the widget gives its own page while `src/lib/` keeps
- * its no-i18n rule.
+ * The offered locale a tag means — exact, then its base language, then a variant of that — or none.
+ *
+ * Here and not in `config/`, so a host's `hreflang` rows (`lib/embed-report/`) resolve as the
+ * widget's own page does while `src/lib/` keeps its no-i18n rule.
  */
-
-/** The offered locale a tag means — exact, then its base language, then a variant of that — or none. */
 export function matchLocale(
   requested: string | null | undefined,
   offered: readonly string[],

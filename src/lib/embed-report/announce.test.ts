@@ -2,13 +2,9 @@ import type { EmbedFingerprint } from '@/loader/detect'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  announceEmbed,
-  pageIdentity,
-  releaseAnnouncement,
-  resetReportedForTest,
-} from './embed-announce'
-import { READY_ATTR } from './readiness'
+import { announceEmbed, releaseAnnouncement, resetReportedForTest } from './announce'
+import { pageIdentity } from './body'
+import { READY_ATTR } from './marker'
 
 import { fingerprint } from '@/loader/detect'
 
@@ -142,6 +138,15 @@ describe('pageIdentity', () => {
 })
 
 describe('announceEmbed', () => {
+  // The endpoint has no such field, and only the share link reads it.
+  it('keeps `canonicalViable` to itself', async () => {
+    sdk.request.mockResolvedValue(jsonResponse({ ok: true }))
+
+    await announceEmbed({ routing: 'query', observed, locale: 'nl', offered })
+
+    expect(sdk.request.mock.calls[0][0].json).not.toHaveProperty('canonicalViable')
+  })
+
   it('posts the report to the endpoint that receives it', async () => {
     const attributes = stubDocument()
 

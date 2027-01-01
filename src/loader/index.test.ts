@@ -89,7 +89,7 @@ afterEach(() => {
 
 /**
  * A host can patch `requestIdleCallback` — consent managers and performance shims do — into
- * something that throws or never calls back. `lib/embed-announce.ts` already survives both; the
+ * something that throws or never calls back. `lib/embed-report/announce.ts` already survives both; the
  * loader, which decides whether the widget exists at all, did not.
  */
 describe('booting on idle', () => {

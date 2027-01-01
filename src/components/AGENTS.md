@@ -161,7 +161,7 @@ host pages, and it also runs standalone in dev. Because of that:
 - Do not assume control of `<head>`, global CSS, or the full viewport — the host
   page owns those. Scope styles to the widget's own DOM.
 - **The one thing the widget writes onto the host's own `<html>` is the readiness marker**
-  (`src/lib/readiness.ts`, issue #153). SahajCloud verifies an embed by loading the host page
+  (`src/lib/embed-report/marker.ts`, issue #153). SahajCloud verifies an embed by loading the host page
   through Cloudflare Browser Rendering and reading the DOM back, so the evidence has to sit at
   the top of the document. Two properties keep it honest: it publishes **only after React
   commits**, because a marker written on script load could attest to a page whose widget never

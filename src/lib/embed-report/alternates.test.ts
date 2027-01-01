@@ -1,64 +1,57 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { alternateLinks, parseAlternatesParam, reportAlternates } from './alternates'
+import { namedPages } from './alternates'
 
 type Row = [tag: string, href: string]
 
 const SITE = 'https://sahajayoga.nl'
+const offered = ['nl', 'en', 'fr', 'pt-BR']
+const mount = { origin: SITE, pathname: '/lessons' }
 
-const reduce = (...rows: Row[]) =>
-  reportAlternates({
-    rows: rows.map(([tag, href]) => ({ tag, href })),
-    mount: { origin: SITE, pathname: '/lessons' },
-    routing: 'query',
-    offered: ['nl', 'en', 'fr', 'pt-BR'],
-  })
+const named = (param?: string) => namedPages({ param, mount, routing: 'query', offered })
+const reduce = (...rows: Row[]) => named(rows.map((row) => row.join('|')).join(' '))
 
-describe('alternateLinks', () => {
-  afterEach(() => {
-    document.head.innerHTML = ''
-  })
+afterEach(() => {
+  document.head.innerHTML = ''
+  vi.restoreAllMocks()
+})
 
-  it('reads the hreflang rows in order, resolved, and no other link', () => {
+describe('where the rows come from', () => {
+  it('reads the script first, then the head in order, and no other link', () => {
     document.head.innerHTML = `
-      <link rel="alternate" hreflang="fr" href="/fr/lessons">
-      <link rel="alternate" type="application/rss+xml" href="/feed">
-      <link rel="canonical" href="/lessons">
-      <link rel="alternate" hreflang="x-default" href="${SITE}/lessons">`
+      <link rel="alternate" hreflang="fr" href="${SITE}/fr/lessons">
+      <link rel="alternate" type="application/rss+xml" href="${SITE}/feed">
+      <link rel="canonical" href="${SITE}/other">
+      <link rel="alternate" hreflang="x-default" href="${SITE}/home">`
 
-    expect(alternateLinks(document)).toEqual([
-      { tag: 'fr', href: new URL('/fr/lessons', document.baseURI).href },
-      { tag: 'x-default', href: `${SITE}/lessons` },
+    expect(named('en|/en/lessons').map(({ pathname }) => pathname)).toEqual([
+      '/en/lessons',
+      '/fr/lessons',
     ])
   })
 
-  it('answers none in a page that broke querySelectorAll', () => {
-    const head = {
-      querySelectorAll: () => {
-        throw new Error('patched')
-      },
-    }
+  it('still reads the script in a page that broke querySelectorAll', () => {
+    vi.spyOn(document.head, 'querySelectorAll').mockImplementation(() => {
+      throw new Error('patched')
+    })
 
-    expect(alternateLinks({ head } as unknown as Document)).toEqual([])
+    expect(named('en|/en/lessons')).toHaveLength(1)
   })
-})
 
-describe('parseAlternatesParam', () => {
   it('splits the documented spelling, and a malformed pair costs only itself', () => {
-    expect(parseAlternatesParam('fr|/fr/cours  junk |/x en| de|https://site.org/de/a|b')).toEqual([
-      { tag: 'fr', href: '/fr/cours' },
-      { tag: 'en', href: '' },
-      { tag: 'de', href: 'https://site.org/de/a|b' },
+    expect(named('fr|/fr/cours  junk |/x en| nl|/nl/a|b').map(({ pathname }) => pathname)).toEqual([
+      '/fr/cours',
+      '/nl/a|b',
     ])
   })
 
   it.each([undefined, '', ' '])('reads %o as no list', (value) => {
-    expect(parseAlternatesParam(value)).toEqual([])
+    expect(named(value)).toEqual([])
   })
 })
 
-describe('reportAlternates', () => {
+describe('namedPages', () => {
   it('reduces an address as the mount is, and resolves a relative one against the page', () => {
     expect(
       reduce(['fr', '/fr/cours?token=secret#top'], ['pt-BR', 'https://www.sahajayoga.nl/?p=42']),
@@ -92,18 +85,18 @@ describe('reportAlternates', () => {
 
   // A path-routed page files its `base`, so naming it as its permalink would list it twice.
   it('spells a path-routed page as that page reports itself', () => {
-    const named = (href: string) =>
-      reportAlternates({
-        rows: [{ tag: 'fr', href }],
+    const spelling = (href: string) =>
+      namedPages({
+        param: `fr|${href}`,
         mount: { origin: SITE, pathname: '/en/карта' },
         routing: 'path',
         offered: ['en', 'fr'],
       }).map(({ pathname }) => pathname)
 
-    expect(named('/fr/%d0%ba%d0%b0/')).toEqual(['/fr/ка'])
-    expect(named('/')).toEqual(['/'])
+    expect(spelling('/fr/%d0%ba%d0%b0/')).toEqual(['/fr/ка'])
+    expect(spelling('/')).toEqual(['/'])
     // The page itself, as its own address bar spells it.
-    expect(named('/en/%D0%BA%D0%B0%D1%80%D1%82%D0%B0/')).toEqual([])
+    expect(spelling('/en/%D0%BA%D0%B0%D1%80%D1%82%D0%B0/')).toEqual([])
   })
 
   // One row over and SahajCloud drops the whole list. Junk must not use up the places either.

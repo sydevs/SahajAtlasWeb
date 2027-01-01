@@ -68,7 +68,7 @@ export type LoaderConfig = {
   collapse?: string
   /**
    * The script's `alternates`, verbatim: this page in other languages, as the host lists them.
-   * The widget reads it (`parseAlternatesParam`, `lib/alternates.ts`) and reports them.
+   * The widget reads it (`lib/embed-report/alternates.ts`) and reports them.
    */
   alternates?: string
 }

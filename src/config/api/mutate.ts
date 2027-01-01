@@ -1,8 +1,5 @@
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
-import type { ClientEmbedMetadata } from '@/types/payload/payload-types'
-import type { EmbedFingerprint } from '@/loader/detect'
-import type { MountParts } from '@/lib/mount'
-import type { ReportAlternate } from '@/lib/alternates'
+import type { EmbedReport } from '@/lib/embed-report'
 import type { ReportContext, ReportPayload } from '@/lib/report'
 import type { Registration } from '@/types'
 
@@ -374,26 +371,6 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
   return postUserSubmission(json, payload.turnstileToken, 'Report refused')
 }
 
-/**
- * The `POST /api/clients/report` body: the loader's observation flattened onto the mount (#153), a
- * transport type, so a field added to `EmbedFingerprint` is not sent by itself. An embed adds
- * `locale`, `base`, `home` (#667), an app's map `channel`: each typed off the record SahajCloud
- * stores it on, so a renamed key upstream fails here after the next resync.
- */
-type EmbedReportBody = EmbedFingerprint &
-  MountParts & {
-    alternates?: ReportAlternate[]
-  } & (
-    | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
-        channel?: never
-      })
-    | (Required<Pick<ClientEmbedMetadata[string], 'channel'>> & {
-        locale?: never
-        base?: never
-        home?: never
-      })
-  )
-
 // `ok` is the whole receipt this schema checks. The endpoint also returns `mounts` and
 // `updated: false` for a suppressed, unchanged report; neither is pinned, because pinning a field
 // this code never reads would turn a harmless CMS-side rename into a "could not record this embed"
@@ -404,11 +381,11 @@ type EmbedReportResponse = z.infer<typeof EmbedReportResponseSchema>
 
 /**
  * What this embed looks like from the inside (sydevs/SahajCloud#633, issue #153).
- * `lib/embed-announce.ts` calls it once per page, never from a component and never through
+ * `lib/embed-report/announce.ts` calls it once per page, never from a component and never through
  * React Query: a retry would rewrite a record the server already collapses. It throws on any
  * non-2xx (`403` outside the allowlist, `429` at the mount cap), which that call site logs.
  */
-const reportEmbed = async (body: EmbedReportBody): Promise<EmbedReportResponse> => {
+const reportEmbed = async (body: EmbedReport): Promise<EmbedReportResponse> => {
   // The body goes over the wire whole; only a page address, the mount's or a named translation's,
   // could carry anything of the host's, and `mountParts` already reduces each.
   const response = await requestJson({ method: 'POST', path: '/clients/report', json: body })

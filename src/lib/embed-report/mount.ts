@@ -4,9 +4,8 @@
  * **Every page address in the report is reduced here** — the mount, and each translation the host
  * names (`./alternates.ts`) — to the two fields `POST /api/clients/report` stores it under.
  * Everything else the widget reports — how it is framed, whether it can write the URL, whether a
- * parameter survives — is a probe rather than a URL, and lives in `loader/detect.ts`. The one type
- * that joins a mount to an observation is the request body (`config/api/mutate.ts`), where a wire
- * shape belongs.
+ * parameter survives — is a probe rather than a URL, and lives in `loader/detect.ts`. `./body.ts`
+ * joins the two.
  *
  * Pure and DOM-free, so the node lane can assert the property that matters most, below.
  */

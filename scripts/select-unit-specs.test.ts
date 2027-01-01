@@ -194,7 +194,7 @@ describe('this repository', () => {
     'src/config/responsive.test.ts',
     'src/config/translations.test.ts',
     'src/hooks/use-map-controller.test.ts',
-    'src/lib/announce-site.test.ts',
+    'src/lib/embed-report/announce-site.test.ts',
     'src/lib/overlay.clip.test.ts',
     'src/lib/overlay.popper.test.ts',
     'src/lib/shape/href.test.ts',

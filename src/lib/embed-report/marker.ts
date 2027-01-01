@@ -60,8 +60,8 @@ function write(): void {
  *
  * **Only ever call this once the widget has genuinely mounted and rendered.** A marker written on
  * script load attests to nothing — it would go up on a page whose widget then failed to boot, and
- * turn verification into theatre. The one caller (`Widget.tsx`) fires it from a mount effect,
- * after React has committed the widget's DOM.
+ * turn verification into theatre. The one caller (`./announce.ts`) runs from `App`'s mount
+ * effect, after React has committed the widget's DOM.
  *
  * Guarded like every other read of a document we do not own: a host may have frozen the element or
  * be serving something exotic, and a diagnostic must never break the thing it is diagnosing.

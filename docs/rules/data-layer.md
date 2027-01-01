@@ -357,8 +357,8 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
     "try again."
 - **`reportEmbed`** → `POST /api/clients/report` (SahajCloud#633, #153) — what the
   widget observed about the host page it mounted on, and the translations that page
-  names (`lib/alternates.ts`). Send it once per page from
-  `lib/embed-announce.ts`, never from a component and never through React Query:
+  names (`lib/embed-report/alternates.ts`). Send it once per page from
+  `lib/embed-report/announce.ts`, never from a component and never through React Query:
   it renders nothing, caches nothing, and a retry would replay a write the server
   already collapses.
   - **Reporting on every page load stays** (#160). The cadence is cheap at the
@@ -375,9 +375,9 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
     it suppressed an unchanged report, and nothing reads either — pinning them
     would turn a harmless CMS rename into a false "could not record this embed"
     warning on every host's console.
-  - Declare its request type, `EmbedReportBody`, here rather than in the loader. A
-    payload is the observation joined to the thing it describes, and that join
-    belongs at the transport, not scattered across two overlapping domain types.
+  - Its request type, `EmbedReport`, is declared beside the one function that builds it
+    (`lib/embed-report/body.ts`), not in the loader. A payload is the observation joined
+    to the page it describes, and a field the loader gains is not sent by itself.
   - ⚠ An app's map (SahajCloud#1435) reports through this too: locally, SahajCloud's
     `SAHAJATLAS_URL` must name this dev server, or the app's key is refused.
 

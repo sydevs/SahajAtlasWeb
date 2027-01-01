@@ -8,7 +8,7 @@
  * silently, and every downstream decision inherits it, above all what can carry a canonical URL.
  *
  * **The result is a record, never a gate**, and never waits on the server's copy: a round trip
- * before render would cost every embed. It is evidence for a human (`src/lib/mount.ts`).
+ * before render would cost every embed. It is evidence for a human (`src/lib/embed-report/`).
  */
 import type { RoutingMode } from './config'
 

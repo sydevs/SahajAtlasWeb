@@ -29,7 +29,7 @@ describe('parseConfig', () => {
       routeFromPage: false,
       intro: 'true',
       collapse: 'true',
-      // Verbatim: the widget splits it (`parseAlternatesParam`).
+      // Verbatim: the widget splits it (`lib/embed-report/alternates.ts`).
       alternates: 'fr|/fr/cours nl|/nl/lessen',
     })
   })
