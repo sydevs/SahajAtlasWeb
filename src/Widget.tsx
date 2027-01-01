@@ -99,8 +99,8 @@ type PathAnswer = { value?: string; region?: string }
  * reported as `'path prefix'`, and a failed BACKGROUND refetch tore the whole widget down.
  */
 // shortcut: a path embed with no `base` serves one page on one host, and waits a `clients/me`
-// round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once a release of
-// SahajAtlasWordpress and of legacy wemeditate.com are both out, each sending `base`.
+// round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once no live path
+// embed omits `base` (SahajAtlasWordpress sends it from v0.5.0; #674 asks every site to update).
 function PathBoot({ apiKey }: { apiKey: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
