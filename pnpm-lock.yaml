@@ -49,14 +49,14 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(mapbox-gl@3.37.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@payloadcms/live-preview':
-        specifier: 3.96.0
-        version: 3.96.0
+        specifier: 3.97.0
+        version: 3.97.0
       '@payloadcms/live-preview-react':
-        specifier: 3.96.0
-        version: 3.96.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 3.97.0
+        version: 3.97.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@payloadcms/sdk':
-        specifier: 3.96.0
-        version: 3.96.0(graphql@16.16.0)(typescript@6.0.3)
+        specifier: 3.97.0
+        version: 3.97.0(graphql@16.16.0)(typescript@6.0.3)
       '@r2wc/react-to-web-component':
         specifier: ^2.1.1
         version: 2.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1711,20 +1711,20 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@payloadcms/live-preview-react@3.96.0':
-    resolution: {integrity: sha512-l9G0V07K7/hbqI7VHSeHUMwcKbJKMD8R+8vgU8MUl1W7eT/3zhHRLsjgNrE0Gs1coHnX8G1xhlaL93O9R2QO0w==}
+  '@payloadcms/live-preview-react@3.97.0':
+    resolution: {integrity: sha512-qHurx6ysF7kUcSwlD62CN6szvafVHEELt4Qc+go81ubTwVCbxdzCHL7QW9JKjws4p9g+9O4Nc9BZcu8VvH/wpQ==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
 
-  '@payloadcms/live-preview@3.96.0':
-    resolution: {integrity: sha512-bCkTyXpoQet6fRHUOKhf5WOQ8nDVCXuqzhT3vLpuoVIZCzqQOXR1Ohfzn+AK0FSTjYk45NZoXyADUBffR0Q62A==}
+  '@payloadcms/live-preview@3.97.0':
+    resolution: {integrity: sha512-xcQoOrLF2COmq9mZiBRxEyZuOUDbxaG/P4dkrD34bMTiECrPoHn72wmrQJ3EzwH3auYyByTKB0xrKaBHdJAzCA==}
 
-  '@payloadcms/sdk@3.96.0':
-    resolution: {integrity: sha512-aQ3QjT5XC3xghwQ0aDHKgPTl75VEUrnOQWBwfLM7UZGJMWYvhMTl7k9535b/PSfrukxpfT0hpj7OxjgSKZ1fWw==}
+  '@payloadcms/sdk@3.97.0':
+    resolution: {integrity: sha512-bqxA/27Bg49Gik1pcmFUOPUnnsenHQz16N7b/xJKrRnjffqgXesaLCuhNXXFW3ucRbh+zbJnbYMiSnIC0fiBSg==}
 
-  '@payloadcms/translations@3.96.0':
-    resolution: {integrity: sha512-cPEVJMWX9/X7Zkbcal3HfsK/eTjYJ+dhPM2H5kd9kRTjsbkB4syOVAb12T/lWK+5zCg5Kl3XZFhJYNd3dffNxQ==}
+  '@payloadcms/translations@3.97.0':
+    resolution: {integrity: sha512-vt2/z03cKDynJ27uYRWr/drbEGMONgAwVV+owFjD+GGErpBWduti6bAHPzuIxRUg6CoBsf9E6r87YKhDcPmjOA==}
 
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
@@ -4513,8 +4513,8 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
-  payload@3.96.0:
-    resolution: {integrity: sha512-4oPfCP8FodXYVbvsk0M2szmYLnt7W6GpjtKYyfLIhWsf2Laj057Xk24yXvc1r2mzhUXhOzTy8E03pWp/FAHJVQ==}
+  payload@3.97.0:
+    resolution: {integrity: sha512-v0KMyuaEOv5Dt4QnM37APVSJHFgSFPoRcd5IFF0f7FFzG8hz+3Wq75I5gjKQgXPZ0fzQEMNeyVLcW6PDEq9arg==}
     engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
     hasBin: true
     peerDependencies:
@@ -6542,17 +6542,17 @@ snapshots:
   '@oxc-resolver/binding-win32-x64-msvc@11.25.0':
     optional: true
 
-  '@payloadcms/live-preview-react@3.96.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@payloadcms/live-preview-react@3.97.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@payloadcms/live-preview': 3.96.0
+      '@payloadcms/live-preview': 3.97.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@payloadcms/live-preview@3.96.0': {}
+  '@payloadcms/live-preview@3.97.0': {}
 
-  '@payloadcms/sdk@3.96.0(graphql@16.16.0)(typescript@6.0.3)':
+  '@payloadcms/sdk@3.97.0(graphql@16.16.0)(typescript@6.0.3)':
     dependencies:
-      payload: 3.96.0(graphql@16.16.0)(typescript@6.0.3)
+      payload: 3.97.0(graphql@16.16.0)(typescript@6.0.3)
       qs-esm: 8.0.1
       ts-essentials: 10.0.3(typescript@6.0.3)
     transitivePeerDependencies:
@@ -6562,7 +6562,7 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@payloadcms/translations@3.96.0':
+  '@payloadcms/translations@3.97.0':
     dependencies:
       date-fns: 4.1.0
 
@@ -9533,10 +9533,10 @@ snapshots:
 
   pathe@2.0.3: {}
 
-  payload@3.96.0(graphql@16.16.0)(typescript@6.0.3):
+  payload@3.97.0(graphql@16.16.0)(typescript@6.0.3):
     dependencies:
       '@next/env': 15.5.29
-      '@payloadcms/translations': 3.96.0
+      '@payloadcms/translations': 3.97.0
       '@types/busboy': 1.5.4
       ajv: 8.18.0
       busboy: 1.6.0
