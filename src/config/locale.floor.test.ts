@@ -13,20 +13,18 @@ import { DECLARED_ENGLISH } from './translations'
 
 /**
  * ⚠ **Two mechanisms hold the floor, and only one is ours**: `fallbackLng` for a translated locale,
- * and `applyBundle`'s `deep` flag (`config/locale.ts`) for ENGLISH, where the CMS's English lands
+ * and `applyLocale`'s `deep` flag (`config/locale.ts`) for ENGLISH, where the CMS's English lands
  * on the locale the declaration already filled and a shallow add replaces the whole namespace.
  * ⚠ **This drives the real i18next**, unlike `locale.test.ts`, which mocks the instance instead.
  */
-const { getQueryData } = vi.hoisted(() => ({ getQueryData: vi.fn() }))
+const { ensureQueryData } = vi.hoisted(() => ({ ensureQueryData: vi.fn() }))
 
 vi.mock('./i18n', async () => {
   const { englishInstance } = await import('@/test-support/english-t')
 
   return { default: await englishInstance() }
 })
-vi.mock('./query-client', () => ({
-  queryClient: { getQueryData, ensureQueryData: vi.fn() },
-}))
+vi.mock('./query-client', () => ({ queryClient: { ensureQueryData } }))
 vi.mock('./api/fetch', () => ({
   translationsQuery: (locale: string) => ({ queryKey: ['translations', locale] }),
 }))
@@ -40,7 +38,7 @@ const OMITTED = 'common.chrome.close'
 const partialBundle = (value: string) => ({ common: { chrome: { back: value } } })
 
 beforeEach(() => {
-  getQueryData.mockReset()
+  ensureQueryData.mockReset()
 })
 
 // ⚠ The translated case runs FIRST, because the instance is shared and only the English case
@@ -48,18 +46,18 @@ beforeEach(() => {
 // which reads as two findings.
 describe('the bundled English under a SahajCloud bundle', () => {
   it('answers for a key a translated bundle omits', async () => {
-    getQueryData.mockReturnValue(partialBundle('Retour'))
+    ensureQueryData.mockResolvedValue(partialBundle('Retour'))
 
-    await applyLocale('fr', ['en', 'fr'])
+    await applyLocale('fr')
 
     expect(i18n.t(TRANSLATED)).toBe('Retour')
     expect(i18n.t(OMITTED)).toBe(DECLARED_ENGLISH.common.chrome.close)
   })
 
   it('stays in place for a key the English bundle omits', async () => {
-    getQueryData.mockReturnValue(partialBundle('Go back'))
+    ensureQueryData.mockResolvedValue(partialBundle('Go back'))
 
-    await applyLocale('en', ['en'])
+    await applyLocale('en')
 
     expect(i18n.t(TRANSLATED)).toBe('Go back')
     expect(i18n.t(OMITTED)).toBe(DECLARED_ENGLISH.common.chrome.close)

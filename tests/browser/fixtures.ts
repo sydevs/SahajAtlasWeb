@@ -56,6 +56,28 @@ export const copy = (text: string, values: Record<string, string> = {}) =>
 /** The mapbox-gl library chunk, which only an interface that draws a map has any use for. */
 export const MAPBOX_CHUNK = /\/assets\/mapbox-gl-[\w-]+\.js$/
 
+/**
+ * Holds SahajCloud reads until released, so a spec can measure the loading state — every read by
+ * default, or just the ones `api` matches — and, for the boot panel, the interface's own code too,
+ * so what is on screen is the panel that stands in before it arrives.
+ */
+export async function hold(
+  page: Page,
+  { boot = false, api = `${LANE_API_ORIGIN}/**` as string | RegExp },
+) {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  const wait = async (route: Route) => {
+    await gate
+    await route.fallback()
+  }
+
+  await page.context().route(api, wait)
+  if (boot) await page.context().route(/\/assets\/FullInterface-[\w-]+\.js$/, wait)
+
+  return release
+}
+
 /** How long the page must go with nothing in flight before a spec may say a request never came. */
 const QUIET_MS = 500
 

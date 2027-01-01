@@ -8,15 +8,13 @@ import i18n from '@/config/i18n'
 import livePreview from '@/config/live-preview/protocol'
 import { atlasError } from '@/lib/report'
 
-// This is the SahajCloud locale for the active UI language.
-// The widget's language codes match SahajCloud's locale codes 1:1.
-// So the resolved i18next language passes straight through.
-// SahajCloud falls back to its own default for any code it does not recognize.
-// This is typed as the CMS locale union at the boundary. That server-side fallback catches a runtime value outside the union.
-// Alignment is a policy.
-// A UI language SahajCloud lacks gets added there, such as in sydevs/SahajCloud#578, not remapped here.
-export const activeLocale = (): Config['locale'] =>
-  (i18n.resolvedLanguage || 'en') as Config['locale']
+/**
+ * The widget's locale, for code outside React; a component reads the same one from `useLocale()`.
+ * Typed as SahajCloud's own union because the codes match one to one: a language it lacks is added
+ * there (sydevs/SahajCloud#578), never remapped here, and a code it does not recognise answers in
+ * its default.
+ */
+export const activeLocale = (): Config['locale'] => (i18n.language || 'en') as Config['locale']
 
 /**
  * The cross-cutting request context every SahajCloud request passes through.

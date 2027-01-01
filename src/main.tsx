@@ -13,7 +13,8 @@ import { activateLivePreview, captureLivePreview } from './config/live-preview/b
 import { startClientsPreview } from './config/live-preview/clients'
 import { openSample } from './config/live-preview/sample'
 import i18n from './config/i18n'
-import { bootLocale } from './config/locale'
+import { startLocale } from './config/locale'
+import { activeLocale } from './config/api/client'
 import embed from './config/embed'
 import { TRANSLATION_SELECT, geojsonQuery } from './config/api/fetch'
 import { queryClient } from './config/query-client'
@@ -42,9 +43,10 @@ if (!atlasAuth.apiKey) {
 initTheme(themeSetting(searchParams.get('theme')))
 
 // The frame URL takes `locale` as the script does, list included (`locale=en,fr`). Here the page's
-// `?locale=` and the host's `locale` are one parameter, so a list is both, and `listedChoice`
-// treats a list's own spelling as no `?locale=` at all.
+// `?locale=` and the host's `locale` are one parameter, so a list is both, and `resolveLocale`
+// reads a list's own spelling as no `?locale=` at all.
 embed.config = { ...embed.config, locale: searchParams.get('locale') || undefined }
+startLocale()
 
 // Iframe-friendly content-only mode: `?map=0` (or `?map=false`) renders without
 // the Mapbox canvas. Default is the full map.
@@ -150,11 +152,7 @@ async function prepareTranslationsPreview() {
 
   const [session] = await Promise.all([
     import('./config/live-preview/translations'),
-    openSample(() =>
-      queryClient.ensureQueryData(
-        geojsonQuery(bootLocale(window.location.search, embed.config.locale)),
-      ),
-    ),
+    openSample(() => queryClient.ensureQueryData(geojsonQuery(activeLocale()))),
   ])
   const context = { i18n, ready, select: TRANSLATION_SELECT, serverOrigin: SERVER_ORIGIN }
 

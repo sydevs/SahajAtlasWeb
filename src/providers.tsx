@@ -28,7 +28,9 @@ function ReducedMotion({ children }: { children: React.ReactNode }) {
 function ReadingDirection({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation()
 
-  return <DirectionProvider dir={i18n.dir()}>{children}</DirectionProvider>
+  // ⚠ Never a bare `dir()`, which follows the copy: until that lands, a Persian page's menus would
+  // read left to right inside a root already reading right to left.
+  return <DirectionProvider dir={i18n.dir(i18n.language)}>{children}</DirectionProvider>
 }
 
 /**

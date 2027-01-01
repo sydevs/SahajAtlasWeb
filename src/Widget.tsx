@@ -10,12 +10,14 @@ import { createActor } from 'xstate'
 import App, { RootBoundary } from './App'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
-import api, { clientQuery } from './config/api'
+import { clientQuery } from './config/api'
 import embed from './config/embed'
 import { surfaceOf } from './config/mode'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
-import { bootLocale } from './config/locale'
+import { activeLocale } from './config/api/client'
+import { atlasConfigQuery, translationsQuery } from './config/api/fetch'
+import { startLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
@@ -104,17 +106,15 @@ function PathBoot({ apiKey }: { apiKey: string }) {
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
   const [resolved, setResolved] = useState<PathAnswer>()
 
-  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This component reads
-  // `clients/me` above `App`, so the whole widget waits on that request before `App`'s own warm-up
-  // effect exists, and the config and the translations would queue behind it instead of beside it —
-  // the serialized order PR #168 measured as a visible language flip.
+  // ⚠ **Path mode warms the language reads HERE** (#198). This component reads `clients/me` above
+  // `App`, so the whole widget waits on that request before `AppShell` can ask for either, and the
+  // config and the translations would queue behind it instead of beside it — the serialized order
+  // PR #168 measured as a visible language flip.
   useEffect(() => {
     if (!apiKey) return
 
-    api.warmConfig()
-    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
-    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+    void queryClient.prefetchQuery(atlasConfigQuery())
+    void queryClient.prefetchQuery(translationsQuery(activeLocale()))
   }, [apiKey])
 
   useEffect(() => {
@@ -244,11 +244,6 @@ function Atlas({
   // see that module for why it is not a prop.
   const { config } = embed
 
-  // NB: the initial locale is applied by App's AppShell effect (from `embed.config.locale`),
-  // which runs on mount and again when the offered set lands or a visitor picks. Do not
-  // call i18n.changeLanguage here in the render body — it re-fired on every render
-  // before, racing the effect's own switch.
-
   // Where the widget boots, and whether its route reaches the URL — decided ONCE, on the first
   // render. Guarded to a ref, because the widget re-renders reactively (a locale change), and
   // re-deciding would teleport the visitor back to the embed's default route. React may discard and
@@ -319,7 +314,7 @@ function Atlas({
   const { node: themeRoot, adopt: adoptThemeRoot } =
     usePublishedNode<HTMLDivElement>(publishThemeRoot)
   const { node: layer, adopt: adoptLayer } = usePublishedNode<HTMLDivElement>(publishLayer)
-  const { locale: activeLocale, t } = useLocale()
+  const { locale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to attest (#153) —
   // not `config.routing`, which is the shape somebody ASKED for and a path embed does not always
@@ -347,8 +342,8 @@ function Atlas({
       // entirely when it does.
       aria-label={t('countries.title')}
       className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(config.theme))}`}
-      dir={i18n.dir(activeLocale)}
-      lang={activeLocale}
+      dir={i18n.dir(locale)}
+      lang={locale}
       role="region"
       style={{ display: 'contents' }}
       translate="no"
@@ -480,6 +475,8 @@ class SahajAtlasElement extends AtlasElementBase {
 
     // Before the first render too: `auto` reads the host's background behind this element.
     setThemeHost(this)
+    // And the locale, which every query key, date and `lang` below reads.
+    startLocale()
     super.connectedCallback()
   }
 

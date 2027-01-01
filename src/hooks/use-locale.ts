@@ -56,8 +56,8 @@ export function useLocale() {
   // That would double the i18next subscription, and its per-render `getFixedT`, for a value the first call could have returned.
   const { t, i18n } = useTranslation()
 
-  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the active language at once
-  // when the detected locale's bundle lands. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
+  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the locale at once
+  // when `applyLocale` moves it. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
   // on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -67,7 +67,9 @@ export function useLocale() {
     },
     [i18n],
   )
-  const getSnapshot = useCallback(() => i18n.resolvedLanguage || 'en', [i18n])
+  // ⚠ Never `i18n.resolvedLanguage`, which stays English until the copy lands, a fetch later: every
+  // query key reads this, so a German page would download the feed and the tree twice (#740).
+  const getSnapshot = useCallback(() => i18n.language || 'en', [i18n])
   const locale = useSyncExternalStore(subscribe, getSnapshot, () => 'en')
 
   // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped

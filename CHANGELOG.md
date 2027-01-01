@@ -65,6 +65,14 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A page in a language other than English fetches its classes, places and copy once, not twice.**
+  ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and
+  the widget's own copy in English first and then again in German — three extra requests per page
+  view, two of them the largest reads the widget makes. It now asks for each in the language the
+  page opens in. If SahajCloud's language settings cannot be read, the page stays in its language, and
+  if a language's copy cannot be read, the whole widget shows English rather than a mix. While the
+  copy loads, dates and `lang` are already in the page's language. An English page is unchanged, and
+  there is no parameter, origin, CSP or Permissions-Policy change.
 - **The note above an empty result list no longer names a distance.** ([#766]) A search with
   classes found but none close by read "No classes within 300 km." for every visitor, while each
   result beside it states its distance in miles for a visitor in the US or the UK. It now reads
@@ -1263,6 +1271,9 @@ no-referrer`.
 
 ### Fixed
 
+- **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
+  is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.
+
 - **Greek and Kannada text is in the widget's own typeface.** ([#763]) A visitor reading the atlas
   in Greek or Kannada saw it in their system sans: the self-hosted faces carried no glyph for
   either script. Each script now has a face of its own, served from the widget's origin like the
@@ -2317,3 +2328,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
 [#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
+[#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768

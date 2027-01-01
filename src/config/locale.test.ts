@@ -1,39 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { preferredLocale } from './i18n-options'
-import { applyLocale, bootLocale, pageLocale, requestedLocale } from './locale'
+import { KNOWN_LOCALES } from './a11y/a11y'
+import embed, { DEFAULT_EMBED_CONFIG } from './embed'
+import { applyLocale, pageLocale, requestedLocale, resolveLocale, startLocale } from './locale'
+import { useLocalePick } from './store'
 
 // The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
-// two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
-// a detector), the shared QueryClient and the fetcher module. `preferredLocale` is left real,
-// because which locale each call resolves to is the input the ordering test depends on.
-const {
-  changeLanguage,
-  addResourceBundle,
-  detected,
-  getQueryData,
-  ensureQueryData,
-  reportInternalError,
-} = vi.hoisted(() => ({
-  changeLanguage: vi.fn(async (_locale: string) => undefined),
-  addResourceBundle: vi.fn(),
-  // i18next's raw detected tag, which `bootLocale` exists to stop trusting on its own.
-  detected: { language: 'en-US' },
-  getQueryData: vi.fn(),
-  ensureQueryData: vi.fn(),
-  reportInternalError: vi.fn(),
-}))
+// two of them overlapping. Everything at the boundary is mocked: i18next, the shared QueryClient
+// and the fetcher module.
+const { changeLanguage, addResourceBundle, ensureQueryData, reportInternalError } = vi.hoisted(
+  () => ({
+    changeLanguage: vi.fn(async (_locale: string) => undefined),
+    addResourceBundle: vi.fn(),
+    ensureQueryData: vi.fn(),
+    reportInternalError: vi.fn(),
+  }),
+)
 
-vi.mock('./i18n', () => ({
-  default: {
-    changeLanguage,
-    addResourceBundle,
-    get language() {
-      return detected.language
-    },
-  },
-}))
-vi.mock('./query-client', () => ({ queryClient: { getQueryData, ensureQueryData } }))
+vi.mock('./i18n', () => ({ default: { changeLanguage, addResourceBundle } }))
+vi.mock('./query-client', () => ({ queryClient: { ensureQueryData } }))
 vi.mock('./api/fetch', () => ({
   translationsQuery: (locale: string) => ({ queryKey: ['translations', locale] }),
 }))
@@ -57,60 +42,56 @@ const deferred = <T>() => {
 const switches = () => changeLanguage.mock.calls.map(([locale]) => locale)
 
 beforeEach(() => {
-  detected.language = 'en-US'
   changeLanguage.mockClear()
   addResourceBundle.mockClear()
-  getQueryData.mockReset()
   ensureQueryData.mockReset()
   reportInternalError.mockClear()
 })
 
 describe('applyLocale', () => {
-  it('applies a cached bundle with no await in between', async () => {
-    getQueryData.mockReturnValue({ common: { ok: 'Fine' } })
+  it('moves to a language only once its copy is in', async () => {
+    ensureQueryData.mockResolvedValue({ common: { ok: 'Fine' } })
+    changeLanguage.mockImplementationOnce(async () => {
+      expect(addResourceBundle).toHaveBeenCalledWith(
+        'fr',
+        'translation',
+        { common: { ok: 'Fine' } },
+        true,
+        true,
+      )
 
-    await applyLocale('fr', ['en', 'fr'])
+      return undefined
+    })
 
-    expect(ensureQueryData).not.toHaveBeenCalled()
-    expect(addResourceBundle).toHaveBeenCalledWith(
-      'fr',
-      'translation',
-      { common: { ok: 'Fine' } },
-      true,
-      true,
-    )
+    await applyLocale('fr')
+
     expect(switches()).toEqual(['fr'])
   })
 
   it('falls back to English when the bundle cannot be read', async () => {
-    getQueryData.mockReturnValue(undefined)
     ensureQueryData.mockRejectedValue(new Error('502'))
 
-    await applyLocale('fr', ['en', 'fr'])
+    await applyLocale('fr')
 
     expect(reportInternalError).toHaveBeenCalled()
     expect(switches()).toEqual(['en'])
   })
 
-  // ── The two calls `AppShell` makes within one frame (#205 review) ─────────────────
+  // ── Two calls in flight at once (#205 review) ─────────────────────────────────────
   //
-  // Its layout effect keys on the offered set, which answers `['en']` until `sy-atlas-config` lands.
-  // So a `?locale=fr` page asks for English first and French second, both in flight, and the loser
-  // is decided by which read the network answers last rather than which was asked for last.
+  // A visitor picking twice inside one bundle's fetch leaves two reads out, and the loser would be
+  // decided by which the network answers last rather than which was asked for last.
 
   it('ignores a bundle that a newer request has already superseded', async () => {
     const english = deferred<unknown>()
     const french = deferred<unknown>()
 
-    getQueryData.mockReturnValue(undefined)
     ensureQueryData.mockImplementation(({ queryKey }: { queryKey: [string, string] }) =>
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    // The first effect pass: the offered set is still the `['en']` floor, so `fr` narrows to
-    // English. The second pass has the real set and resolves to French.
-    const first = applyLocale('fr', ['en'])
-    const second = applyLocale('fr', ['en', 'fr'])
+    const first = applyLocale('en')
+    const second = applyLocale('fr')
 
     french.resolve({ common: { ok: 'Bien' } })
     english.resolve({ common: { ok: 'Fine' } })
@@ -124,13 +105,12 @@ describe('applyLocale', () => {
     const english = deferred<unknown>()
     const french = deferred<unknown>()
 
-    getQueryData.mockReturnValue(undefined)
     ensureQueryData.mockImplementation(({ queryKey }: { queryKey: [string, string] }) =>
       queryKey[1] === 'fr' ? french.promise : english.promise,
     )
 
-    const first = applyLocale('fr', ['en'])
-    const second = applyLocale('fr', ['en', 'fr'])
+    const first = applyLocale('en')
+    const second = applyLocale('fr')
 
     french.resolve({ common: { ok: 'Bien' } })
     english.reject(new Error('502'))
@@ -144,93 +124,36 @@ describe('applyLocale', () => {
   })
 })
 
-// ── What the boot warm-up should fetch (#205 review) ────────────────────────────────
-//
-// The property under test is AGREEMENT: the key `warmTranslations` fills must be the key
-// `applyLocale` reads a beat later. Every case picks values that differ, so an implementation
-// returning one of its inputs fails rather than passing by coincidence.
-
-describe('bootLocale', () => {
-  // A detected tag none of these lists, so an answer that is merely the detector's shows up.
-  it.each<[string, string | undefined, string]>([
-    // Built from the offered set, so warmed verbatim: `preferredLocale` takes an exact match first.
-    ['?locale=pt-BR', undefined, 'pt-BR'],
-    ['?locale=pt-BR', 'de,pt-BR', 'pt-BR'],
-    // A host that lists its languages has ruled the others out.
-    ['?locale=pt-BR', 'de', 'de'],
-    // A framed page's URL is the script's too.
-    ['?locale=en,fr', 'en,fr', 'en'],
-    ['?locale=%20&q=paris', 'de', 'de'],
-    // The script's locale=, which no detector reads, is base-tagged.
-    ['?q=paris', 'de-DE', 'de'],
-  ])('warms %s with the script asking %s as %s', (search, host, expected) => {
-    detected.language = 'ru'
-
-    expect(bootLocale(search, host)).toBe(expected)
-  })
-
-  it("opens a list in the host page's <html lang> where it is listed, else the first", () => {
-    detected.language = 'ru'
-    // A host page's `<html lang>`, which `hostHtmlLangDetector` reads (this lane has no DOM).
-    vi.stubGlobal('document', {
-      documentElement: { classList: { contains: () => false }, getAttribute: () => 'fr-FR' },
-    })
-
-    try {
-      expect(bootLocale('', 'en,fr')).toBe('fr')
-      expect(bootLocale('', 'de,en')).toBe('de')
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-
-  it('base-tags the browser tag when nothing else asks', () => {
-    detected.language = 'en-US'
-
-    expect(bootLocale('')).toBe('en')
-  })
-
-  it('warms the key applyLocale reads, in the two cases the raw tag missed', () => {
-    // The whole point: a warm-up that disagrees with the effect pays for a request nobody
-    // reads. Both of these resolved to `en-US` before, and neither is what gets applied.
-    const offered = ['en', 'de', 'fr']
-
-    detected.language = 'en-US'
-
-    // A host passing `locale=fr` on the loader script. The parameter is in no detector.
-    expect(bootLocale('', 'fr')).toBe(preferredLocale('fr', offered))
-
-    // A browser reporting a regional tag, which `preferredLocale` narrows to its base.
-    expect(bootLocale('')).toBe(preferredLocale(detected.language, offered))
-  })
-})
-
-describe('requestedLocale', () => {
-  // i18next's own detected tag, which this function reads for itself. A language none of the
-  // cases offers, so an answer that is merely the detector's shows up as one.
-  beforeEach(() => {
-    detected.language = 'ru'
-  })
-
-  const ask = (over: Partial<Parameters<typeof requestedLocale>[0]>) =>
-    requestedLocale({
+describe('resolveLocale', () => {
+  const ask = (over: Partial<Parameters<typeof resolveLocale>[0]>) =>
+    resolveLocale({
       hostLocale: undefined,
       search: '',
       offered: ['en', 'fr', 'de'],
       picked: null,
       htmlLang: undefined,
+      browserLang: 'fr',
       ...over,
     })
 
-  it('keeps the chain without a host locale: a published ?locale=, then detection', () => {
-    expect(ask({ search: '?locale=de' })).toBe('de')
-    expect(ask({ search: '?locale=zz' })).toBe('ru')
+  it('keeps the chain without a host locale: ?locale=, the page’s own language, the browser', () => {
+    expect(ask({ search: '?locale=de', htmlLang: 'en' })).toBe('de')
+    expect(ask({ htmlLang: 'de' })).toBe('de')
+    expect(ask({})).toBe('fr')
+  })
+
+  // `docs/embedding.md` promises it. `cimode` is i18next's debug language, which draws every string
+  // as its key.
+  it.each(['zz', 'cimode'])('ignores a ?locale=%s nobody publishes', (tag) => {
+    expect(ask({ search: `?locale=${tag}`, htmlLang: 'de' })).toBe('de')
+    expect(ask({ search: `?locale=${tag}` })).toBe('fr')
   })
 
   it('reads a page ?locale= by its base and in any case, as preferredLocale does', () => {
     expect(ask({ search: '?locale=de-DE' })).toBe('de')
     expect(ask({ search: '?locale=FR' })).toBe('fr')
-    expect(ask({ search: '?locale=%20' })).toBe('ru')
+    expect(ask({ search: '?locale=%20' })).toBe('fr')
+    expect(ask({ browserLang: 'ru' })).toBe('en')
   })
 
   it("opens a list in the page's <html lang> where listed, else the first listed", () => {
@@ -253,9 +176,72 @@ describe('requestedLocale', () => {
     expect(ask({ hostLocale: 'en,fr', htmlLang: 'en', picked: 'de' })).toBe('en')
   })
 
-  it('skips a listed language nobody published, and asks for the first before the set lands', () => {
+  it('skips a listed language nobody published, and is English where none is', () => {
     expect(ask({ hostLocale: 'nl,de', htmlLang: 'nl' })).toBe('de')
-    expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('fr')
+    expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('en')
+  })
+
+  // The answer before the published locales land must be the one after it, or every read runs
+  // twice (#740). Only a language SahajCloud defines and has not published may differ.
+  it.each(['de', 'de-DE', 'DE', 'pt', 'pt-br', 'zz', 'cimode', 'en,fr'])(
+    'answers ?locale=%s alike before and after the published locales land',
+    (tag) => {
+      const search = `?locale=${tag}`
+      const offered = ['en', 'fr', 'de', 'pt-BR']
+
+      expect(ask({ search, offered: KNOWN_LOCALES })).toBe(ask({ search, offered }))
+    },
+  )
+
+  it('opens in a language SahajCloud defines, and leaves it where nobody published it', () => {
+    expect(ask({ htmlLang: 'ro', offered: KNOWN_LOCALES })).toBe('ro')
+    expect(ask({ htmlLang: 'ro' })).toBe('en')
+  })
+})
+
+describe('startLocale and requestedLocale', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { location: { search: '' } })
+    vi.stubGlobal('navigator', { language: 'ru-RU' })
+  })
+
+  afterEach(() => {
+    embed.config = DEFAULT_EMBED_CONFIG
+    useLocalePick.setState({ picked: null })
+    vi.unstubAllGlobals()
+  })
+
+  it("names the script's locale before anything is fetched", () => {
+    embed.config = { ...DEFAULT_EMBED_CONFIG, locale: 'de-DE' }
+
+    startLocale()
+
+    expect(switches()).toEqual(['de'])
+    expect(ensureQueryData).not.toHaveBeenCalled()
+  })
+
+  // A host that moves the element in its page unmounts and remounts the widget.
+  it("names a visitor's pick again when the element is mounted again", () => {
+    embed.config = { ...DEFAULT_EMBED_CONFIG, locale: 'de,fr' }
+    useLocalePick.setState({ picked: 'fr' })
+
+    startLocale()
+
+    expect(switches()).toEqual(['fr'])
+  })
+
+  it("is the browser's language where the page names none", () => {
+    startLocale()
+
+    expect(switches()).toEqual(['ru'])
+  })
+
+  // An operator's new language needs no release of this repo (#198).
+  it('takes up a published language this build has never heard of', () => {
+    vi.stubGlobal('navigator', { language: 'sv-SE' })
+
+    expect(requestedLocale(null, null)).toBe('en')
+    expect(requestedLocale(['en', 'sv'], null)).toBe('sv')
   })
 })
 

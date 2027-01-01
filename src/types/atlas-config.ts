@@ -13,8 +13,7 @@ import { z } from 'zod'
  * `depth: 0` so it is the bare id; an unset one hides the report path everywhere.
  *
  * Both fields are `nullish` on purpose: a row saved before a field existed, or one a `select`
- * trimmed, answers `undefined`. `use-available-locales.ts` turns anything unusable into `['en']`,
- * `use-report-form.ts` into "no report path".
+ * trimmed, answers `undefined`. That leaves the widget English, or with no report path.
  */
 export const AtlasConfigSchema = z.object({
   availableLocales: z.array(z.string()).nullish(),

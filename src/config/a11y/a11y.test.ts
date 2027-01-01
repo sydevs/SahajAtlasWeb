@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DECLARED_ENGLISH as snapshot } from '../translations'
 
-import { EN_A11Y, loadA11yStrings, withA11y } from './a11y'
+import { EN_A11Y, KNOWN_LOCALES, loadA11yStrings, withA11y } from './a11y'
 import context from './context.json'
 
 import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
@@ -61,6 +61,7 @@ const placeholders = (value: string) => placeholderNames(value).join()
 describe('the screen-reader files', () => {
   it('cover every locale SahajCloud defines, and nothing else', () => {
     expect(files.map(([locale]) => locale).sort()).toEqual(Object.keys(TRANSLATED).sort())
+    expect([...KNOWN_LOCALES].sort()).toEqual(['en', ...Object.keys(TRANSLATED)].sort())
   })
 
   it.each(files)('%s holds every English key and no other', (_locale, file) => {

@@ -22,7 +22,7 @@ vi.mock('react-i18next', () => ({
         'errors.page.call': `Call ${opts?.phone}`,
         'errors.report.title': 'Report an issue',
       })[key] ?? key,
-    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
+    i18n: { language: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
   }),
 }))
 

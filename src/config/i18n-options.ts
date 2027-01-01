@@ -2,7 +2,7 @@
 // instance, `.storybook/i18n.ts`, so the single namespace and the Ruby-style `%{...}` delimiters —
 // shared with SahajCloud, which owns every string since #198 — cannot drift between the two.
 // SahajCloud's `src/lib/translations/translator.ts` and WeMeditateWeb's `lib/i18n/i18n.ts` read
-// them the same way. Keep this side-effect-free: Storybook imports it without the language detector.
+// them the same way. Keep this side-effect-free: Storybook builds an instance of its own from it.
 //
 // ⚠ **No `supportedLanguages` list here, which is the point of #198.** Which languages the widget
 // offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
@@ -13,8 +13,8 @@ import { EN_A11Y, withA11y } from './a11y/a11y'
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 
 /**
- * The widget's language, as a link on the host page's own URL names it. Read, never written: the
- * detector below reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
+ * The widget's language, as a link on the host page's own URL names it. Read, never written:
+ * `resolveLocale` reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
  * parameter is always a host's or a sharer's statement. `hrefFor` and `pathHrefFor` preserve
  * parameters they do not own, so it survives every in-widget navigation and rides along in
  * anything the visitor copies.
@@ -24,45 +24,23 @@ import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
  */
 export const LOCALE_PARAM = 'locale'
 
-// `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget (issue #95): its
-// `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin — undeclared storage
-// on a domain that is not ours. So detection is spelled out and persists nothing; the host sets the
-// language per page load, and the client record's `locale` is not read (the ⚠ in `types/client.ts`).
 /**
  * The host page's declared language — `<html lang>`, the one declaration every CMS already sets.
  * **The widget's content should match the page it is embedded in**, so a Dutch site wants a Dutch
- * atlas whatever the visitor's browser prefers. It sits below the explicit `locale` on the script
- * URL or `?locale=` on the page, and above the browser, which is a guess about the visitor.
+ * atlas whatever the visitor's browser prefers.
  *
- * ⚠ **Deliberately NOT i18next's built-in `htmlTag` detector**, which would read our OWN shell: the
- * standalone build is `<html class="sy-atlas" lang="en">`, a placeholder describing nothing, so the
- * built-in would pin every standalone visitor to English. The scope class is the discriminator, and
- * a host's page never carries it on `<html>`.
+ * ⚠ **Nothing for our OWN shell**: the standalone build is `<html class="sy-atlas" lang="en">`, a
+ * placeholder that would pin every standalone visitor to English. The scope class is the
+ * discriminator, and a host's page never carries it on `<html>`.
  */
-export const hostHtmlLangDetector = {
-  name: 'hostHtmlLang',
-  lookup: () => {
-    if (typeof document === 'undefined') return undefined
+export function hostHtmlLang(): string | undefined {
+  if (typeof document === 'undefined') return undefined
 
-    const root = document.documentElement
+  const root = document.documentElement
 
-    if (root.classList.contains(WIDGET_SCOPE_CLASS)) return undefined
+  if (root.classList.contains(WIDGET_SCOPE_CLASS)) return undefined
 
-    return root.getAttribute('lang')?.trim() || undefined
-  },
-}
-
-export const i18nDetectionOptions = {
-  order: ['querystring', 'hostHtmlLang', 'navigator'],
-  lookupQuerystring: LOCALE_PARAM,
-  caches: [],
-  // A frame's `?locale=` may list languages (`en,fr`); until `AppShell` applies the real choice,
-  // detection holds the first.
-  convertDetectedLanguage: (detected: string) => {
-    const language = localeList(detected)[0] ?? ''
-
-    return /^(cimode|dev)$/i.test(language) ? 'en' : language
-  },
+  return root.getAttribute('lang')?.trim() || undefined
 }
 
 /**
@@ -106,15 +84,12 @@ export const i18nSharedOptions = {
  * (a `de-DE` browser wants the `de` bundle); 3. a regional variant of it (`pt` gets `pt-BR` where
  * that is the only Portuguese published, which beats English); 4. English, which SahajCloud
  * refuses to save an `availableLocales` without, so it is a floor rather than a hope.
- *
- * Pure, so `use-available-locales.ts` stays the only place deciding what the set IS.
  */
-export function preferredLocale(requested: string | null | undefined, offered: string[]): string {
-  return (
-    matchLocale(requested, offered) ??
-    offered.find((locale) => locale.toLowerCase() === 'en') ??
-    'en'
-  )
+export function preferredLocale(
+  requested: string | null | undefined,
+  offered: readonly string[],
+): string {
+  return matchLocale(requested, offered) ?? 'en'
 }
 
 /** `preferredLocale`'s first three steps: the offered locale a request means, or none. */

@@ -111,7 +111,7 @@ replaced got wrong.
   keep its `true` literals.
 - Route every request through a custom `fetch` that runs **`applyRequestContext`**.
   It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` to every call, and the
-  resolved i18next locale to one that names none.
+  widget's locale to one that names none.
 - Anything a host page may not send attaches through **`livePreview.decorateRequest`**,
   which `applyRequestContext` calls last. One field, not a list, so iteration order never
   becomes a contract. It holds exactly one decorator: the live-preview token header and
@@ -400,10 +400,9 @@ the shared client.
 - Fetch via `useQuery` / `useSuspenseQuery`. Never call the SDK fetcher directly
   in an effect.
 - ⚠ **Include locale in the query key wherever the endpoint keys off it, and HAND the fetcher
-  that same locale; never leave it to `applyRequestContext`.** The interceptor sends the language
-  i18next has resolved by the time the request leaves, which is not necessarily the one the key was
-  built from — `AppShell`'s boot switches language once by design — so an entry could answer under
-  one language with a read made in another (#694). **A key may omit the locale only when nothing in
+  that same locale; never leave it to `applyRequestContext`.** The interceptor sends the locale
+  the widget has when the request leaves, and a switch between the key and the request would file an
+  answer in one language under another (#694). **A key may omit the locale only when nothing in
   its response is localized.** The client record is the one exception: its home region's `name` is
   in the boot language, and is read only when the region tree is missing.
   `reads.inventory.test.ts` lists every read that names no locale.
@@ -424,14 +423,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches `countriesQuery(locale)`, which
-  derives from those two in the locale of its key, not the one showing, so it warms before
-  i18next has moved: cold, the root drawer suspends right after the app
-  boundary reveals, and React 19 holds every fallback it shows for at least
-  300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
-  not resolved at mount, so `App` passes the one the boot will resolve to (`bootLocale`)
-  and the request names it. A second caller defaulting to `activeLocale()` would fill a
-  different key, which is a whole second feed fetched for nothing.
+  the waterfall.
 - **Prefetch event details.** Warm `['event', id, locale]` on hover/focus
   (`useHoverPrefetch`) and a region's first few cards on idle
   (`usePrefetchEvents`), so opening an event is a cache hit. Build the key through

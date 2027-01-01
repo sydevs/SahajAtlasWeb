@@ -1564,8 +1564,7 @@ an inert `atlas.theme` entry until their browser clears it. The two `mapbox.*` k
 a map renders, so `map=false` leaves them unwritten until a visitor picks an address in the
 add-a-class or correction panel, which draws a small map for the venue's pin.
 
-Language detection persists **nothing** — i18next's detector would cache `i18nextLng` on your
-origin by default, and that write is switched off.
+Working out the language persists **nothing** on your origin.
 
 Two third-party flows leave the browser. **Neither has a script-URL opt-out** — each is designed
 so it does not need one. If a flow is still a problem for your privacy notice, talk to the

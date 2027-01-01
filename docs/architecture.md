@@ -44,13 +44,13 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
 - **`src/Widget.tsx`** — the embeddable entry point. It defines the
   `<sahaj-atlas>` custom element, sets the API key, and derives the `map`
   flag. It mounts `<App>` inside `AtlasRouter` (`src/router.tsx`), which
-  routes off the `?atlas=` query parameter on the host's own URL. It does
-  **not** apply the locale — App's shell effect does that, so the render
-  body never calls `i18n.changeLanguage`.
+  routes off the `?atlas=` query parameter on the host's own URL. It names
+  the widget's locale before React renders (`startLocale`); App's shell effect
+  makes every later switch, so no render body calls `i18n.changeLanguage`.
 - **`src/main.tsx`** — the standalone dev entry (`index.html`, `AtlasRouter` in path mode at the
   root, so the page address follows the same home-view codec as every embed). `?map=0` renders
   content only, for an iframe-friendly mode.
-- **`src/App.tsx`** — bootstraps the client, sets the locale, and hands the router the client's
+- **`src/App.tsx`** — bootstraps the client, switches the locale, and hands the router the client's
   home region as the home view (no navigation: the page's own address shows it). It renders
   the map (or not) plus `<DrawerStack>`, inside `Suspense` and `ErrorBoundary`.
 

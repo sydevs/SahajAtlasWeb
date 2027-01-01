@@ -2,8 +2,6 @@ import { createInstance } from 'i18next'
 import { describe, it, expect, beforeAll } from 'vitest'
 
 import {
-  LOCALE_PARAM,
-  i18nDetectionOptions,
   i18nSharedOptions,
   listedLocales,
   localeList,
@@ -55,7 +53,7 @@ describe('i18nSharedOptions', () => {
 })
 
 /**
- * `preferredLocale` replaced i18next's `supportedLngs` when #198 moved the offered set into
+ * `preferredLocale` replaced i18next's `supportedLngs` when #198 moved the published locales into
  * SahajCloud. The narrowing it does is the same, but it happens against a runtime list and BEFORE
  * the per-locale fetch, so these cases are the ones that used to be the library's problem.
  */
@@ -84,45 +82,9 @@ describe('preferredLocale', () => {
     expect(preferredLocale('   ', available)).toBe('en')
   })
 
-  it('never invents a locale the set does not contain', () => {
-    // The set decides. `en` is only a safe floor because SahajCloud refuses to save a set
-    // without it — this asserts the function does not reach past what it was handed.
-    expect(available).toContain(preferredLocale('ru', available))
-  })
-})
-
-describe('i18nDetectionOptions', () => {
-  // This checks an exact shape, not a set of `not.toContain` assertions.
-  // The whole defect was that the options left OUT were supplied by the library.
-  // `caches: ['localStorage']` wrote `i18nextLng` onto the HOST page's origin, and an `order` value read cookies and storage to find it. See issue #95.
-  // Only an exhaustive assertion says "nothing else."
-  it('reads the locale query param and the browser preference, and persists nothing', () => {
-    expect(i18nDetectionOptions).toEqual({
-      order: ['querystring', 'hostHtmlLang', 'navigator'],
-      lookupQuerystring: 'locale',
-      caches: [],
-      convertDetectedLanguage: expect.any(Function),
-    })
-  })
-
-  // The name documented to hosts, and the one SahajCloud's `hreflang` links carry, so the exact
-  // assertion above cannot be relaxed into reading the constant it is checking.
-  it('names that parameter `locale`', () => {
-    expect(LOCALE_PARAM).toBe('locale')
-  })
-
-  // `?locale=` rides on the HOST's URL, so anyone who can link to their page can set it.
-  // `cimode` is i18next's translator-debug pseudo-language.
-  // It bypasses `supportedLngs`, and makes every `t()` return its raw key.
-  // That would render an embed as a list of dotted key names.
-  it('refuses i18next debug pseudo-languages from the query param', () => {
-    const { convertDetectedLanguage: convert } = i18nDetectionOptions
-
-    expect(convert('cimode')).toBe('en')
-    expect(convert('CIMODE')).toBe('en')
-    expect(convert('dev')).toBe('en')
-    expect(convert('de')).toBe('de')
-    expect(convert('pt-BR')).toBe('pt-BR')
+  // A record saved before the field existed, or one an operator emptied.
+  it('falls back to English where nothing is published', () => {
+    expect(preferredLocale('de', [])).toBe('en')
   })
 })
 
@@ -145,9 +107,5 @@ describe('a host’s locale list', () => {
     expect(matchLocale('fr-CA', offered)).toBe('fr')
     expect(matchLocale('nl', offered)).toBeUndefined()
     expect(preferredLocale('nl', offered)).toBe('en')
-  })
-
-  it('detects a framed list as its first language until the real choice applies', () => {
-    expect(i18nDetectionOptions.convertDetectedLanguage('fr, de')).toBe('fr')
   })
 })
