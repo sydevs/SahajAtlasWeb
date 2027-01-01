@@ -1,5 +1,4 @@
 import type { Locale } from '@/types'
-import type { TFunction } from 'i18next'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,8 +10,9 @@ import { LanguageMenu } from './LanguageMenu'
 const state = vi.hoisted(() => ({
   listed: [] as string[],
   locale: 'en' as Locale,
-  t: ((key: string) => key) as TFunction,
 }))
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 vi.mock('@/hooks/use-available-locales', () => ({ useAvailableLocales: () => state.listed }))
 vi.mock('@/config/embed', () => ({

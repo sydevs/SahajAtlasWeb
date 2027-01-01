@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next'
 import type { ToolbarVariant } from '@/components/atoms/Button'
 
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -35,7 +34,6 @@ vi.mock('@/hooks/use-filters', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/use-locale', async () =>
   (await import('@/test-support/mock-locale')).mockLocale({
-    t: ((key: string) => key) as TFunction,
     countryName: (code) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
 )

@@ -3,7 +3,6 @@
 // jsdom, because both properties are about a RE-RENDER: a click handler memoised in one render
 // and called after a later one, and whether a store write causes a render at all. SSR markup
 // expresses neither (`docs/testing.md`).
-import type { TFunction } from 'i18next'
 import type { MapMouseEvent } from 'react-map-gl/mapbox'
 
 import { act } from 'react'
@@ -95,11 +94,8 @@ vi.mock('@/hooks/use-mapbox', () => ({
   useMapbox: () => ({ mapbox: harness.mapbox, padding: harness.padding, moveMap: harness.moveMap }),
 }))
 vi.mock('@/hooks/use-atlas-navigate', () => ({ useAtlasNavigate: () => harness.navigate }))
-vi.mock('@/hooks/use-locale', async () =>
-  (await import('@/test-support/mock-locale')).mockLocale({
-    t: ((key: string) => key) as TFunction,
-  }),
-)
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => harness.filters }))
 vi.mock('@/hooks/use-region-matcher', () => ({ useRegionMatcher: () => undefined }))
