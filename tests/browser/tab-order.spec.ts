@@ -109,12 +109,14 @@ test('turned across the two layouts, the place search is where each draws it', a
   }
   await expect(search(page)).toHaveValue('Balham')
 
+  // Watched failing with the text held by the field itself, which a crossing remounts.
   await page.setViewportSize(LANDSCAPE)
   await expect.poll(() => placed(page)).toBe('beside')
+  await expect(search(page)).toHaveValue('Balham')
 
   const suggestion = widget(page).getByRole('option').first()
 
-  await search(page).click()
+  await search(page).fill('')
   await page.keyboard.type('Rams')
   await expect(suggestion).toBeVisible()
 

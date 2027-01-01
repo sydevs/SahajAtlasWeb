@@ -29,7 +29,12 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
-import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import {
+  type SearchDraft,
+  InlineTools,
+  useInlineTools,
+  useLeadDraft,
+} from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useRegions } from '@/hooks/use-regions'
@@ -322,15 +327,19 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
   // A refused location's note, closed by its × or by a place picked in the field.
   const [failureClosed, setFailureClosed] = useState(false)
   const urlQuery = searchParams.get('q') ?? ''
-  const [text, setText] = useState(urlQuery)
+  // What is typed, with the `?q` it was typed over. `InlineLead` holds it where the field sits
+  // under one, since crossing the inline embed's two layouts remounts this component.
+  const own = useState<SearchDraft>()
+  const [draft, setDraft] = useLeadDraft() ?? own
+  // A new `?q` outranks what was typed: a pick writes a place name, the geolocate control names
+  // its place after navigating, and `placeSearchPath` clears `?q` on a re-search, none of which
+  // remounts this component. Typing never writes `?q`.
+  const text = draft?.over === urlQuery ? draft.text : urlQuery
 
-  // This follows a new `?q`. The field seeds from the URL once, in the state initializer above, but
-  // a pick writes a new place name, the geolocate control names the place it found AFTER navigating,
-  // and `placeSearchPath` clears `?q` on every re-search — none of which remounts this component, so
-  // the field would keep showing a place the results are no longer about. Typing never writes `?q`.
+  // Dropped with its `?q`, so a later return to that `?q` does not bring the typing back.
   useEffect(() => {
-    setText(urlQuery)
-  }, [urlQuery])
+    setDraft((was) => (was?.over === urlQuery ? was : undefined))
+  }, [urlQuery, setDraft])
 
   const handleSelect = useCallback(
     (value: GeocodingFeature) => {
@@ -407,7 +416,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
           value={text}
           whenEmpty={nearMeOffer}
           within={within}
-          onChange={setText}
+          onChange={(typed) => setDraft({ text: typed, over: urlQuery })}
           onSelect={handleSelect}
         />
       </div>

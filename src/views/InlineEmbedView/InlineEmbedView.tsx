@@ -376,8 +376,8 @@ export function InlineColumns({
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
   // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
   // view's own flow beside it, and nowhere until the grid is measured, so they mount once.
-  // ⚠ Crossing the two layouts remounts them: typed text, focus and a pending "Find my location"
-  // go. Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
+  // ⚠ Crossing the two layouts remounts them, and only the typed text is carried (`useLeadDraft`).
+  // Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
   const [ahead, setAhead] = useState<HTMLDivElement | null>(null)
   const lead = stacked === undefined ? null : stacked ? ahead : undefined
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
