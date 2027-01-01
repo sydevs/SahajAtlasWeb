@@ -308,6 +308,9 @@ export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 /** From here in, the exact coast has room for its islets, and the coarse one would look angular. */
 const EXACT_COAST_ZOOM = 6
 
+/** Out to here every outline stays at its thinnest: a heavier line crowds a zoomed-out coast. */
+const THIN_OUTLINE_ZOOM = 6
+
 /**
  * How strongly the map outside the focused place fades. A wash lightens and greys what is under it,
  * which reads as faded: Mapbox GL has no per-area saturation for a vector basemap.
@@ -340,7 +343,7 @@ const outline = (
   layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
   paint: {
     'line-color': brand,
-    'line-width': ['interpolate', ['linear'], ['zoom'], EXACT_COAST_ZOOM, 1.75, 9, 2.5],
+    'line-width': ['interpolate', ['linear'], ['zoom'], THIN_OUTLINE_ZOOM, 1.75, 9, 2.5],
   },
 })
 
