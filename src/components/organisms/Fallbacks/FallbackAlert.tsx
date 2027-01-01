@@ -57,10 +57,7 @@ export type FallbackAlertProps = {
   children?: ReactNode
   /** Which row of `ERROR_POLICY` governs the copy, the register and the ways out. */
   kind: FallbackKind
-  /**
-   * The finished sentence, where the row's own names something only the caller knows: how far
-   * "nearby" reached, or why a class cannot be joined.
-   */
+  /** The finished sentence, where the row's own cannot say why a class could not be joined. */
   message?: string
   /** The one thing offered next, when the caller knows better than the recovery ladder. */
   offer?: FallbackOffer

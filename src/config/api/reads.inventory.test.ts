@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CLIENT_PAGE_LIMIT } from './paginate'
 
-import { parseSource } from '@/test-support/source-ast'
+import { at, parseSource } from '@/test-support/source-ast'
 import { sourceFiles } from '@/test-support/source-tree'
 
 // The rule this enforces is in `docs/rules/data-layer.md` ("SahajCloud query rules"): a client read
@@ -217,12 +217,6 @@ const constantIn = (path: string, name: string): number | undefined => {
   const sourceFile = binding && fileOf(binding.module)
 
   return sourceFile ? constantsByFile.get(sourceFile)?.get(binding.imported) : undefined
-}
-
-const at = (source: ts.SourceFile, node: ts.Node, label: string): string => {
-  const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
-
-  return `${source.fileName}:${line + 1} ${label}`
 }
 
 const optionsOf = (call: ts.CallExpression): ts.ObjectLiteralExpression | undefined => {
