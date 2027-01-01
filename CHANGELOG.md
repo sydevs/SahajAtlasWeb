@@ -1281,9 +1281,9 @@ no-referrer`.
   one column wide, the search field is drawn above the map, and a keyboard met the map's buttons
   and the map first, then the field above them. Tab now takes them in the order they are drawn.
   Beside the map, on a wide embed, nothing changes, and nothing is drawn differently at any width.
-  ⚠ Text typed into the field but not yet searched is cleared when the embed crosses between its
-  one-column and two-column layouts, such as a phone turned on its side. No parameter, origin or
-  CSP changes.
+  ⚠ When the embed crosses between its one-column and two-column layouts, such as a phone turned
+  on its side, the field keeps its text but loses keyboard focus. No parameter, origin or CSP
+  changes.
 
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
   is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.

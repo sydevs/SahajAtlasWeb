@@ -291,9 +291,9 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   renders into `InlineAbove` wherever a view puts it, and `NavRow` keeps only the view's own
   controls.
 - **In one column the place search comes before the map, in the DOM as on screen** (`InlineLead`,
-  `tests/browser/tab-order.spec.ts`). ⚠ Crossing the two layouts remounts the search's bands, and
-  text typed but not yet searched goes with it. One `InlineLead` per view, so its bands stay
-  adjacent siblings (`globals.css`).
+  `tests/browser/tab-order.spec.ts`). ⚠ Crossing the two layouts remounts the search's bands, so
+  state a band holds is lost there: `InlineLead` carries the typed text across (`useLeadDraft`),
+  and nothing else. One `InlineLead` per view, so its bands stay adjacent siblings (`globals.css`).
 - **The add-a-class flow is the inline column's view** (#147): it asks for a sheet to keep the
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the
