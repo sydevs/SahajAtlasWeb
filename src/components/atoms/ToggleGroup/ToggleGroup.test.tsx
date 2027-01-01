@@ -52,6 +52,17 @@ describe('ToggleGroup', () => {
     expect(days({ joined: true })).not.toContain('--sy-item-min:')
   })
 
+  it('reads the capped floor wherever it writes it, and a flat one where it does not', () => {
+    // The variable and the class that reads it are one variant's business: `proportional` alone
+    // must not emit a property no rule reads, and `joined` alone must not read one nothing sets.
+    const capped = 'pointer-coarse:min-w-[var(--sy-item-min,45px)]'
+
+    expect(classesOf(days({ joined: true, proportional: true }), 'Mo')).toContain(capped)
+    expect(classesOf(days({ proportional: true }), 'Mo')).toContain(capped)
+    expect(classesOf(days({ joined: true }), 'Mo')).toContain('pointer-coarse:min-w-[45px]')
+    expect(classesOf(days({ joined: true }), 'Mo')).not.toContain(capped)
+  })
+
   it('tints its resting items inside a field whose answer is in use', () => {
     const inField = (highlight: boolean) =>
       renderToStaticMarkup(

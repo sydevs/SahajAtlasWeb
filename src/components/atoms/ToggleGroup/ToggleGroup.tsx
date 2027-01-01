@@ -40,14 +40,19 @@ const toggleGroup = tv({
         // border's column, so a 44px item answers to 43 (#432). ⚠ The collapse runs on the END
         // edge so every item loses the same pixel — on the START edge the first item alone was
         // never pulled back over a neighbour, and in a grid no `min-w` returns it (#599).
-        item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[var(--sy-item-min,45px)]',
+        item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[45px]',
       },
     },
     /** Fills its row, each item as wide as its label plus an equal share of what is left. */
     proportional: {
       // ⚠ `shrink-0` keeps the label whole in a row short of room: centred, it runs into the item's
       // own padding, where a label that shrank by 0.01px would draw its "…" in Safari.
-      true: { root: 'flex', item: 'min-w-0 flex-auto [&>span]:shrink-0' },
+      // ⚠ The touch floor is `--sy-item-min`, set on the root below, rather than `joined`'s flat
+      // 45px: items sized by their labels need a floor the row can give every one of them.
+      true: {
+        root: 'flex',
+        item: 'min-w-0 flex-auto pointer-coarse:min-w-[var(--sy-item-min,45px)] [&>span]:shrink-0',
+      },
     },
     // An answered filter: tints the UNSELECTED items primary, and the chosen one keeps its solid
     // fill. Colour only, so nothing moves. It comes from the filter's field, never a prop.
@@ -161,9 +166,9 @@ export function ToggleGroup({
     disabled,
     id,
     onBlur,
-    // The touch floor of `joined`, until the row is too narrow to give every item one: held there,
-    // the items would overrun it. ⚠ 47px answers to 44: a chosen item on each side owns both
-    // shared borders, and an item of uneven width starts part-way into a pixel.
+    // The `proportional` touch floor, until the row is too narrow to give every item one: held
+    // there, the items would overrun it. ⚠ 47px answers to 44: a chosen item on each side owns
+    // both shared borders, and an item of uneven width starts part-way into a pixel.
     style: proportional
       ? ({ '--sy-item-min': `min(47px, 100% - ${46 * (options.length - 1)}px)` } as CSSProperties)
       : undefined,
