@@ -89,11 +89,7 @@ export function preferredLocale(
   requested: string | null | undefined,
   offered: readonly string[],
 ): string {
-  return (
-    matchLocale(requested, offered) ??
-    offered.find((locale) => locale.toLowerCase() === 'en') ??
-    'en'
-  )
+  return matchLocale(requested, offered) ?? 'en'
 }
 
 /** `preferredLocale`'s first three steps: the offered locale a request means, or none. */

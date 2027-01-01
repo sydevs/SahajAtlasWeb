@@ -82,10 +82,9 @@ describe('preferredLocale', () => {
     expect(preferredLocale('   ', available)).toBe('en')
   })
 
-  it('never invents a locale the set does not contain', () => {
-    // The set decides. `en` is only a safe floor because SahajCloud refuses to save a set
-    // without it — this asserts the function does not reach past what it was handed.
-    expect(available).toContain(preferredLocale('ru', available))
+  // A record saved before the field existed, or one an operator emptied.
+  it('falls back to English where nothing is published', () => {
+    expect(preferredLocale('de', [])).toBe('en')
   })
 })
 

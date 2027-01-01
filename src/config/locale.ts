@@ -45,7 +45,7 @@ export function resolveLocale(args: {
     matchLocale(fromPage, listed) ??
     matchLocale(htmlLang, listed) ??
     listed[0] ??
-    preferredLocale(null, offered)
+    'en'
   )
 }
 

@@ -6,15 +6,11 @@ import { KNOWN_LOCALES } from '@/config/a11y/a11y'
 import { atlasConfigQuery } from '@/config/api/fetch'
 
 /**
- * An operator's published locales, or English where the field is empty. Not a wish list: SahajCloud
- * refuses to save one there until its translations are published (sydevs/SahajCloud#705), so
- * `preferredLocale` narrows against it verbatim.
+ * An operator's published locales. Not a wish list: SahajCloud refuses to save one there until its
+ * translations are published (sydevs/SahajCloud#705), so `preferredLocale` narrows against it
+ * verbatim. None at all leaves the widget English.
  */
-const publishedIn = ({ availableLocales }: AtlasConfig): readonly string[] => {
-  const published = availableLocales?.filter((locale) => locale.trim() !== '')
-
-  return published?.length ? published : ['en']
-}
+const publishedIn = ({ availableLocales }: AtlasConfig): readonly string[] => availableLocales ?? []
 
 /**
  * The published locales, which are what the widget offers, or `null` until they are known.
