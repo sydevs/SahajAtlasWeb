@@ -61,7 +61,7 @@ const placeholders = (value: string) => placeholderNames(value).join()
 describe('the screen-reader files', () => {
   it('cover every locale SahajCloud defines, and nothing else', () => {
     expect(files.map(([locale]) => locale).sort()).toEqual(Object.keys(TRANSLATED).sort())
-    expect([...KNOWN_LOCALES].sort()).toEqual(['en', 'en-AU', ...Object.keys(TRANSLATED)].sort())
+    expect([...KNOWN_LOCALES].sort()).toEqual(['en', ...Object.keys(TRANSLATED)].sort())
   })
 
   it.each(files)('%s holds every English key and no other', (_locale, file) => {

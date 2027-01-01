@@ -313,7 +313,6 @@ const SHELL_PACKAGES = [
   'colord',
   'framer-motion',
   'i18next',
-  'i18next-browser-languagedetector',
   'lucide-react',
   'luxon',
   'react',

@@ -2,19 +2,19 @@
 // instance, `.storybook/i18n.ts`, so the single namespace and the Ruby-style `%{...}` delimiters —
 // shared with SahajCloud, which owns every string since #198 — cannot drift between the two.
 // SahajCloud's `src/lib/translations/translator.ts` and WeMeditateWeb's `lib/i18n/i18n.ts` read
-// them the same way. Keep this side-effect-free: Storybook imports it without the language detector.
+// them the same way. Keep this side-effect-free: Storybook builds an instance of its own from it.
 //
 // ⚠ **No `supportedLanguages` list here, which is the point of #198.** Which languages the widget
 // offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
 // compiled in here could only be stale; `preferredLocale` below narrows against the live set.
 import { DECLARED_ENGLISH } from './translations'
-import { EN_A11Y, KNOWN_LOCALES, withA11y } from './a11y/a11y'
+import { EN_A11Y, withA11y } from './a11y/a11y'
 
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 
 /**
- * The widget's language, as a link on the host page's own URL names it. Read, never written: the
- * detector below reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
+ * The widget's language, as a link on the host page's own URL names it. Read, never written:
+ * `resolveLocale` reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
  * parameter is always a host's or a sharer's statement. `hrefFor` and `pathHrefFor` preserve
  * parameters they do not own, so it survives every in-widget navigation and rides along in
  * anything the visitor copies.
@@ -24,43 +24,23 @@ import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
  */
 export const LOCALE_PARAM = 'locale'
 
-// `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget (issue #95): its
-// `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin — undeclared storage
-// on a domain that is not ours. So detection is spelled out and persists nothing; the host sets the
-// language per page load, and the client record's `locale` is not read (the ⚠ in `types/client.ts`).
 /**
  * The host page's declared language — `<html lang>`, the one declaration every CMS already sets.
  * **The widget's content should match the page it is embedded in**, so a Dutch site wants a Dutch
- * atlas whatever the visitor's browser prefers. It sits below the explicit `locale` on the script
- * URL or `?locale=` on the page, and above the browser, which is a guess about the visitor.
+ * atlas whatever the visitor's browser prefers.
  *
- * ⚠ **Deliberately NOT i18next's built-in `htmlTag` detector**, which would read our OWN shell: the
- * standalone build is `<html class="sy-atlas" lang="en">`, a placeholder describing nothing, so the
- * built-in would pin every standalone visitor to English. The scope class is the discriminator, and
- * a host's page never carries it on `<html>`.
+ * ⚠ **Nothing for our OWN shell**: the standalone build is `<html class="sy-atlas" lang="en">`, a
+ * placeholder that would pin every standalone visitor to English. The scope class is the
+ * discriminator, and a host's page never carries it on `<html>`.
  */
-export const hostHtmlLangDetector = {
-  name: 'hostHtmlLang',
-  lookup: () => {
-    if (typeof document === 'undefined') return undefined
+export function hostHtmlLang(): string | undefined {
+  if (typeof document === 'undefined') return undefined
 
-    const root = document.documentElement
+  const root = document.documentElement
 
-    if (root.classList.contains(WIDGET_SCOPE_CLASS)) return undefined
+  if (root.classList.contains(WIDGET_SCOPE_CLASS)) return undefined
 
-    return root.getAttribute('lang')?.trim() || undefined
-  },
-}
-
-export const i18nDetectionOptions = {
-  order: ['querystring', 'hostHtmlLang', 'navigator'],
-  lookupQuerystring: LOCALE_PARAM,
-  caches: [],
-  // A tag SahajCloud does not define is English from the start, so no read is ever keyed on one:
-  // `sv`, a regional spelling, or i18next's own `cimode`, which would draw raw key names. A frame's
-  // `?locale=` may list languages (`en,fr`), and detection takes the first.
-  convertDetectedLanguage: (detected: string) =>
-    preferredLocale(localeList(detected)[0], KNOWN_LOCALES),
+  return root.getAttribute('lang')?.trim() || undefined
 }
 
 /**

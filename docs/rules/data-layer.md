@@ -111,7 +111,7 @@ replaced got wrong.
   keep its `true` literals.
 - Route every request through a custom `fetch` that runs **`applyRequestContext`**.
   It attaches `Authorization: clients API-Key <atlasAuth.apiKey>` to every call, and the
-  resolved i18next locale to one that names none.
+  widget's locale to one that names none.
 - Anything a host page may not send attaches through **`livePreview.decorateRequest`**,
   which `applyRequestContext` calls last. One field, not a list, so iteration order never
   becomes a contract. It holds exactly one decorator: the live-preview token header and

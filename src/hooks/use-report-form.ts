@@ -7,8 +7,8 @@ import { atlasConfigQuery } from '@/config/api/fetch'
 import { useLocale } from '@/hooks/use-locale'
 
 /**
- * The id of the authored form behind "Report an issue", or `null` when this atlas has none, warmed
- * at boot (`api.warmConfig`) and kept for the session, so a later CMS failure does not evict it.
+ * The id of the authored form behind "Report an issue", or `null` when this atlas has none, read
+ * at boot (`AppShell`) and kept for the session, so a later CMS failure does not evict it.
  * ⚠ **Unknown counts as none**: SahajCloud hides the report path on an empty field and refuses a
  * `contact` row naming no form, so an affordance on a config we could not read cannot succeed.
  */

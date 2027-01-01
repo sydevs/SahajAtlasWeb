@@ -954,10 +954,10 @@ const warmCaches = (locale: string): void => {
 }
 
 /**
- * These two warm the boot reads that decide what the viewer READS. They run beside `clients/me`,
- * from `App`'s mount effect and, in path mode, from `PathBoot`: PR #168 measured the difference —
- * warmed in parallel the config settled 1 ms after `clients/me`, serialized behind it the language
- * flipped in front of the viewer. Best-effort and idempotent, like `warmCaches`.
+ * These two warm the boot reads that decide what the viewer READS, for `PathBoot`, which waits on
+ * `clients/me` above the component that asks for them: PR #168 measured the difference — read in
+ * parallel the config settled 1 ms after `clients/me`, serialized behind it the language flipped in
+ * front of the viewer. Best-effort and idempotent, like `warmCaches`.
  */
 const warmConfig = (): void => {
   void queryClient.prefetchQuery(atlasConfigQuery()).catch(() => {})

@@ -154,10 +154,13 @@ test('a page stays in its language when the published languages cannot be read',
   lane,
 }) => {
   const reads = wholesaleReads(page)
+  const settled = rendered(page)
 
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 403, json: { errors: [] } })
-  await page.goto(`${hostPage('full-map.html')}?locale=de-DE`)
-  await rendered(page)
+  // No `locale` on the script: the page's own language is all there is to go on.
+  await withScriptParams(page, '', undefined, 'de-DE')
+  await page.goto(hostPage('full-map.html'))
+  await settled
 
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
   expect(reads.sorted()).toEqual([
@@ -165,22 +168,31 @@ test('a page stays in its language when the published languages cannot be read',
     '/api/globals/sy-atlas-translations?locale=de',
     '/api/regions?locale=de',
   ])
+  // SahajCloud is told the same, rather than to file a German page as an English one.
+  await expect(page.locator('html')).toHaveAttribute('data-sahaj-atlas-ready', /"locale":"de"/)
 })
 
-test('a page whose copy cannot be read shows its content in English too', async ({
+test('a page whose copy cannot be read is English throughout, until its language is picked again', async ({
   page,
   lane,
 }) => {
   const reads = wholesaleReads(page)
+  const settled = rendered(page)
+  const copyPath = '/globals/sy-atlas-translations'
 
-  await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
-  await lane.answerSahajCloud('/globals/sy-atlas-translations', {
-    status: 403,
-    json: { errors: [] },
-  })
-  await page.goto(`${hostPage('full-map.html')}?locale=de`)
-  await rendered(page)
+  await lane.answerSahajCloud(copyPath, { status: 403, json: { errors: [] } })
+  await open(page, lane, 'en,fr,de', 'de')
+  await settled
 
+  const button = languageButton(widget(page))
+
+  await expect(button).toHaveText(/EN$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'en')
   await expect.poll(reads.sorted).toContain('/api/events/geojson?locale=en')
+
+  await lane.answerSahajCloud(copyPath, { status: 200, json: sahajCloud.translations })
+  await button.click()
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  await expect(button).toHaveText(/DE$/)
+  await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
 })

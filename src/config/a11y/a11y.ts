@@ -44,13 +44,15 @@ const LOCALE_FILES = import.meta.glob<TranslationTree>(
 )
 
 /**
- * Every locale SahajCloud defines, published or not, read off the files above. It settles how a
- * tag is SPELLED (`de-DE` → `de`, `pt` → `pt-BR`) before the published locales are known. Which
- * of them the widget offers stays the operator's choice (`hooks/use-available-locales.ts`).
+ * Every locale with strings of its own, which is every one SahajCloud defines but `en-AU`. It
+ * stands in for the published locales until they are known, so a tag settles on its spelling
+ * (`de-DE` → `de`, `pt` → `pt-BR`) before the first read.
+ *
+ * ⚠ **A stand-in, never a limit** (#198): once the published locales are known they alone decide
+ * (`hooks/use-available-locales.ts`), so an operator's new language needs no release of this repo.
  */
 export const KNOWN_LOCALES: readonly string[] = [
   'en',
-  'en-AU',
   ...Object.keys(LOCALE_FILES).map((path) => path.replace(/^\.\/|\.json$/g, '')),
 ]
 
@@ -59,8 +61,8 @@ export const KNOWN_LOCALES: readonly string[] = [
  * key a file lacks falls back to it through i18next's `fallbackLng`.
  *
  * ⚠ **An exact filename is the whole lookup, with no base-tag narrowing.** `preferredLocale`
- * already resolved the tag against the offered set before this is reached
- * (`config/i18n-options.ts`), and every offered locale has a file (`a11y.test.ts`).
+ * already resolved the tag before this is reached (`config/i18n-options.ts`), and every locale
+ * SahajCloud defines has a file (`a11y.test.ts`).
  */
 export async function loadA11yStrings(locale: string): Promise<TranslationTree> {
   return LOCALE_FILES[`./${locale}.json`]?.() ?? EN_A11Y

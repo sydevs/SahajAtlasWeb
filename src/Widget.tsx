@@ -105,10 +105,10 @@ function PathBoot({ apiKey }: { apiKey: string }) {
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
   const [resolved, setResolved] = useState<PathAnswer>()
 
-  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This component reads
-  // `clients/me` above `App`, so the whole widget waits on that request before `App`'s own warm-up
-  // effect exists, and the config and the translations would queue behind it instead of beside it —
-  // the serialized order PR #168 measured as a visible language flip.
+  // ⚠ **Path mode warms the language reads HERE** (#198). This component reads `clients/me` above
+  // `App`, so the whole widget waits on that request before `AppShell` can ask for either, and the
+  // config and the translations would queue behind it instead of beside it — the serialized order
+  // PR #168 measured as a visible language flip.
   useEffect(() => {
     if (!apiKey) return
 
@@ -317,7 +317,7 @@ function Atlas({
   const { node: themeRoot, adopt: adoptThemeRoot } =
     usePublishedNode<HTMLDivElement>(publishThemeRoot)
   const { node: layer, adopt: adoptLayer } = usePublishedNode<HTMLDivElement>(publishLayer)
-  const { locale: activeLocale, t } = useLocale()
+  const { locale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to attest (#153) —
   // not `config.routing`, which is the shape somebody ASKED for and a path embed does not always
@@ -345,8 +345,8 @@ function Atlas({
       // entirely when it does.
       aria-label={t('countries.title')}
       className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(config.theme))}`}
-      dir={i18n.dir(activeLocale)}
-      lang={activeLocale}
+      dir={i18n.dir(locale)}
+      lang={locale}
       role="region"
       style={{ display: 'contents' }}
       translate="no"

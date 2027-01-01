@@ -1271,6 +1271,9 @@ no-referrer`.
 
 ### Fixed
 
+- **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
+  is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.
+
 - **Greek and Kannada text is in the widget's own typeface.** ([#763]) A visitor reading the atlas
   in Greek or Kannada saw it in their system sans: the self-hosted faces carried no glyph for
   either script. Each script now has a face of its own, served from the widget's origin like the
@@ -2321,8 +2324,8 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
 [#749]: https://github.com/sydevs/SahajAtlasWeb/pull/749
-[#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
 [#759]: https://github.com/sydevs/SahajAtlasWeb/pull/759
 [#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
 [#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
+[#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768

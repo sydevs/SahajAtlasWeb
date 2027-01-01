@@ -21,8 +21,8 @@ import { EventDocSchema } from '@/types'
 import de from '@/config/a11y/de.json'
 
 // This mocks `@payloadcms/sdk` at the boundary: the `PayloadSDK` constructor returns a stub whose
-// `find`, `findByID` and `request` are what the fetchers call. It also mocks i18n, so importing the
-// client boots neither the real HTTP backend nor the language detector.
+// `find`, `findByID` and `request` are what the fetchers call. It also mocks i18n, so the widget's
+// locale is this spec's own.
 // `vi.hoisted` runs before the hoisted `vi.mock` factory, so `sdk` is already spied at construction.
 const sdk = vi.hoisted(() => ({
   find: vi.fn(),

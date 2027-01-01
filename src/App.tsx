@@ -45,7 +45,7 @@ import '@/config/i18n'
 import i18n from '@/config/i18n'
 import { applyLocale, pageLocale, requestedLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
-import { hostHtmlLangDetector } from '@/config/i18n-options'
+import { hostHtmlLang } from '@/config/i18n-options'
 import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
@@ -140,18 +140,11 @@ export default function App({
   const hasMap = surface !== 'no-map'
   const inline = surface !== 'expanded'
 
-  // Warms the boot reads beside `clients/me`, which the tree suspends on, so neither the region and
-  // map data nor the copy queues behind it. PR #168 measured the copy's half: warmed in parallel, the
-  // config settled 1 ms after `clients/me`; serialized, the widget changed language in front of the
-  // viewer. `PathBoot` in `Widget.tsx` fires the last pair itself, reading the record above this
-  // component. Fire-and-forget and idempotent; `AppShell` still performs the real reads. Not in the
-  // lazy interface chunk, because the PARALLELISM is the point.
+  // Warms the feed and the region tree, which the views ask for only once their lazy chunk and the
+  // client record are in, so neither queues behind those two. Fire-and-forget and idempotent: the
+  // views still perform the real reads. `AppShell` asks for the config and the copy as it mounts.
   useEffect(() => {
-    if (!apiKey) return
-
-    api.warmCaches(activeLocale())
-    api.warmConfig()
-    api.warmTranslations(activeLocale())
+    if (apiKey) api.warmCaches(activeLocale())
   }, [apiKey])
 
   return (
@@ -269,7 +262,7 @@ function AppShell({
     pageLocale({
       hostLocale: embed.config.locale,
       offered: published,
-      htmlLang: hostHtmlLangDetector.lookup(),
+      htmlLang: hostHtmlLang(),
     })
 
   /**
@@ -297,19 +290,18 @@ function AppShell({
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
   // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  // Subscribed to, not read: a pick has to render this again for `requestedLocale` to see it.
-  useLocalePick((state) => state.picked)
-
-  const requested = requestedLocale(published)
+  const picked = useLocalePick((state) => state.picked)
+  // Asked when one of the two moves, never per render: a host rewriting its own `<html lang>` must
+  // not switch the widget at some later, unrelated moment.
+  const requested = useMemo(() => requestedLocale(published, picked), [published, picked])
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
-  // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
-  // (`useLocalePick`); this effect applies it. The first run brings the copy for the locale
-  // `startLocale` named; it runs again only if that language proves unpublished, or on a pick.
+  // A LAYOUT effect, so the switch is decided before paint. Keyed on the pick beside the answer, so
+  // picking the language whose copy failed to load asks for it again.
   useLayoutEffect(() => {
     void applyLocale(requested)
-  }, [requested])
+  }, [requested, picked])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and
@@ -328,8 +320,8 @@ function AppShell({
     <WidgetModeContext.Provider value={{ standalone, hasMap, linkable }}>
       {/* Standalone only. ⚠ **`lang`/`dir` on <html> are an OUTPUT here, not an input** — embedded,
           the host's `<html lang>` describes THEIR content and is evidence this widget reads
-          (`hostHtmlLangDetector`); here the document is ours, so WCAG 3.1.1 makes us replace
-          `index.html`'s `lang="en"`. No loop: the detector refuses our own scope class. */}
+          (`hostHtmlLang`); here the document is ours, so WCAG 3.1.1 makes us replace
+          `index.html`'s `lang="en"`. No loop: that read refuses our own scope class. */}
       {standalone && (
         <Helmet htmlAttributes={{ lang: locale, dir: i18n.dir(locale) }}>
           {/* The title for every view that names none; a view's own overrides it. On React 19

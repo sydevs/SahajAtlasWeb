@@ -112,7 +112,7 @@ paths:
 - **The declaration's English is the boot resource**, not a cache: `DECLARED_ENGLISH` is built
   from the `default`s by a pure function, i18next initialises from it synchronously, and every
   `t()` key's type derives from the same file. It is also what a viewer sees when a CMS read
-  fails, and the FLOOR under every bundle that succeeds: `applyBundle` merges deep, so a key the
+  fails, and the FLOOR under every bundle that succeeds: `applyLocale` merges deep, so a key the
   sync PR has not carried to SahajCloud yet renders English rather than its own dotted name
   (`locale.floor.test.ts`).
   ⚠ **Only the `default`s reach the bundle** (`scripts/bundle-translation-defaults.mjs`, whose
@@ -132,28 +132,31 @@ paths:
   frame, with the winner decided by effect ordering. So a pick moves the content and the copy
   together. `en` goes through the same path, which is what lets an English copy edit in the CMS
   reach a live widget with no deploy. A language whose copy cannot be read leaves the whole widget
-  in English, content included.
+  in English, content included, until the visitor picks it again.
   ⚠ **One writer is not one call at a time.** A visitor can pick twice inside one bundle's fetch,
   so a module-level generation counter in `locale.ts` makes the last CALL win rather than the last
   read to settle — keep any new await inside `applyLocale` behind that check.
 - **The published locales are `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
   published, so `preferredLocale` narrows against it verbatim.
-  Until that read lands, and if it fails, **`KNOWN_LOCALES`** (`config/a11y/a11y.ts`, every locale
-  SahajCloud defines) stands in, so `de-DE` is `de` from the start and an outage never turns a
-  German page English. ⚠ A language SahajCloud defines but has not published is the one case that
-  still changes: it opens in that language, then moves to English when the config lands.
+  Until that read lands, and if it fails, **`KNOWN_LOCALES`** stands in (`config/a11y/a11y.ts`, the
+  locales this repo holds strings for), so `de-DE` is `de` from the first read and an outage never
+  turns a German page English. ⚠ **A stand-in, never a limit** (#198): a language on only one of
+  the two lists moves when the config lands, and everything is read again in the other one. One
+  SahajCloud defines and has not published opens in that language, then turns English.
   ⚠ **Published translations are not a shipped typeface.** The widget draws a script only where
   `src/styles/fonts.ts` carries a face for it, and nothing here fails when one is offered without
   one — Greek and Kannada were offered unserved until #763 (`src/styles/fonts.test.ts`).
 - **`applyRequestContext` sets `?locale=` only when it is absent** (`src/config/api/client.ts`),
   so a request that names its own keeps it: the translations read, which is how the widget
   REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
-- **Detection persists nothing** (`i18nDetectionOptions`, `caches: []`). The library's defaults
-  would read cookies and localStorage, and write `i18nextLng` onto the HOST page's own origin —
-  undeclared storage on a domain that is not ours (#95). `?locale=cimode` is refused
-  (`convertDetectedLanguage`) — it is i18next's translator-debug pseudo-language, and a link
-  carrying it would render someone's embed as raw dotted key names.
+- **`resolveLocale` (`src/config/locale.ts`) is the whole of language detection**: the page's
+  `?locale=`, its `<html lang>` (`hostHtmlLang`), then the browser, or the host's own `locale` list
+  first. A `?locale=` naming a language nobody publishes falls through to the page's own, `cimode`
+  included — i18next's debug pseudo-language, which would render someone's embed as raw dotted key
+  names. ⚠ **Never add i18next's detector library** (#95): by default it reads cookies and
+  localStorage and writes `i18nextLng` onto the HOST page's own origin, undeclared storage on a
+  domain that is not ours.
 - **`preferredLocale` replaced `supportedLngs`** (`src/config/i18n-options.ts`): it narrows a
   requested tag against the runtime set, before the fetch, falling back through the base tag and
   a regional variant of it to English.
