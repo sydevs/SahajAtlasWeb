@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Monitor, Plus } from 'lucide-react'
 
@@ -194,7 +195,7 @@ export function DynamicEventsList({
 
 /** After a list that still shows some: "4 more classes in this area. Clear filters". */
 function HiddenByFilters({ count }: { count: number }) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const { clearFilters } = useSetFilters()
 
   return (

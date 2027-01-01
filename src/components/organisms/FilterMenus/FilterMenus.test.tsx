@@ -32,6 +32,7 @@ vi.mock('@/hooks/use-filters', () => ({
   useEventFilters: () => state.filters,
   useSetFilters: () => ({ setFilters() {}, clearFilters() {} }),
 }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks/use-locale', async () =>
   (await import('@/test-support/mock-locale')).mockLocale({
     t: ((key: string) => key) as TFunction,

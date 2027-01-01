@@ -1,8 +1,8 @@
 import { type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MapIcon } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
-import { useLocale } from '@/hooks/use-locale'
 
 /**
  * The room a list leaves at its foot while "Show map" floats over it, as `--sy-float-h`: the
@@ -29,7 +29,7 @@ export function ShowMapButton({
    */
   sticky?: boolean
 }) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const button = (
     <Button
       className={

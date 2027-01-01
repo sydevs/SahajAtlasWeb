@@ -222,7 +222,7 @@ export const useRootHeader = (): boolean => {
  * of a view that covers the map whole, the full-width calendar, whose map controls hide under it.
  */
 export function CloseMapButton({ variant }: { variant: ToolbarVariant }) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const { expanded, collapse } = useExpansion()
 
   if (!expanded) return null
