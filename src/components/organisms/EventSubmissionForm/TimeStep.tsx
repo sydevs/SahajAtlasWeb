@@ -108,9 +108,11 @@ export function TimeStep({
   return (
     <div className="flex flex-col gap-5">
       <InputField required label={t('submit.when.how_often')} name="submit-repeats">
+        {/* Sized by its labels, as the weekday row below is: equal thirds cut a long
+            `submit.when.weekly` the way equal sevenths cut a long day name. */}
         <ToggleGroup
           joined
-          className="grid grid-cols-3"
+          proportional
           options={REPEATS.map(({ value, key }) => ({ value, label: t(key) }))}
           size="md"
           type="single"
@@ -131,8 +133,7 @@ export function TimeStep({
               the name (WCAG 2.5.3); `title` keeps the full day within a pointer's reach. */}
           <ToggleGroup
             joined
-            className="grid grid-cols-7"
-            itemClassName="min-w-0 px-0"
+            proportional
             options={days.map((day) => {
               const index = WeekdaySchema.options.indexOf(day)
 

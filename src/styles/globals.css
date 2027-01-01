@@ -749,3 +749,28 @@ html.sy-atlas {
 .dark .mapboxgl-ctrl-attrib a {
   color: var(--gray-11);
 }
+
+/* Kannada hangs its second consonants under the line box (ಬೆಳಿಗ್ಗೆ), where `overflow: hidden` cuts
+   them. Plain rules after the utilities, not `@utility`: a second registration of Tailwind's own
+   names would reorder every class list that holds one. */
+
+/* `truncate` cuts only sideways. ⚠ One shorthand: a browser without `clip` drops it whole, and
+   keeps Tailwind's. */
+.truncate {
+  overflow: clip visible;
+}
+
+/* What `hidden` gave a flex item for free: `clip` makes no scroll container, so without this the
+   item would not shrink. `:where()` leaves a caller's own `min-w-*` in charge. */
+:where(.truncate) {
+  min-width: 0;
+}
+
+/* A clamped title needs `hidden`, so the padding moves the cut lower and the margin gives the room
+   back. ⚠ Kannada only: the strip it uncovers is where the next, hidden line draws its accents
+   (É, Å). ⚠ An enumeration, not a pattern: a clamp size written on an element and not named here
+   is uncompensated. A `[class*=]` match would hit the wrapper of a descendant clamp instead. */
+:is(.line-clamp-2, .line-clamp-3):lang(kn) {
+  margin-bottom: -0.12em;
+  padding-bottom: 0.12em;
+}
