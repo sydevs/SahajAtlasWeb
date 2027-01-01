@@ -65,15 +65,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **A country's outline stays a clean line when the map is zoomed out.** ([#771]) The soft glow round
-  every outline is gone, and a zoomed-out country is drawn with a simpler coast, so places with many
-  islands, such as western Scotland, no longer fill in. The tiniest islands have no line of their
-  own there; the exact coast returns as a visitor zooms in. The simpler coast is a few more
-  requests to `api.mapbox.com`, which the CSP already allows. ⚠ **Zoomed out, that line is no longer
-  the border the basemap draws**, which [#628] said it always was, and it is not the edge of the
-  fade either, which still follows the exact coast — so an island-heavy country can show the line,
-  the fade's edge and the basemap's border as three shapes a few pixels apart. From zoom 6 in, all
-  three agree again.
+- **A country's outline is a clean line, even when the map is zoomed out.** ([#771]) The soft glow
+  round every outline is gone, and a country is drawn with a simpler coast, so places with many
+  islands, such as western Scotland, no longer fill in. The simpler coast is a few more requests to
+  `api.mapbox.com`, which the CSP already allows. ⚠ **The line is no longer exactly the border the
+  basemap draws**, which [#628] said it was, nor the edge of the fade, which still follows the exact
+  coast: as a visitor zooms in, the line cuts across some small bays before it disappears.
 - **A country's or state's outline, and the fade round it, disappear as the map zooms in on a city.**
   ([#771]) Both are gone from zoom 10, on every page, so a state's simplified line no longer cuts
   across streets and water close in. A page that opens closer than that shows neither.
@@ -1080,7 +1077,7 @@ no-referrer`.
   visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
   a venue or a class shows no outline. The country outline is a Mapbox tileset read from
   `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again,
-  and [#771] narrows "the border the map already draws" to zoom 6 and in.
+  and [#771] draws a country's line from a simpler coast than that border.
 
 - **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor

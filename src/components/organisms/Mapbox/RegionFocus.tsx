@@ -48,10 +48,9 @@ export function RegionFocusLayers({ worldview }: { worldview: string }) {
       <Layer {...layers.country.water} />
       <Source id="focus-countries" type="vector" url={COUNTRY_TILESET}>
         <Layer {...layers.country.wash} />
-        <Layer {...layers.country.outline} />
       </Source>
-      <Source id="focus-countries-coarse" maxzoom={3} type="vector" url={COUNTRY_TILESET}>
-        <Layer {...layers.country.coarseOutline} />
+      <Source id="focus-countries-outline" maxzoom={4} type="vector" url={COUNTRY_TILESET}>
+        <Layer {...layers.country.outline} />
       </Source>
       <Source data={mask} id="focus-mask" type="geojson">
         <Layer {...layers.region.wash} />

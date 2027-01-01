@@ -305,9 +305,6 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
 /** Mapbox's free country polygons, readable by every account (Boundaries v4 is licensed). */
 export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
-/** From here in, the exact coast has room for its islets, and the coarse one would look angular. */
-const EXACT_COAST_ZOOM = 6
-
 /** Out to here every outline stays at its thinnest: a heavier line crowds a zoomed-out coast. */
 const THIN_OUTLINE_ZOOM = 6
 
@@ -350,7 +347,7 @@ const inWorldview = (worldview: string): ExpressionSpecification => [
 const outline = (
   brand: string,
   on: boolean,
-  layer: Pick<LayerProps, 'id' | 'source' | 'source-layer' | 'filter' | 'minzoom' | 'maxzoom'>,
+  layer: Pick<LayerProps, 'id' | 'source' | 'source-layer' | 'filter'>,
 ): LayerProps => ({
   type: 'line',
   ...layer,
@@ -365,11 +362,10 @@ const outline = (
 /**
  * The focus layers, in drawing order: the fade outside the place, then its outline. A country is
  * read from `COUNTRY_TILESET` (its own source, `focus-countries`), so its borders are the ones the
- * basemap draws in the visitor's worldview. Zoomed out, its outline comes instead from
- * `focus-countries-coarse`, the same tileset capped at zoom 3, so Mapbox's own generalised coast —
- * which has no tiny islets or inlets — is stretched over the closer zooms. A state is read from its
- * shape (`focus-shape`) and the world with that shape cut out (`focus-mask`). Every layer exists
- * whatever is focused, hidden when off.
+ * basemap draws in the visitor's worldview. Its outline comes from `focus-countries-outline`, the
+ * same tileset capped at zoom 4, so Mapbox's own generalised coast is stretched over the closer
+ * zooms. A state is read from its shape (`focus-shape`) and the world with that shape cut out
+ * (`focus-mask`). Every layer exists whatever is focused, hidden when off.
  */
 export const focusLayers = (
   palette: PaletteRoles,
@@ -381,11 +377,6 @@ export const focusLayers = (
   const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': untilClose(WASH[mode].opacity) }
   const country = focus.countryCode ?? ''
   const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
-  const own: ExpressionSpecification = [
-    'all',
-    inWorldview(worldview),
-    ['==', ['get', 'iso_3166_1'], country],
-  ]
 
   return {
     country: {
@@ -414,15 +405,8 @@ export const focusLayers = (
       outline: outline(brand, !!focus.countryCode, {
         id: 'focus-country-line',
         ...tiles,
-        filter: own,
-        minzoom: EXACT_COAST_ZOOM,
-      }),
-      coarseOutline: outline(brand, !!focus.countryCode, {
-        id: 'focus-country-coarse-line',
-        ...tiles,
-        source: 'focus-countries-coarse',
-        filter: own,
-        maxzoom: EXACT_COAST_ZOOM,
+        source: 'focus-countries-outline',
+        filter: ['all', inWorldview(worldview), ['==', ['get', 'iso_3166_1'], country]],
       }),
     },
     region: {
