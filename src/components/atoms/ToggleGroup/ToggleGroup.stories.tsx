@@ -30,9 +30,9 @@ export const Disabled: Story = { args: { disabled: true } }
 export const Invalid: Story = { args: { invalid: true, value: '' } }
 
 /**
- * Several choices at once: the add-a-class form's weekday picker, where any number of days can
- * be on, each named in full by its tooltip. Seven equal columns across the panel, since seven
- * pills at their natural width fall under the tap floor on a phone.
+ * Several choices at once: the weekday row of the filters and the add-a-class form, where any
+ * number of days can be on, each named in full by its tooltip. `proportional` gives each day the
+ * width its name needs, so Polish's "niedz." keeps its margins beside "pt.".
  */
 export const Weekdays: Story = {
   parameters: { frame: 'panel' },
@@ -40,12 +40,12 @@ export const Weekdays: Story = {
     'aria-label': 'Days',
     type: 'multiple',
     joined: true,
-    className: 'grid grid-cols-7',
-    itemClassName: 'min-w-0 px-0 pointer-coarse:min-w-0',
-    options: weekdayNames('en', 'short').map((day, index) => ({
+    proportional: true,
+    size: 'md',
+    options: weekdayNames('pl', 'short').map((day, index) => ({
       value: String(index + 1),
       label: day,
-      title: weekdayNames('en')[index],
+      title: weekdayNames('pl')[index],
     })),
     value: ['1', '3'],
   },

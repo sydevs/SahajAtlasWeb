@@ -43,6 +43,15 @@ describe('ToggleGroup', () => {
     expect(classesOf(days({ size: 'md' }), 'Mo')).not.toContain('h-8')
   })
 
+  it('fills its row by label width on request, under a touch floor its item count caps', () => {
+    const html = days({ joined: true, proportional: true })
+
+    expect(classesOf(html, 'Mo')).toEqual(expect.arrayContaining(['flex-auto', 'min-w-0']))
+    // Two items: 45px each, less the border they share, fit a row of 89px.
+    expect(html).toContain('--sy-item-min:min(45px, 100% - 44px)')
+    expect(days({ joined: true })).not.toContain('--sy-item-min:')
+  })
+
   it('tints its resting items inside a field whose answer is in use', () => {
     const inField = (highlight: boolean) =>
       renderToStaticMarkup(

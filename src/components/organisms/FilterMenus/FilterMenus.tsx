@@ -139,7 +139,9 @@ function FilterMenu({
         </Button>
       )}
     >
-      <div className="flex min-h-0 w-[320px] flex-col gap-5 overflow-y-auto rounded-lg bg-background p-4 text-foreground">
+      {/* As wide as its content asks, so a language with long day names widens the strip of seven
+          rather than cutting them. */}
+      <div className="flex min-h-0 max-w-md min-w-80 flex-col gap-5 overflow-y-auto rounded-lg bg-background p-4 text-foreground">
         {children}
       </div>
     </Popover>

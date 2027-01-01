@@ -107,6 +107,8 @@ type ChoicesProps = {
   hideCounts?: boolean
   /** Flush, as one segmented control, where a gap would take items under the 44px tap floor. */
   joined?: boolean
+  /** Items sized by their labels, for names some languages write much longer than others. */
+  proportional?: boolean
   className: string
   itemClassName?: string
 } & (
@@ -376,17 +378,13 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
     >
       {/* The abbreviation is the accessible name, not the full day: a name a viewer cannot see is
           one a speech-input viewer cannot say (WCAG 2.5.3). `title` keeps the full name in reach.
-          ⚠ Joined: seven gapped days measured 39px wide each at a 390px screen, under the 44px tap
-          floor (#432); flush, they keep it down to a 360px phone.
-          ⚠ A grid track, not a natural width, so the item's own 45px floor must go: at 390px the
-          track is 44.3px, a 45px item overruns it, and that overrun plus the `-ms-px` border
-          collapse hands two columns to its neighbour; the row claws back 4px of each gutter, so a
-        track clears 45 on a 360px phone. */}
+          ⚠ Joined: gaps would take seven days under the 44px tap floor (#432) on a 360px phone,
+          and the row takes back 4px of each gutter there, which the longest names need. */}
       <Choices
         hideCounts
         joined
-        className="-mx-1 grid grid-cols-7"
-        itemClassName="min-w-0 px-0 pointer-coarse:min-w-0"
+        proportional
+        className="-mx-1"
         options={weekdays.map((day) => ({
           value: String(day.value),
           label: day.label,
