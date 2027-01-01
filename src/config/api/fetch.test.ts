@@ -677,8 +677,7 @@ describe('getRegion (region-tree derivation)', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
-  // The boot language is applied after `clients/me` resolves, so the warm-up starts before it shows.
-  it('warms the country list from the boot language, before that language is showing', async () => {
+  it('warms the country list in the locale it is handed', async () => {
     mockBackend()
 
     api.warmCaches('kn')

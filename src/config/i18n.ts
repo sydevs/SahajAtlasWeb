@@ -16,7 +16,7 @@ i18n
     ...i18nSharedOptions,
     // The compiled copy's language, until `startLocale` names the widget's (`config/locale.ts`).
     // ⚠ Never i18next's detector library: it writes `i18nextLng` into the HOST page's storage
-    // unless told not to (#95), and puts an unmatched tag where every reader takes the locale from.
+    // unless told not to (#95), and sets `i18n.language` to a tag nothing has matched yet.
     lng: 'en',
     /**
      * ⚠ **There is no backend, and this is why `init` resolves synchronously.** The declared

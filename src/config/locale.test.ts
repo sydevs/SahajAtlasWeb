@@ -142,7 +142,8 @@ describe('resolveLocale', () => {
     expect(ask({})).toBe('fr')
   })
 
-  // `docs/embedding.md` promises it: a link naming a language nobody publishes is not English.
+  // `docs/embedding.md` promises it. `cimode` is i18next's debug language, which draws every string
+  // as its key.
   it.each(['zz', 'cimode'])('ignores a ?locale=%s nobody publishes', (tag) => {
     expect(ask({ search: `?locale=${tag}`, htmlLang: 'de' })).toBe('de')
     expect(ask({ search: `?locale=${tag}` })).toBe('fr')
@@ -201,7 +202,7 @@ describe('resolveLocale', () => {
 describe('startLocale and requestedLocale', () => {
   beforeEach(() => {
     vi.stubGlobal('window', { location: { search: '' } })
-    vi.stubGlobal('navigator', { languages: ['ru-RU', 'en'], language: 'ru-RU' })
+    vi.stubGlobal('navigator', { language: 'ru-RU' })
   })
 
   afterEach(() => {
@@ -229,7 +230,7 @@ describe('startLocale and requestedLocale', () => {
     expect(switches()).toEqual(['fr'])
   })
 
-  it("is the browser's first language where the page names none", () => {
+  it("is the browser's language where the page names none", () => {
     startLocale()
 
     expect(switches()).toEqual(['ru'])
@@ -237,17 +238,10 @@ describe('startLocale and requestedLocale', () => {
 
   // An operator's new language needs no release of this repo (#198).
   it('takes up a published language this build has never heard of', () => {
-    vi.stubGlobal('navigator', { languages: ['sv-SE'] })
+    vi.stubGlobal('navigator', { language: 'sv-SE' })
 
     expect(requestedLocale(null, null)).toBe('en')
     expect(requestedLocale(['en', 'sv'], null)).toBe('sv')
-  })
-
-  // An older webview has `navigator` but no `languages`.
-  it('reads the one language an older webview names', () => {
-    vi.stubGlobal('navigator', { language: 'de-DE' })
-
-    expect(requestedLocale(null, null)).toBe('de')
   })
 })
 

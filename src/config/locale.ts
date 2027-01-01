@@ -16,20 +16,12 @@ import { useLocalePick } from './store'
 import { reportInternalError } from '@/lib/report'
 
 /**
- * A host list's language: the page's `?locale=`, then its `<html lang>`, each only if listed, else
- * the first listed. The browser is not asked: a host that lists its languages has chosen them.
- */
-const listedChoice = (
-  listed: readonly string[],
-  pageLocale: string | null | undefined,
-  htmlLang: string | null | undefined,
-) => matchLocale(pageLocale, listed) ?? matchLocale(htmlLang, listed) ?? listed[0]
-
-/**
- * The widget's locale, out of `offered`. With a host `locale` list: a visitor's pick, then
- * `listedChoice`, over the listed locales that are offered. Without one: the page's `?locale=`
- * where it is offered, then its `<html lang>`, or the browser's language where it declares none.
- * English where that is not offered.
+ * The widget's locale, out of `offered`, and English where nothing below is offered.
+ *
+ * Without a host `locale`: the page's `?locale=` where it is offered, then its `<html lang>`, or
+ * the browser's language where it declares none. With one: a visitor's pick, the page's `?locale=`,
+ * then its `<html lang>`, each only if listed, else the first listed. The browser is not asked
+ * there: a host that lists its languages has chosen them.
  */
 export function resolveLocale(args: {
   hostLocale: string | null | undefined
@@ -50,7 +42,9 @@ export function resolveLocale(args: {
 
   return (
     matchLocale(args.picked, listed) ??
-    listedChoice(listed, fromPage, htmlLang) ??
+    matchLocale(fromPage, listed) ??
+    matchLocale(htmlLang, listed) ??
+    listed[0] ??
     preferredLocale(null, offered)
   )
 }
@@ -70,27 +64,19 @@ export const requestedLocale = (
     offered: published ?? KNOWN_LOCALES,
     picked,
     htmlLang: hostHtmlLang(),
-    // An older webview has `navigator` but no `languages`.
-    browserLang: navigator.languages?.[0] ?? navigator.language,
+    browserLang: navigator.language,
   })
 
 /**
- * The page's own language, which the widget reports and SahajCloud files the page under: the host
- * list's choice with no page `?locale=` or pick, else `<html lang>`, so every visitor and the
- * nightly check name the same one (sydevs/SahajCloud#1456).
+ * The page's own language, which the widget reports and SahajCloud files the page under: the same
+ * answer with nothing of the visitor's in it, so every visitor and the nightly check name the same
+ * one (sydevs/SahajCloud#1456).
  */
-export function pageLocale(args: {
+export const pageLocale = (args: {
   hostLocale: string | null | undefined
   offered: readonly string[]
   htmlLang: string | null | undefined
-}): string {
-  const list = localeList(args.hostLocale)
-  const own = list.length
-    ? (listedChoice(listedLocales(list, args.offered), null, args.htmlLang) ?? list[0])
-    : args.htmlLang
-
-  return preferredLocale(own, args.offered)
-}
+}): string => resolveLocale({ ...args, search: '', picked: null, browserLang: undefined })
 
 /**
  * ⚠ **One writer is not one call at a time**, which is what this counter is for. A pick, or a
@@ -130,9 +116,8 @@ export async function applyLocale(locale: string) {
 
     if (request !== generation) return
 
-    // `deep` and `overwrite` are both true: a CMS bundle REPLACES what is held for that locale
-    // rather than merging under it. For `en` that is the point — the snapshot is a floor, and a key
-    // the CMS has since reworded must win over the copy compiled in at build time.
+    // Deep and overwriting, which only English needs: SahajCloud's wording wins, and the compiled
+    // copy stays under any key it lacks.
     i18n.addResourceBundle(locale, 'translation', bundle, true, true)
     await i18n.changeLanguage(locale)
   } catch (error) {

@@ -10,12 +10,13 @@ import { createActor } from 'xstate'
 import App, { RootBoundary } from './App'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
-import api, { clientQuery } from './config/api'
+import { clientQuery } from './config/api'
 import embed from './config/embed'
 import { surfaceOf } from './config/mode'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
 import { activeLocale } from './config/api/client'
+import { atlasConfigQuery, translationsQuery } from './config/api/fetch'
 import { startLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
@@ -112,8 +113,8 @@ function PathBoot({ apiKey }: { apiKey: string }) {
   useEffect(() => {
     if (!apiKey) return
 
-    api.warmConfig()
-    api.warmTranslations(activeLocale())
+    void queryClient.prefetchQuery(atlasConfigQuery())
+    void queryClient.prefetchQuery(translationsQuery(activeLocale()))
   }, [apiKey])
 
   useEffect(() => {
@@ -242,10 +243,6 @@ function Atlas({
   // before this element exists, and there is nothing for the element to observe —
   // see that module for why it is not a prop.
   const { config } = embed
-
-  // NB: `startLocale` named the locale before this first rendered (`connectedCallback`), and App's
-  // AppShell effect makes every later switch. Do not call i18n.changeLanguage here in the render
-  // body — it re-fired on every render before, racing the effect's own switch.
 
   // Where the widget boots, and whether its route reaches the URL — decided ONCE, on the first
   // render. Guarded to a ref, because the widget re-renders reactively (a locale change), and
@@ -478,7 +475,7 @@ class SahajAtlasElement extends AtlasElementBase {
 
     // Before the first render too: `auto` reads the host's background behind this element.
     setThemeHost(this)
-    // And so does the locale: every query key, date and `lang` below is written in it.
+    // And the locale, which every query key, date and `lang` below reads.
     startLocale()
     super.connectedCallback()
   }

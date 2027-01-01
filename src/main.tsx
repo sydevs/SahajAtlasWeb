@@ -43,8 +43,8 @@ if (!atlasAuth.apiKey) {
 initTheme(themeSetting(searchParams.get('theme')))
 
 // The frame URL takes `locale` as the script does, list included (`locale=en,fr`). Here the page's
-// `?locale=` and the host's `locale` are one parameter, so a list is both, and `listedChoice`
-// treats a list's own spelling as no `?locale=` at all.
+// `?locale=` and the host's `locale` are one parameter, so a list is both, and `resolveLocale`
+// reads a list's own spelling as no `?locale=` at all.
 embed.config = { ...embed.config, locale: searchParams.get('locale') || undefined }
 startLocale()
 

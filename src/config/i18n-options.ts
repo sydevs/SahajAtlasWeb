@@ -84,8 +84,6 @@ export const i18nSharedOptions = {
  * (a `de-DE` browser wants the `de` bundle); 3. a regional variant of it (`pt` gets `pt-BR` where
  * that is the only Portuguese published, which beats English); 4. English, which SahajCloud
  * refuses to save an `availableLocales` without, so it is a floor rather than a hope.
- *
- * Pure, so `use-available-locales.ts` stays the only place deciding what the set IS.
  */
 export function preferredLocale(
   requested: string | null | undefined,

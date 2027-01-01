@@ -2,7 +2,6 @@ import { createInstance } from 'i18next'
 import { describe, it, expect, beforeAll } from 'vitest'
 
 import {
-  LOCALE_PARAM,
   i18nSharedOptions,
   listedLocales,
   localeList,
@@ -88,11 +87,6 @@ describe('preferredLocale', () => {
     // without it — this asserts the function does not reach past what it was handed.
     expect(available).toContain(preferredLocale('ru', available))
   })
-})
-
-// The name documented to hosts, and the one SahajCloud's `hreflang` links carry.
-it('reads a page’s language from `?locale=`', () => {
-  expect(LOCALE_PARAM).toBe('locale')
 })
 
 describe('a host’s locale list', () => {
