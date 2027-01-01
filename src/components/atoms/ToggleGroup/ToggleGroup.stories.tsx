@@ -53,14 +53,15 @@ export const Weekdays: Story = {
 
 /**
  * One choice drawn as a single segmented bar: the add-a-class form's "How often?" and the
- * calendar's Month and Week switch. `joined` merges the items into one bar.
+ * calendar's Month and Week switch. `joined` merges the items into one bar, and `proportional`
+ * keeps the longest answer whole rather than cutting it to an equal share.
  */
 export const Segmented: Story = {
   args: {
     'aria-label': 'How often?',
     joined: true,
+    proportional: true,
     size: 'md',
-    className: 'grid grid-cols-3',
     options: [
       { value: 'weekly', label: 'Every week' },
       { value: 'monthly', label: 'Every month' },
