@@ -320,6 +320,20 @@ const WASH: Record<ThemeMode, { color: string; opacity: number }> = {
   dark: { color: '#0b0b0b', opacity: 0.45 },
 }
 
+/** Where a place's outline and fade are gone: past it the map shows a city, not the place. */
+const FOCUS_END_ZOOM = 10
+
+/** Full strength until one zoom before `FOCUS_END_ZOOM`, then out. */
+const untilClose = (opacity: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  FOCUS_END_ZOOM - 1,
+  opacity,
+  FOCUS_END_ZOOM,
+  0,
+]
+
 const shown = (on: boolean) => ({ visibility: on ? 'visible' : 'none' }) as const
 
 /** The map's own copy of each country: the tileset holds one per worldview that draws it apart. */
@@ -344,6 +358,7 @@ const outline = (
   paint: {
     'line-color': brand,
     'line-width': ['interpolate', ['linear'], ['zoom'], THIN_OUTLINE_ZOOM, 1.75, 9, 2.5],
+    'line-opacity': untilClose(1),
   },
 })
 
@@ -363,7 +378,7 @@ export const focusLayers = (
   focus: { countryCode: string | null; shape: boolean },
 ) => {
   const brand = brandSolid(palette, mode)
-  const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': WASH[mode].opacity }
+  const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': untilClose(WASH[mode].opacity) }
   const country = focus.countryCode ?? ''
   const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
   const own: ExpressionSpecification = [

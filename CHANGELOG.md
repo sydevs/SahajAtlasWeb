@@ -74,6 +74,9 @@ cover everything a host would notice since the widget was first deployed.
   fade either, which still follows the exact coast — so an island-heavy country can show the line,
   the fade's edge and the basemap's border as three shapes a few pixels apart. From zoom 6 in, all
   three agree again.
+- **A country's or state's outline, and the fade round it, disappear as the map zooms in on a city.**
+  ([#771]) Both are gone from zoom 10, on every page, so a state's simplified line no longer cuts
+  across streets and water close in. A page that opens closer than that shows neither.
 
 - **A page in a language other than English fetches its classes, places and copy once, not twice.**
   ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and

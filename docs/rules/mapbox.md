@@ -436,6 +436,10 @@ venue or a class.
   `getRegion` starts that read and does not wait for it, so the outline can land after the list.
   `lib/region-shape.ts` owns the wash and what a place's page fits (`regionFrame`): only a
   country's fits its shape, so a state's outline can run off the map.
+- **The outline and the fade both go as the map comes close, at one zoom for every place**
+  (`FOCUS_END_ZOOM`; owner decision 2027-01-01). A state's shape is too coarse for a street map, and
+  the fade's edge is the same shape, so neither outlasts the other. A page that opens closer than
+  that, such as Andorra's, opens without them.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
   nothing is focused, for the reason the ring's source is (above).
 
