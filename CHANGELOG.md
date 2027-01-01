@@ -1277,6 +1277,14 @@ no-referrer`.
 
 ### Fixed
 
+- **On a narrow embed, Tab reaches the place search before the map.** ([#770]) Where the atlas is
+  one column wide, the search field is drawn above the map, and a keyboard met the map's buttons
+  and the map first, then the field above them. Tab now takes them in the order they are drawn.
+  Beside the map, on a wide embed, nothing changes, and nothing is drawn differently at any width.
+  ⚠ Text typed into the field but not yet searched is cleared when the embed crosses between its
+  one-column and two-column layouts, such as a phone turned on its side. No parameter, origin or
+  CSP changes.
+
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
   is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.
 
@@ -2336,3 +2344,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
+[#770]: https://github.com/sydevs/SahajAtlasWeb/pull/770
