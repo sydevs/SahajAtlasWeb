@@ -275,17 +275,17 @@ export const hoveredAreaLayer: SymbolLayerProps = {
 }
 
 /**
- * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
- * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on screen shows
- * whether its color is right — the node lane asserts it instead.
- */
-/**
- * The brand line colour the two brand-coloured line layers share. Step 9 stays visible on both
+ * The brand line colour every brand-coloured line layer shares. Step 9 stays visible on both
  * basemaps: it caps its lightness in light mode and floors it in dark.
  */
 const brandSolid = (palette: PaletteRoles, mode: ThemeMode) =>
   scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
 
+/**
+ * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
+ * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on screen shows
+ * whether its color is right — the node lane asserts it instead.
+ */
 export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps => ({
   id: LAYER_IDS.bounds,
   type: 'line',
@@ -305,6 +305,9 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
 /** Mapbox's free country polygons, readable by every account (Boundaries v4 is licensed). */
 export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
+/** Out to here every outline stays at its thinnest: a heavier line crowds a zoomed-out coast. */
+const THIN_OUTLINE_ZOOM = 6
+
 /**
  * How strongly the map outside the focused place fades. A wash lightens and greys what is under it,
  * which reads as faded: Mapbox GL has no per-area saturation for a vector basemap.
@@ -313,6 +316,20 @@ const WASH: Record<ThemeMode, { color: string; opacity: number }> = {
   light: { color: '#ffffff', opacity: 0.5 },
   dark: { color: '#0b0b0b', opacity: 0.45 },
 }
+
+/** Where a place's outline and fade are gone: past it the map shows a city, not the place. */
+const FOCUS_END_ZOOM = 10
+
+/** Full strength until one zoom before `FOCUS_END_ZOOM`, then out. */
+const untilClose = (opacity: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  FOCUS_END_ZOOM - 1,
+  opacity,
+  FOCUS_END_ZOOM,
+  0,
+]
 
 const shown = (on: boolean) => ({ visibility: on ? 'visible' : 'none' }) as const
 
@@ -323,36 +340,32 @@ const inWorldview = (worldview: string): ExpressionSpecification => [
   ['in', worldview, ['get', 'worldview']],
 ]
 
+/**
+ * ⚠ One plain line, with no blurred second one: a coast of small islands draws so many lines so
+ * close together that a blur merges them into a blob.
+ */
 const outline = (
   brand: string,
   on: boolean,
-  source: Pick<LayerProps, 'source' | 'source-layer' | 'filter'>,
-  id: string,
-): LayerProps[] => [
-  {
-    id: `${id}-glow`,
-    type: 'line',
-    ...source,
-    layout: { ...shown(on), 'line-join': 'round' },
-    paint: { 'line-color': brand, 'line-width': 8, 'line-blur': 4, 'line-opacity': 0.25 },
-  } as LayerProps,
-  {
-    id: `${id}-line`,
-    type: 'line',
-    ...source,
-    layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
-    paint: {
-      'line-color': brand,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 8, 2.5],
-    },
-  } as LayerProps,
-]
+  layer: Pick<LayerProps, 'id' | 'source' | 'source-layer' | 'filter'>,
+): LayerProps => ({
+  type: 'line',
+  ...layer,
+  layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
+  paint: {
+    'line-color': brand,
+    'line-width': ['interpolate', ['linear'], ['zoom'], THIN_OUTLINE_ZOOM, 1.75, 9, 2.5],
+    'line-opacity': untilClose(1),
+  },
+})
 
 /**
  * The focus layers, in drawing order: the fade outside the place, then its outline. A country is
  * read from `COUNTRY_TILESET` (its own source, `focus-countries`), so its borders are the ones the
- * basemap draws in the visitor's worldview; a state from its shape (`focus-shape`) and the world
- * with that shape cut out (`focus-mask`). Every layer exists whatever is focused, hidden when off.
+ * basemap draws in the visitor's worldview. Its outline comes from `focus-countries-outline`, the
+ * same tileset capped at zoom 4, so Mapbox's own generalised coast is stretched over the closer
+ * zooms. A state is read from its shape (`focus-shape`) and the world with that shape cut out
+ * (`focus-mask`). Every layer exists whatever is focused, hidden when off.
  */
 export const focusLayers = (
   palette: PaletteRoles,
@@ -361,7 +374,7 @@ export const focusLayers = (
   focus: { countryCode: string | null; shape: boolean },
 ) => {
   const brand = brandSolid(palette, mode)
-  const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': WASH[mode].opacity }
+  const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': untilClose(WASH[mode].opacity) }
   const country = focus.countryCode ?? ''
   const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
 
@@ -389,15 +402,12 @@ export const focusLayers = (
         layout: shown(!!focus.countryCode),
         paint: wash,
       } as LayerProps,
-      outline: outline(
-        brand,
-        !!focus.countryCode,
-        {
-          ...tiles,
-          filter: ['all', inWorldview(worldview), ['==', ['get', 'iso_3166_1'], country]],
-        },
-        'focus-country',
-      ),
+      outline: outline(brand, !!focus.countryCode, {
+        id: 'focus-country-line',
+        ...tiles,
+        source: 'focus-countries-outline',
+        filter: ['all', inWorldview(worldview), ['==', ['get', 'iso_3166_1'], country]],
+      }),
     },
     region: {
       wash: {
@@ -407,7 +417,7 @@ export const focusLayers = (
         layout: shown(focus.shape),
         paint: wash,
       } as LayerProps,
-      outline: outline(brand, focus.shape, { source: 'focus-shape' }, 'focus-region'),
+      outline: outline(brand, focus.shape, { id: 'focus-region-line', source: 'focus-shape' }),
     },
   }
 }
