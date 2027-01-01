@@ -69,7 +69,11 @@ cover everything a host would notice since the widget was first deployed.
   every outline is gone, and a zoomed-out country is drawn with a simpler coast, so places with many
   islands, such as western Scotland, no longer fill in. The tiniest islands have no line of their
   own there; the exact coast returns as a visitor zooms in. The simpler coast is a few more
-  requests to `api.mapbox.com`, which the CSP already allows.
+  requests to `api.mapbox.com`, which the CSP already allows. ⚠ **Zoomed out, that line is no longer
+  the border the basemap draws**, which [#628] said it always was, and it is not the edge of the
+  fade either, which still follows the exact coast — so an island-heavy country can show the line,
+  the fade's edge and the basemap's border as three shapes a few pixels apart. From zoom 6 in, all
+  three agree again.
 
 - **A page in a language other than English fetches its classes, places and copy once, not twice.**
   ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and
@@ -1072,7 +1076,8 @@ no-referrer`.
   land rather than only its classes. A country's line is the border the map already draws for the
   visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
   a venue or a class shows no outline. The country outline is a Mapbox tileset read from
-  `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again.
+  `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again,
+  and [#771] narrows "the border the map already draws" to zoom 6 and in.
 
 - **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor
