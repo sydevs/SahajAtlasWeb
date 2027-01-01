@@ -287,14 +287,14 @@ function AppShell({
       })
   }, [clientLoaded, routing, prefix, ownLocale, standalone, client?.type])
 
-  // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
-  // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
-  // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
   // ⚠ The whole state, not `picked`: each pick is a new object, so picking a language again asks
   // again for a copy that failed to load.
   const pick = useLocalePick()
-  // Asked when one of the two moves, never per render: a host rewriting its own `<html lang>` must
-  // not switch the widget at some later, unrelated moment.
+
+  // ⚠ **The client record's `locale` is deliberately NOT read**: the widget's language should match
+  // the page it is embedded in, and `<html lang>` says that per page. Asked when the published
+  // languages land or a visitor picks, never per render: a host rewriting its own `<html lang>`
+  // must not switch the widget at some later, unrelated moment.
   const requested = useMemo(() => requestedLocale(published, pick.picked), [published, pick])
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
