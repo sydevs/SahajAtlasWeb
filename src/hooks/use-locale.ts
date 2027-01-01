@@ -2,13 +2,12 @@
 // This version reworks it to track i18next's active language reactively. See #35.
 // So every consumer relocalizes together on a language change.
 
-import type { Locale } from '@/types'
 import type { i18n as I18n } from 'i18next'
 
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { baseLanguage } from '@/lib/shape/locale'
+import { baseLanguage, localeOf } from '@/lib/shape/locale'
 import { browserRegion, regionalLocale } from '@/lib/time'
 
 // This holds one `Intl.DisplayNames` per locale and type, for the widget's lifetime.
@@ -61,7 +60,7 @@ export function useLocale() {
   // A language change re-renders every caller through `useTranslation`, so they relocalize together.
   // ⚠ Never `i18n.resolvedLanguage`, which stays English until the copy lands, a fetch later: every
   // query key reads this, so a German page would download the feed and the tree twice (#740).
-  const locale = (i18n.language || 'en') as Locale
+  const locale = localeOf(i18n.language)
   const languageNames = displayNames(locale, 'language')
   const regionNames = displayNames(locale, 'region')
 
