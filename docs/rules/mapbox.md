@@ -424,16 +424,25 @@ puts back the one its snapshot holds — so it follows the camera and never show
 venue or a class.
 
 - **A country is drawn from Mapbox's free country tileset** (`COUNTRY_TILESET`), filtered to the
-  map's worldview, so its outline is the border the basemap draws for that visitor — one shape
+  map's worldview, so its borders are the ones the basemap draws for that visitor — one shape
   path would draw a border contradicting the basemap's own underneath it. The tileset has no sea,
   so the sea and lakes fade from the basemap's own `composite` water layer.
+- ⚠ **A country's outline is a simpler coast than the basemap's, and every outline is one plain
+  line** (owner decision 2027-01-01). A blurred glow drew western Scotland as a solid blob, and the
+  exact coast looked fussy on sea lochs. The cost, accepted: close in, before `FOCUS_END_ZOOM`, the
+  line cuts some bays and sits off the basemap's own border.
 - **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
   read from Natural Earth by the place's ISO code), read apart from the tree, one place at a time.
   `getRegion` starts that read and does not wait for it, so the outline can land after the list.
   `lib/region-shape.ts` owns the wash and what a place's page fits (`regionFrame`): only a
   country's fits its shape, so a state's outline can run off the map.
+- **The outline and the fade both go as the map comes close, at one zoom for every place**
+  (`FOCUS_END_ZOOM`; owner decision 2027-01-01). A state's shape is too coarse for a street map, and
+  the fade's edge is the same shape, so neither outlasts the other. A page that opens closer than
+  that, such as Andorra's, opens without them.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
-  nothing is focused, for the reason the ring's source is (above).
+  nothing is focused, for the reason the ring's source is (above). Editing `RegionFocus.tsx` with the
+  page open remounts them over the pins, which then look half faded: reload the page.
 
 ## "Add a class" is a control of its own in the bottom right (#147)
 

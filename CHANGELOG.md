@@ -65,6 +65,16 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A country's outline is a clean line, even when the map is zoomed out.** ([#771]) The soft glow
+  round every outline is gone, and a country is drawn with a simpler coast, so places with many
+  islands, such as western Scotland, no longer fill in. The simpler coast is a few more requests to
+  `api.mapbox.com`, which the CSP already allows. ⚠ **The line is no longer exactly the border the
+  basemap draws**, which [#628] said it was, nor the edge of the fade, which still follows the exact
+  coast: as a visitor zooms in, the line cuts across some small bays before it disappears.
+- **A country's or state's outline, and the fade round it, disappear as the map zooms in on a city.**
+  ([#771]) Both are gone from zoom 10, on every page, so a state's simplified line no longer cuts
+  across streets and water close in. A page that opens closer than that shows neither.
+
 - **A page in a language other than English fetches its classes, places and copy once, not twice.**
   ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and
   the widget's own copy in English first and then again in German — three extra requests per page
@@ -1066,7 +1076,8 @@ no-referrer`.
   land rather than only its classes. A country's line is the border the map already draws for the
   visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
   a venue or a class shows no outline. The country outline is a Mapbox tileset read from
-  `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again.
+  `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again,
+  and [#771] draws a country's line from a simpler coast than that border.
 
 - **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor
@@ -2335,4 +2346,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#761]: https://github.com/sydevs/SahajAtlasWeb/pull/761
 [#763]: https://github.com/sydevs/SahajAtlasWeb/issues/763
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
+[#771]: https://github.com/sydevs/SahajAtlasWeb/pull/771
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
