@@ -369,17 +369,17 @@ export function InlineColumns({
   const asideHeight = useElementHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
-  const stacked = useMeasured<boolean | undefined>(grid, isStacked, undefined)
-  const sideBySide = hasMap && stacked === false
+  const stacked = useMeasured(grid, isStacked, false)
+  const sideBySide = hasMap && !stacked
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
   // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
-  // view's own flow beside it, and nowhere until the grid is measured, so they mount once.
+  // view's own flow beside it.
   // ⚠ Crossing the two layouts remounts them, and only the typed text is carried (`useLeadDraft`).
   // Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
   const [ahead, setAhead] = useState<HTMLDivElement | null>(null)
-  const lead = stacked === undefined ? null : stacked ? ahead : undefined
+  const lead = stacked ? ahead : undefined
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
   // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
@@ -511,11 +511,9 @@ export function InlineColumns({
 
 /**
  * Whether the widget is one column, with a map or without: the container query's own answer
- * (`@max-sy-cols:`), read off the layout it sets. `undefined` while a host hides the widget, when
- * no container query answers, so the last layout stands (`useMeasured`).
+ * (`@max-sy-cols:`), read off the layout it sets.
  */
-const isStacked = (grid: HTMLElement) =>
-  (grid.checkVisibility?.() ?? true) ? getComputedStyle(grid).display !== 'grid' : undefined
+const isStacked = (grid: HTMLElement) => getComputedStyle(grid).display !== 'grid'
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +

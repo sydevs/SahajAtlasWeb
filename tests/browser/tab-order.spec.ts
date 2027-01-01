@@ -98,8 +98,9 @@ test('turned across the two layouts, the place search is where each draws it', a
   await page.setViewportSize(PORTRAIT)
   await expect.poll(() => placed(page)).toBe('above')
 
-  // A host's tab panel closing over the widget, held for the frames a resize is reported in.
-  // Watched failing with a hidden widget read as two columns: the field came back empty.
+  // A host's tab panel closing over the widget, held for the frames a resize is reported in. A
+  // hidden widget answers no container query, so it reads as two columns and the bands remount.
+  // Watched failing with the text held by the field itself: it came back empty.
   await search(page).fill('Balham')
   for (const display of ['none', '']) {
     await widget(page).evaluate(async (host, value) => {

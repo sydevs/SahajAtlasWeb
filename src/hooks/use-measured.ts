@@ -4,8 +4,7 @@ import { useLayoutEffect, useState } from 'react'
  * A value measured off an element, kept current: `initial` while there is no element. Read in a
  * layout effect, so the first paint already has it, and again whenever the element resizes or
  * its own window does — the window the element's document names, which is the frame's where a
- * component library renders a story into one. A `read` answering `undefined` cannot tell just now,
- * and the last answer stands.
+ * component library renders a story into one.
  *
  * ⚠ `read` and `initial` are dependencies, so both must be stable: a reader declared beside the
  * hook that calls this, never an arrow in a render body, which would re-observe every render.
@@ -19,11 +18,7 @@ export function useMeasured<T>(
 
   useLayoutEffect(() => {
     if (!element) return setValue(initial)
-    const measure = () => {
-      const next = read(element)
-
-      if (next !== undefined) setValue(next)
-    }
+    const measure = () => setValue(read(element))
     const win = element.ownerDocument.defaultView ?? window
 
     measure()
