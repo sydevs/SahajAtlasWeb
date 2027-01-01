@@ -7,8 +7,8 @@ import { atlasConfigQuery } from '@/config/api/fetch'
 /** English alone, which is what the widget offers whenever the set cannot be proven. */
 const FALLBACK_LOCALES = ['en']
 
-const localesFrom = (config: AtlasConfig | undefined): string[] => {
-  const offered = config?.availableLocales?.filter((locale) => locale.trim() !== '')
+const localesFrom = (config: AtlasConfig): string[] => {
+  const offered = config.availableLocales?.filter((locale) => locale.trim() !== '')
 
   return offered?.length ? offered : FALLBACK_LOCALES
 }
@@ -26,7 +26,8 @@ const localesFrom = (config: AtlasConfig | undefined): string[] => {
  */
 export function useAvailableLocales(): string[] {
   // Plain `useQuery`, not a suspense read: choosing a language must never hold up the interface.
-  const { data } = useQuery(atlasConfigQuery())
+  // `select` keeps one array until the set changes, so an effect can depend on it.
+  const { data } = useQuery({ ...atlasConfigQuery(), select: localesFrom })
 
-  return localesFrom(data)
+  return data ?? FALLBACK_LOCALES
 }

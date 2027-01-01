@@ -301,8 +301,7 @@ function AppShell({
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `locales` is rebuilt per render, and only the one report a page files reads it
-  }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, standalone, client?.type])
+  }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, locales, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
@@ -323,8 +322,7 @@ function AppShell({
     })
 
     void applyLocale(requested, locales)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and each run re-applies the boot locale
-  }, [locales.join(','), picked])
+  }, [locales, picked])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and
