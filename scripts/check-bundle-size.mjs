@@ -50,9 +50,9 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   367      363.1/364.2  #768  embed only, and down: i18next's language detector left both graphs,
-//                           −2.0 KiB on `main` at #766, which shipped 367.5/368.3 under the 372
-//                           below. Shipped 365.4/366.3 under Node 22.23.5: 0.7 spare
+//   367      363.1/364.1  #768  embed only, and down: i18next's language detector left both graphs,
+//                           −2.1 KiB on `main` at #766, which shipped 367.5/368.3 under the 372
+//                           below. Shipped 365.4/366.2 under Node 22.23.5: 0.8 spare
 //   372      368.4/369.5  #748  embed only. The runtime half of the routine dependency batch,
 //                           fifteen packages, ten of them in the shell: @tanstack/react-query,
 //                           i18next and its detector, react-hook-form and its resolvers,
