@@ -26,8 +26,8 @@ const toggleGroup = tv({
     /** `sm` for the dense filter rows; `md` for a form, as tall as its fields (`field-height`). */
     size: {
       sm: { item: 'h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11' },
-      // No minimum width: the caller's grid sizes the items, and a floor would push a row of
-      // narrow cells off a phone-width form.
+      // No minimum width: the caller's grid or `proportional` sizes the items, and a floor would
+      // push a row of narrow cells off a phone-width form.
       md: { item: 'field-height' },
     },
     /** One segmented control, flush with shared borders, rather than separate pills. */
@@ -86,12 +86,9 @@ export type ToggleGroupProps = {
   size?: ToggleGroupSize
   /** Whether the items draw as one segmented control or as separate pills. */
   joined?: boolean
-  /**
-   * Fills the row with items sized by their labels, where equal columns would crowd a long one
-   * beside short ones.
-   */
+  /** Fills the row with items sized by their labels, so a long one is not crowded. */
   proportional?: boolean
-  /** Classes for every item, where the group's layout needs them narrower or aligned. */
+  /** Classes for every item, where the group's layout needs them spaced or aligned. */
   itemClassName?: string
 } & SelectionProps &
   FieldStateProps &

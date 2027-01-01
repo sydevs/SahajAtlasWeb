@@ -19,10 +19,13 @@ import { LANE_API_ORIGIN } from './lane.mjs'
 // widget opens in the page's `<html lang>` only when the host listed it (`requestedLocale`).
 // Each scenario was watched failing against the defect its name rules out.
 
-/** The atlas config with three languages published, which an operator's `availableLocales` is. */
-const PUBLISHED = { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de'] }
+/** The atlas config with four languages published, which an operator's `availableLocales` is. */
+const PUBLISHED = {
+  ...(sahajCloud.atlasConfig as object),
+  availableLocales: ['en', 'fr', 'de', 'kn'],
+}
 
-/** The host page in `lang`, its script listing `locales`, with SahajCloud publishing three. */
+/** The host page in `lang`, its script listing `locales`, with SahajCloud publishing four. */
 const open = async (page: Page, lane: Lane, locales: string, lang: string, route?: string) => {
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, `locale=${locales}`, undefined, lang)
@@ -203,13 +206,8 @@ test('the When menu widens to hold Kannada’s day names, rather than cutting th
   lane,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await lane.answerSahajCloud('/globals/sy-atlas-config', {
-    status: 200,
-    json: { ...PUBLISHED, availableLocales: ['en', 'kn'] },
-  })
-  await withScriptParams(page, 'locale=en,kn', undefined, 'kn')
   // A day is chosen, so the question shows however few classes the fixtures hold.
-  await page.goto(hostPage('full-map.html', '/gb?days=1'))
+  await open(page, lane, 'en,kn', 'kn', '/gb?days=1')
   // Over the open map the filters are a row; the page's own column folds them to one button.
   await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
   await widget(page)

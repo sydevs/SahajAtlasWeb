@@ -9,7 +9,7 @@ import clsx from 'clsx'
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Popover } from '@/components/atoms/Popover'
 import { Input } from '@/components/atoms/Input'
-import { ToggleGroup } from '@/components/atoms/ToggleGroup'
+import { ToggleGroup, type ToggleGroupProps } from '@/components/atoms/ToggleGroup'
 import { FieldTrigger } from '@/components/atoms/Select'
 import { FieldContext, FieldGroup, useField } from '@/components/atoms/field-context'
 import { InputField } from '@/components/molecules/InputField'
@@ -105,16 +105,12 @@ type ChoicesProps = {
   options: ChoiceOption[]
   /** Counts still disable an empty option, but are not printed (the week strip has no room). */
   hideCounts?: boolean
-  /** Flush, as one segmented control, where a gap would take items under the 44px tap floor. */
-  joined?: boolean
-  /** Items sized by their labels, for names some languages write much longer than others. */
-  proportional?: boolean
   className: string
-  itemClassName?: string
-} & (
-  | { type: 'single'; value: string; onChange: (value: string) => void }
-  | { type: 'multiple'; value: string[]; onChange: (value: string[]) => void }
-)
+} & Pick<ToggleGroupProps, 'joined' | 'proportional' | 'itemClassName'> &
+  (
+    | { type: 'single'; value: string; onChange: (value: string) => void }
+    | { type: 'multiple'; value: string[]; onChange: (value: string[]) => void }
+  )
 
 /**
  * One question's options, each with its live count. An option that would leave no classes is

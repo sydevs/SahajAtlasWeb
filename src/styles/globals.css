@@ -750,9 +750,7 @@ html.sy-atlas {
   color: var(--gray-11);
 }
 
-/* ── Text that is cut ends below its letters ─────────────────────────────────────────
-
-   Kannada hangs its second consonants under the line box (ಬೆಳಿಗ್ಗೆ), where `overflow: hidden` cut
+/* Kannada hangs its second consonants under the line box (ಬೆಳಿಗ್ಗೆ), where `overflow: hidden` cuts
    them. Plain rules after the utilities, not `@utility`: a second registration of Tailwind's own
    names would reorder every class list that holds one. */
 
