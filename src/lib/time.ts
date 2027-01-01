@@ -4,6 +4,8 @@
  */
 import { DateTime, Info } from 'luxon'
 
+import { baseLanguage } from './shape/locale'
+
 /** The visitor's own IANA zone, UTC where the runtime cannot name one. */
 export const viewerTimeZone = (): string => DateTime.local().zoneName ?? 'UTC'
 
@@ -142,7 +144,7 @@ export const formatDateRange = (start: DateTime, end: DateTime, locale: string):
  * visitor's own (`browserRegion`), never `regionalLocale`'s.
  */
 export const firstWeekday = (locale: string, region?: string): number =>
-  Info.getStartOfWeek({ locale: region ? `${locale.split('-')[0]}-${region}` : locale })
+  Info.getStartOfWeek({ locale: region ? `${baseLanguage(locale)}-${region}` : locale })
 
 /** A weekday's name: "Wednesday", or "Wed" when `short`. */
 export const formatWeekday = (
@@ -224,11 +226,11 @@ export function regionalLocale(
     ? []
     : (navigator.languages ?? []),
 ): string {
-  const language = locale.split('-')[0].toLowerCase()
+  const language = baseLanguage(locale)
   const [first] = browserLocales
 
   if (!first) return locale
-  if (first.split('-')[0].toLowerCase() === language) return first
+  if (baseLanguage(first) === language) return first
 
   const key = `${locale}|${first}`
   let found = regional.get(key)

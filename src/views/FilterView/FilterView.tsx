@@ -1,6 +1,5 @@
 import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
 import { SearchFilters } from '@/components/organisms'
@@ -28,10 +27,9 @@ import { useDrawerControl, useFrameOnTop } from '@/views/shared'
  * Closing, by the footer's button, the X, a swipe or Esc, shows the matching classes (`backStep`).
  */
 export function FilterView() {
-  const { t } = useTranslation()
+  const { t, locale } = useLocale()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const { locale } = useLocale()
   const control = useDrawerControl()
   const filters = useEventFilters()
   const { setFilters: write, clearFilters: clear } = useSetFilters()

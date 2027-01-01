@@ -12,7 +12,10 @@ import { SearchField } from '@/views/shared'
 // Node-only SSR assertions (see `docs/testing.md`). The geocoder is a custom element that cannot
 // mount here, so it is stood in for by a stub recording the options it was handed — the request
 // Mapbox will receive.
-const geocoder = vi.hoisted(() => ({ mounts: [] as Partial<GeocodingOptions>[], locale: 'en' }))
+const geocoder = vi.hoisted(() => ({
+  mounts: [] as Partial<GeocodingOptions>[],
+  locale: 'en' as 'en' | 'fr',
+}))
 
 vi.mock('@mapbox/search-js-react', () => ({
   Geocoder: ({ options }: { options: Partial<GeocodingOptions> }) => {
@@ -25,7 +28,9 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: geocoder.locale }) }))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale(geocoder),
+)
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),

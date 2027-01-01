@@ -16,7 +16,7 @@ import { MapControllerContext } from '@/hooks/use-map-controller'
 import { useFrameEventOnTop } from '@/views/shared'
 import { regionsQuery } from '@/config/api'
 
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 const LEEDS = { id: 3, slug: 'leeds', level: 'city', parent: null, webPath: '/leeds' }
 const FRAMEABLE = { slug: 'leeds', bounds: [-1.6, 53.7, -1.5, 53.9], level: 'city' }

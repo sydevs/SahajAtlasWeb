@@ -811,7 +811,8 @@ An install that then stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` r
   that use them. The browser lane's SahajCloud responses are the one wire-shape set, in
   `src/mocks/sahajcloud.ts`, derived from those mocks.
 - **Mock at the boundary** with `vi.mock` + `vi.hoisted` (see `src/config/api/fetch.test.ts`):
-  mock `@payloadcms/sdk` and `@/config/i18n`, not our own logic. Do not test Radix, react-map-gl,
+  mock `@payloadcms/sdk` and `@/config/i18n`, not our own logic. `useLocale` has one mock,
+  `mockLocale` (`src/test-support/mock-locale.ts`). Do not test Radix, react-map-gl,
   or library internals — only _our_ contracts.
 
 ### A spec that inventories `src/` walks it through `src/test-support/` (issue #286)

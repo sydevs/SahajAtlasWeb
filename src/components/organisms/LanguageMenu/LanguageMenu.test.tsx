@@ -1,3 +1,5 @@
+import type { Locale } from '@/types'
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -5,7 +7,12 @@ import { LanguageMenu } from './LanguageMenu'
 
 // Node-only SSR (see `docs/testing.md`): the menu is a closed portal, so only the trigger renders.
 // The listed set and the active language are mocked at the boundary.
-const state = vi.hoisted(() => ({ listed: [] as string[], locale: 'en' }))
+const state = vi.hoisted(() => ({
+  listed: [] as string[],
+  locale: 'en' as Locale,
+}))
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 vi.mock('@/hooks/use-available-locales', () => ({ useAvailableLocales: () => state.listed }))
 vi.mock('@/config/embed', () => ({
@@ -15,11 +22,11 @@ vi.mock('@/config/embed', () => ({
     },
   },
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ t: (key: string) => key, locale: state.locale }),
-}))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale(state),
+)
 
-const render = (listed: string[], locale: string, variant?: 'header') => {
+const render = (listed: string[], locale: Locale, variant?: 'header') => {
   Object.assign(state, { listed, locale })
 
   return renderToStaticMarkup(<LanguageMenu variant={variant} />)

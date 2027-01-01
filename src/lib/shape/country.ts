@@ -48,7 +48,7 @@ const readableSlug = (slug: string): string =>
   slug
     .split('-')
     .filter(Boolean)
-    .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1))
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ')
 
 /**

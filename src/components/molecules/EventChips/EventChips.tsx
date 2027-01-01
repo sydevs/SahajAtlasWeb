@@ -1,5 +1,4 @@
 import clsx from 'clsx'
-import { useTranslation } from 'react-i18next'
 
 import { Chip } from '@/components/atoms/Chip'
 import { useLocale } from '@/hooks/use-locale'
@@ -21,8 +20,7 @@ export type EventChipsProps = {
  * of your own, use the `Chip` atom.
  */
 export function EventChips({ type, languages = [], today = false, className }: EventChipsProps) {
-  const { t } = useTranslation()
-  const { languageLabel } = useLocale()
+  const { t, languageLabel } = useLocale()
   const languageText = languages.map((code) => languageLabel(code)).join(', ')
 
   if (!type && !languageText && !today) return null

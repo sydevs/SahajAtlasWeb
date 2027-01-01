@@ -2,7 +2,6 @@ import { useMemo, useRef } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
-import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { MeditateFigure } from '@/components/atoms/Icons'
@@ -49,9 +48,8 @@ import { ListClamp } from '@/views/ListClamp'
  * collapses the sheet to its peek.
  */
 export function CountriesView() {
-  const { t } = useTranslation()
+  const { t, countryName, locale } = useLocale()
   const addClass = useAddClassLink()
-  const { countryName, locale } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const rootHeader = useRootHeader()
@@ -165,7 +163,7 @@ export function CountriesView() {
                 <ListItem
                   key={country.id}
                   count={country.eventCount}
-                  flag={country.countryCode?.toLocaleLowerCase()}
+                  flag={country.countryCode?.toLowerCase()}
                   href={country.singleEventPath ?? country.path}
                   label={placeName(country, countryName) ?? country.name}
                 />

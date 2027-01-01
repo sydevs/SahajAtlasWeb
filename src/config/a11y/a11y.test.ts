@@ -1,5 +1,4 @@
-import type { Config } from '@/types/payload/payload-types'
-import type { TranslationTree } from '@/types'
+import type { Locale, TranslationTree } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
@@ -19,11 +18,8 @@ import { flattenCopy, placeholderNames } from '@/test-support/translation-copy'
 /**
  * Every locale SahajCloud defines bar the English ones, as a type-checked set: a locale added
  * upstream fails `pnpm typecheck` here until its file exists and is listed.
- *
- * `fi` and `kn` are named outright until `pnpm types:cms` brings them into `Config['locale']`
- * (SahajCloud's machine-translations change); after that the two names are redundant, harmlessly.
  */
-const TRANSLATED: Record<Exclude<Config['locale'], 'en' | 'en-AU'> | 'fi' | 'kn', true> = {
+const TRANSLATED: Record<Exclude<Locale, 'en' | 'en-AU'>, true> = {
   bg: true,
   cs: true,
   de: true,

@@ -8,6 +8,7 @@ import type {
   EventSlim,
   GeoFeature,
   Geojson,
+  Locale,
   PlaceAncestor,
   Region,
   RegionListItem,
@@ -16,7 +17,6 @@ import type {
   ReportForm,
   TranslationTree,
 } from '@/types'
-import type { Config } from '@/types/payload/payload-types'
 import type { EventFeatureCollection } from '@/types/payload/response-types'
 import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
 import type { Position } from 'geojson'
@@ -168,7 +168,7 @@ const REGIONS_SELECT = {
 // behind the navigation, where a plain `fetchQuery` would block on the stale refetch.
 
 // The locale is named on the request, as the feed's is.
-const getRegions = (locale: string): Promise<RegionNode[]> =>
+const getRegions = (locale: Locale): Promise<RegionNode[]> =>
   readAllPages('regions', async (page) => {
     const { docs, totalPages } = validateSDKResponse(
       await sdk.find({
@@ -176,7 +176,7 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
         depth: 0,
         limit: CLIENT_PAGE_LIMIT,
         page,
-        locale: locale as Config['locale'],
+        locale,
         // `name` is what the tree displays by. `walkSort` adds what makes the order total.
         sort: walkSort('name'),
         select: REGIONS_SELECT,
@@ -196,7 +196,7 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
  * ⚠ `keepPreviousData` holds the old tree for a mounted observer during that read: without it,
  * `useRegionMatcher` reads no tree as no region and unscopes the map's pins.
  */
-export const regionsQuery = (locale: string) => ({
+export const regionsQuery = (locale: Locale) => ({
   queryKey: ['regions', locale] as const,
   queryFn: () => getRegions(locale),
   staleTime: REGIONS_STALE_TIME,
@@ -211,7 +211,7 @@ export const regionsQuery = (locale: string) => ({
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
 // query that already retries, so a retry here would multiply — one failing region open could send
 // four feed requests where `MAX_QUERY_RETRIES` promised two.
-const loadRegions = (locale: string): Promise<RegionNode[]> =>
+const loadRegions = (locale: Locale): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
     ...regionsQuery(locale),
     retry: false,
@@ -257,7 +257,7 @@ const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
 
 // The locale is named on the request, not left to `applyRequestContext`, so the entry holds the
 // language its key names whatever the widget switches to meanwhile (#694).
-const getGeojson = async (locale: string): Promise<Geojson> => {
+const getGeojson = async (locale: Locale): Promise<Geojson> => {
   const features = await readAllPages('geojson feed', async (page) => {
     // This is a custom, non-CRUD endpoint.
     // So this call uses the SDK's raw `request` helper, not `sdk.find`.
@@ -298,7 +298,7 @@ const getGeojson = async (locale: string): Promise<Geojson> => {
  * renders only while it holds features, so an undefined gap unmounts every pin and redraws it a
  * whole feed later, the previous locale's titles standing for one fetch.
  */
-export const geojsonQuery = (locale: string) => ({
+export const geojsonQuery = (locale: Locale) => ({
   queryKey: ['geojson', locale] as const,
   queryFn: () => getGeojson(locale),
   staleTime: GEOJSON_STALE_TIME,
@@ -309,7 +309,7 @@ export const geojsonQuery = (locale: string) => ({
 // The hierarchy fetchers and the events fetchers all need the same feed.
 // This reads the feed through the shared React Query cache, under the same key the map uses.
 // So the app fetches and parses the feed once per stale window, not on every navigation.
-const loadGeojson = (locale: string): Promise<Geojson> =>
+const loadGeojson = (locale: Locale): Promise<Geojson> =>
   queryClient.ensureQueryData({
     ...geojsonQuery(locale),
     retry: false,
@@ -468,7 +468,7 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (locale: string): Promise<RegionListItem[]> => {
+const getCountries = async (locale: Locale): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { events } = indexedFeed(regions, geojson)
 
@@ -501,7 +501,7 @@ const getCountries = async (locale: string): Promise<RegionListItem[]> => {
  * lists the matching classes instead. It is declared here and re-exported from
  * `config/api/index.ts`, because that module imports this one.
  */
-export const countriesQuery = (locale: string) => ({
+export const countriesQuery = (locale: Locale) => ({
   queryKey: ['countries', locale] as const,
   queryFn: () => getCountries(locale),
 })
@@ -509,7 +509,7 @@ export const countriesQuery = (locale: string) => ({
 // One fetcher for every region level. Parent levels, `country` and `region`, list their child
 // regions as cards; leaf levels, `city` and `venue`, list their located events instead, and every
 // level rolls up the placeless online events under it.
-const getRegion = async (slug: string, locale: string): Promise<Region> => {
+const getRegion = async (slug: string, locale: Locale): Promise<Region> => {
   const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { index, events } = indexedFeed(regions, geojson)
   const node = index.bySlug.get(slug)
@@ -613,7 +613,7 @@ const getRegion = async (slug: string, locale: string): Promise<Region> => {
 
 // This returns the feed's indexed features that pass the applied filters, through the SAME
 // `visibleFeatures` cut, which keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
-const filteredFeed = async (filters: EventFilters, locale: string): Promise<IndexedFeature[]> => {
+const filteredFeed = async (filters: EventFilters, locale: Locale): Promise<IndexedFeature[]> => {
   const [geojson, regions] = await Promise.all([loadGeojson(locale), loadRegions(locale)])
 
   return visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
@@ -625,7 +625,7 @@ const getEvents = async (
   latitude: number,
   longitude: number,
   filters: EventFilters,
-  locale: string,
+  locale: Locale,
 ): Promise<EventSlim[]> => {
   const events = await filteredFeed(filters, locale)
   const from: Position = [longitude, latitude]
@@ -644,7 +644,7 @@ const getEvents = async (
 // The client expands each event's `upcomingDates` into per-occurrence entries.
 const getCalendarEvents = async (
   filters: EventFilters,
-  locale: string,
+  locale: Locale,
 ): Promise<CalendarSourceEvent[]> => {
   const events = await filteredFeed(filters, locale)
 
@@ -682,7 +682,7 @@ export const shapeEventDoc = (event: EventDoc, regions: RegionNode[] | undefined
     regions && event.region ? placeAncestry(indexRegions(regions), event.region.id) : undefined,
 })
 
-const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
+const getEventDoc = async (id: number, locale: Locale): Promise<EventDoc> => {
   // This call sets no `disableErrors` option.
   // So a missing or failed read throws to the ErrorBoundary, the same way the old axios 404 did.
   // `validateSDKResponse` also narrows away the nullable return type.
@@ -691,7 +691,7 @@ const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
       collection: 'events',
       id,
       depth: 1,
-      locale: locale as Config['locale'],
+      locale,
       // This select list has no `onlineUrl` field.
       // Atlas never shows a join link. The CMS delivers it after registration. See issue #52.
       select: {
@@ -739,7 +739,7 @@ const getEventDoc = async (id: number, locale: string): Promise<EventDoc> => {
   return EventDocSchema.parse(doc)
 }
 
-const getEvent = async (id: number, locale: string): Promise<Event> => {
+const getEvent = async (id: number, locale: Locale): Promise<Event> => {
   const [doc, regions] = await Promise.all([
     getEventDoc(id, locale),
     // A failed read costs the page only its state and country.
@@ -851,12 +851,12 @@ const getAtlasConfig = async (): Promise<AtlasConfig> => {
  * manager, so a populated read hands a person's name and address to every browser on every host
  * page. SahajCloud locks the field against client reads (SahajCloud#813); this list is our half.
  */
-const getReportForm = async (id: number, locale: string): Promise<ReportForm> => {
+const getReportForm = async (id: number, locale: Locale): Promise<ReportForm> => {
   const form = validateSDKResponse(
     await sdk.findByID({
       collection: 'forms',
       id,
-      locale: locale as Config['locale'],
+      locale,
       depth: 0,
       select: {
         fields: true,
@@ -873,11 +873,11 @@ const getReportForm = async (id: number, locale: string): Promise<ReportForm> =>
 
 // ONE locale's bundle, read before the widget switches to it: fetching `fr` while it still shows
 // English is how the widget gets to French at all.
-const getTranslations = async (locale: string): Promise<TranslationTree> => {
+const getTranslations = async (locale: Locale): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({
       slug: 'sy-atlas-translations',
-      locale: locale as Config['locale'],
+      locale,
       depth: 0,
       select: TRANSLATION_SELECT,
     }),
@@ -916,7 +916,7 @@ export const atlasConfigQuery = () => ({
  * A strings chunk that fails to load is reported and leaves those keys to English: a viewer
  * should not lose the whole language over the copy only a screen reader speaks.
  */
-const getLocaleBundle = async (locale: string): Promise<TranslationTree> => {
+const getLocaleBundle = async (locale: Locale): Promise<TranslationTree> => {
   const [bundle, a11y] = await Promise.all([
     getTranslations(locale),
     loadA11yStrings(locale).catch((error: unknown) => {
@@ -929,7 +929,7 @@ const getLocaleBundle = async (locale: string): Promise<TranslationTree> => {
   return withA11y(bundle, a11y)
 }
 
-export const translationsQuery = (locale: string) => ({
+export const translationsQuery = (locale: Locale) => ({
   queryKey: ['translations', locale] as const,
   queryFn: () => getLocaleBundle(locale),
   staleTime: ATLAS_CONFIG_STALE_TIME,
@@ -941,7 +941,7 @@ export const translationsQuery = (locale: string) => ({
 
 // Warms the region tree and the feed in parallel with the client bootstrap, which the app suspends
 // on (`clients/me`) and which would otherwise serialize every map and hierarchy read behind it.
-const warmCaches = (locale: string): void => {
+const warmCaches = (locale: Locale): void => {
   // Best-effort and idempotent: React Query merges in-flight fetches for one key, and a swallowed
   // failure resurfaces at the real read's ErrorBoundary rather than as an unhandled rejection.
   void queryClient.prefetchQuery(geojsonQuery(locale)).catch(() => {})

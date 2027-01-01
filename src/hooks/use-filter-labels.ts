@@ -49,8 +49,6 @@ export function useFilterLabels(
  * is handed, never the place (`activeFilterCount`).
  */
 export function useFiltersLabel(filters: EventFilters): { count: number; label: string } {
-  // `useTranslation` rather than `useLocale`: the header's filter button renders in the loading
-  // and error chrome, where a suspend blanks the widget (`views/shared.tsx`, `HEADER_CONTROL`).
   const { t } = useTranslation()
   const count = activeFilterCount(filters)
 

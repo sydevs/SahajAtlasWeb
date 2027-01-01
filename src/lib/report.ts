@@ -1,3 +1,5 @@
+import type { Locale } from '@/types'
+
 // This imports the module directly, not the `shape` barrel.
 // The barrel would pull every codec into this file's graph.
 // This file is part of the eager payload.
@@ -449,7 +451,7 @@ export type ReportContext = {
   /** The host page the widget is embedded in (`window.location.href`). */
   pageUrl: string
   /** The active UI locale. */
-  locale: string
+  locale: Locale
   /**
    * The client record's public name. ⚠ `sendReport` deliberately drops it rather than sending it,
    * and says why, so nothing downstream of this type has ever read it.
@@ -463,7 +465,7 @@ export type ReportContext = {
 
 export type ReportContextInput = {
   path: string
-  locale: string
+  locale: Locale
   client?: string | null
   error?: string | null
   /** Injectable so the node test lane — and a server render — can build one without a DOM. */

@@ -1,3 +1,5 @@
+import type { Locale } from '@/types'
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { KNOWN_LOCALES } from './a11y/a11y'
@@ -149,11 +151,13 @@ describe('resolveLocale', () => {
     expect(ask({ search: `?locale=${tag}` })).toBe('fr')
   })
 
-  it('reads a page ?locale= by its base and in any case, as preferredLocale does', () => {
+  it('reads a page ?locale= by its base and in any case', () => {
     expect(ask({ search: '?locale=de-DE' })).toBe('de')
     expect(ask({ search: '?locale=FR' })).toBe('fr')
     expect(ask({ search: '?locale=%20' })).toBe('fr')
     expect(ask({ browserLang: 'ru' })).toBe('en')
+    // A record saved before the field existed, or one an operator emptied.
+    expect(ask({ offered: [] })).toBe('en')
   })
 
   it("opens a list in the page's <html lang> where listed, else the first listed", () => {
@@ -187,7 +191,7 @@ describe('resolveLocale', () => {
     'answers ?locale=%s alike before and after the published locales land',
     (tag) => {
       const search = `?locale=${tag}`
-      const offered = ['en', 'fr', 'de', 'pt-BR']
+      const offered: Locale[] = ['en', 'fr', 'de', 'pt-BR']
 
       expect(ask({ search, offered: KNOWN_LOCALES })).toBe(ask({ search, offered }))
     },
@@ -241,7 +245,7 @@ describe('startLocale and requestedLocale', () => {
     vi.stubGlobal('navigator', { language: 'sv-SE' })
 
     expect(requestedLocale(null, null)).toBe('en')
-    expect(requestedLocale(['en', 'sv'], null)).toBe('sv')
+    expect(requestedLocale(['en', 'sv' as Locale], null)).toBe('sv')
   })
 })
 

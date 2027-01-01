@@ -10,9 +10,7 @@ import { countResolves } from '@/test-support/count-resolves'
 // Every surface on the class page renders for real — chips, facts, Register and the action
 // row — so a surface that resolves for itself again shows in the count.
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', languageCode: 'en', languageLabel: (code: string) => code }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 // DOMPurify binds a real `window` at module scope; `sanitize.test.ts` owns that allowlist.
 vi.mock('./EventShareAndReport', () => ({ EventShareAndReport: () => null }))
 vi.mock('./sanitize', () => ({ sanitizeDescription: (html: string) => html }))

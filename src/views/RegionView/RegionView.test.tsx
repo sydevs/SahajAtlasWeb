@@ -28,13 +28,9 @@ vi.mock('@/config/api', () => ({ regionQuery: () => ({ queryKey: ['region'] }) }
 vi.mock('@/hooks/use-add-class-link', () => ({
   useAddClassLink: () => ({ href: '/add', label: 'add', description: 'hint' }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    locale: 'en',
-    formatLocale: 'en-US',
-    countryName: (code: string) => code,
-  }),
-}))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({ countryName: (code) => code }),
+)
 vi.mock('@/hooks/use-prefetch-event', () => ({ usePrefetchEvents: () => {} }))
 vi.mock('@/hooks/use-map-controller', () => ({
   useMapController: () => ({ hasMap: true, frameRegion }),

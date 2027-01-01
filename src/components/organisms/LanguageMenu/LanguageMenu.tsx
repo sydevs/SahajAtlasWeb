@@ -5,7 +5,7 @@ import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/B
 import { Menu } from '@/components/atoms/Menu'
 import embed from '@/config/embed'
 import { listedLocales, localeList } from '@/config/i18n-options'
-import { matchLocale } from '@/lib/shape/locale'
+import { baseLanguage, matchLocale } from '@/lib/shape/locale'
 import { useLocalePick } from '@/config/store'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { useLocale } from '@/hooks/use-locale'
@@ -50,7 +50,7 @@ export function LanguageMenu({ variant = 'inline', className }: LanguageMenuProp
   const label = t('common.chrome.display_language')
   // shortcut: the base tag alone, so two listed regions of one language would read alike; name the
   // region too once a host lists two (SahajCloud publishes one Portuguese today).
-  const code = current.split('-')[0].toUpperCase()
+  const code = baseLanguage(current).toUpperCase()
 
   return (
     <Menu>

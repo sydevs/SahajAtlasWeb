@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { MapPin, Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
-import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
@@ -58,9 +57,8 @@ export function RegionView({
   /** The region's slug, the last segment of its route. */
   slug: string
 }) {
-  const { t } = useTranslation()
+  const { t, countryName, locale } = useLocale()
   const location = useLocation()
-  const { countryName, locale } = useLocale()
   const { standalone } = useWidgetMode()
   const { frameRegion } = useMapController()
   // A reader redirected here by the post-event email said the class did NOT take place (#164).

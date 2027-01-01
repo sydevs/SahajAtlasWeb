@@ -18,9 +18,7 @@ import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageLabel: (code: string) => code }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 // jsdom has no ResizeObserver, which the More filters disclosure watches while open.
 vi.stubGlobal(

@@ -373,6 +373,12 @@ const SHIPPED_SYNTAX = [
   },
   {
     selector:
+      'CallExpression[arguments.length=0] > MemberExpression.callee[property.name=/^toLocale(Lower|Upper)Case$/]',
+    message:
+      'With no tag this follows the browser, and a Turkish one lowers I to ı: use toLowerCase() or toUpperCase(), or name the locale.',
+  },
+  {
+    selector:
       'CallExpression[callee.name="createPortal"] > MemberExpression.arguments[object.name="document"][property.name="body"]',
     message:
       'Portal into overlayContainer(): document.body is outside the shadow root, so nothing there is styled (src/lib/overlay.ts).',

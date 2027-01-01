@@ -1,3 +1,4 @@
+import type { Locale } from '@/types'
 import type { EventFilters } from '@/lib/shape'
 
 import fetch, { ATLAS_CONFIG_STALE_TIME } from './fetch'
@@ -27,7 +28,7 @@ export const clientQuery = (apiKey?: string | null) => ({
 // So the key and fetcher can never drift.
 // A prefetch under a divergent key would silently never hit, so both must build the key here.
 // Locale is part of the key, since the detail is localized.
-export const eventQuery = (id: number, locale: string) => ({
+export const eventQuery = (id: number, locale: Locale) => ({
   queryKey: ['event', id, locale] as const,
   queryFn: () => api.getEvent(id, locale),
 })
@@ -37,7 +38,7 @@ export const eventQuery = (id: number, locale: string) => ({
 // So the key and fetcher can never drift.
 // Locale is part of the key for the place's own `name` (sydevs/SahajCloud#1455) and for what the
 // page derives from it: its `webUrl` and every class it lists.
-export const regionQuery = (slug: string, locale: string) => ({
+export const regionQuery = (slug: string, locale: Locale) => ({
   // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
   // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
   queryKey: ['region', slug, locale] as const,
@@ -56,7 +57,7 @@ export const eventsQuery = (
   latitude: number,
   longitude: number,
   filters: EventFilters,
-  locale: string,
+  locale: Locale,
 ) => ({
   queryKey: [
     'events',
@@ -93,7 +94,7 @@ export {
 // `retryOnMount: false` matters here too, since the host observes this for the widget's whole life.
 // A failed read must not re-fire on every remount of a form nobody has opened.
 // `useSuspenseQuery`'s options omit `enabled`, because a suspending read cannot be switched off, so the suspending variant is this contract without that one key.
-export const reportFormSuspenseQuery = (id: number, locale: string) => ({
+export const reportFormSuspenseQuery = (id: number, locale: Locale) => ({
   queryKey: ['report-form', id, locale] as const,
   queryFn: () => api.getReportForm(id, locale),
   staleTime: ATLAS_CONFIG_STALE_TIME,
@@ -103,7 +104,7 @@ export const reportFormSuspenseQuery = (id: number, locale: string) => ({
 
 // A `null` id — no form named, or a config not read yet — keys its own entry and carries `enabled: false`.
 // So "no form" never shares a key with a real one, and the cast is unreachable while that holds.
-export const reportFormQuery = (id: number | null, locale: string) => ({
+export const reportFormQuery = (id: number | null, locale: Locale) => ({
   ...reportFormSuspenseQuery(id as number, locale),
   enabled: id !== null,
 })
