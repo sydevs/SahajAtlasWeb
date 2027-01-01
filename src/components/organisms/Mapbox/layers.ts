@@ -305,12 +305,6 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
 /** Mapbox's free country polygons, readable by every account (Boundaries v4 is licensed). */
 export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
 
-/**
- * The same polygons, never read past zoom 3, so Mapbox's own generalised coast is stretched over the
- * closer zooms.
- */
-export const COARSE_COUNTRIES = { url: COUNTRY_TILESET, maxzoom: 3 }
-
 /** From here in, the exact coast has room for its islets, and the coarse one would look angular. */
 const EXACT_COAST_ZOOM = 6
 
@@ -353,10 +347,11 @@ const outline = (
 /**
  * The focus layers, in drawing order: the fade outside the place, then its outline. A country is
  * read from `COUNTRY_TILESET` (its own source, `focus-countries`), so its borders are the ones the
- * basemap draws in the visitor's worldview. Zoomed out, its outline comes from `COARSE_COUNTRIES`
- * (`focus-countries-coarse`), which has no tiny islets or inlets. A state is read from its shape
- * (`focus-shape`) and the world with that shape cut out (`focus-mask`). Every layer exists whatever
- * is focused, hidden when off.
+ * basemap draws in the visitor's worldview. Zoomed out, its outline comes instead from
+ * `focus-countries-coarse`, the same tileset capped at zoom 3, so Mapbox's own generalised coast —
+ * which has no tiny islets or inlets — is stretched over the closer zooms. A state is read from its
+ * shape (`focus-shape`) and the world with that shape cut out (`focus-mask`). Every layer exists
+ * whatever is focused, hidden when off.
  */
 export const focusLayers = (
   palette: PaletteRoles,
