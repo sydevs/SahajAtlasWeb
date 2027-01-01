@@ -581,8 +581,8 @@ cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size asks t
 and `focus-ring.test.ts` holds the two together. `touch-target` needs `relative` beside it, and
 four things defeat it:
 
-- **`overflow: hidden` clips it**, so a `truncate` on the control itself takes the area away and
-  leaves the class in the DOM saying nothing. Put `truncate` on an inner span (`Button` and a `Link` with a `variant` wrap a string label in one themselves).
+- **`overflow: hidden` clips it, and `truncate` clips its sides**, so either on the control itself
+  takes the area away and leaves the class in the DOM saying nothing. Put `truncate` on an inner span (`Button` and a `Link` with a `variant` wrap a string label in one themselves).
 - **An `<input>` renders no pseudo-element at all**, so a field takes a drawn height instead.
 - **Two such areas that meet take each other's pixels**, the later element winning every shared
   one, so both controls measure short. Controls that sit flush are drawn at 44px instead, and
