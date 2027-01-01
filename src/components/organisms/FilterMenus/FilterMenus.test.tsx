@@ -31,15 +31,12 @@ vi.mock('@/hooks/use-filters', () => ({
   useEventFilters: () => state.filters,
   useSetFilters: () => ({ setFilters() {}, clearFilters() {} }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    t: (key: string) => key,
-    locale: 'en',
-    formatLocale: 'en-US',
-    languageLabel: (code: string) => code,
-    countryName: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined),
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
+    countryName: (code) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
-}))
+)
 vi.mock('@/hooks/use-filter-counts', () => ({
   useFilterCounts: () => undefined,
   useFilterScope: () => state.scope,

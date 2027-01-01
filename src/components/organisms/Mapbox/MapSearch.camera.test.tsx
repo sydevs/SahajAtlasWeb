@@ -42,7 +42,7 @@ vi.mock('@mapbox/search-js-react', () => ({
   },
 }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: stage.mapbox }) }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),

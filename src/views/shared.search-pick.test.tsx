@@ -27,7 +27,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@/hooks/use-atlas-navigate', () => ({
   useAtlasNavigate: () => (route: string) => geocoder.routes.push(route),

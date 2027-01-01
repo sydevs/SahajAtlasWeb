@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
-import type { EventSlim } from '@/types'
+import type { EventSlim, Locale } from '@/types'
 
 import { useMemo } from 'react'
 
@@ -98,7 +98,7 @@ const EXAMPLES = {
 // The events key SearchView reads for a given query — through the same `eventsQuery`
 // factory the list itself uses, fed the `?center` and filters decoded from that query
 // by the same codecs the view uses. Seed and read therefore cannot drift.
-const eventsKey = (search: string, locale: string) => {
+const eventsKey = (search: string, locale: Locale) => {
   const params = new URLSearchParams(search)
   const [longitude, latitude] = parseCenter(params.get('center')) ?? DEFAULT_CENTER
 

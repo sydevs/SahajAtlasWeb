@@ -301,6 +301,7 @@ describe('the smaller bans on shipped code', () => {
     ['no-restricted-imports', "import { x } from '../../lib/x'\n\nexport { x }\n"],
     ['no-restricted-properties', 'export const day = (at: Date) => at.toLocaleDateString()\n'],
     ['no-restricted-syntax', 'export const options = { hour12: true }\n'],
+    ['no-restricted-syntax', 'export const fold = (code: string) => code.toLocaleLowerCase()\n'],
     [
       'no-restricted-syntax',
       "import { createPortal } from 'react-dom'\n\nexport const up = () => createPortal(null, document.body)\n",

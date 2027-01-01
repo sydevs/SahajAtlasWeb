@@ -17,12 +17,11 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    locale: 'en',
-    countryName: (code: string) => new Intl.DisplayNames('en', { type: 'region' }).of(code),
+vi.mock('@/hooks/use-locale', async () =>
+  (await import('@/test-support/mock-locale')).mockLocale({
+    countryName: (code) => new Intl.DisplayNames('en', { type: 'region' }).of(code),
   }),
-}))
+)
 
 const layout = vi.hoisted(() => ({ wide: true, hasMap: true }))
 

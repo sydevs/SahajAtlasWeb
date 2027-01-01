@@ -54,9 +54,9 @@ import {
 
 /**
  * The header a drawer keeps when its view cannot render: every view renders its own `DrawerHeader`
- * *inside* the boundary and below its `useSuspenseQuery`, so a throw or a suspend erased the header
- * and its Back button along with the content (issue #89). It can neither throw nor suspend — cache
- * reads degrading to `undefined`, and i18next through a plain `useTranslation()` (`config/i18n.ts`).
+ * *inside* the boundary, so a throw or a suspend erased the header and its Back button along with
+ * the content (issue #89). It can neither throw nor suspend: cache reads degrade to `undefined`,
+ * and `useLocale()` suspends no more than `useTranslation()` does (`config/i18n.ts`).
  */
 function DrawerChrome({
   loading = false,
@@ -70,8 +70,7 @@ function DrawerChrome({
   /** The page failed because the place doesn't exist, so nothing can be scoped to it. */
   notFound?: boolean
 }) {
-  const { t } = useTranslation()
-  const { countryName } = useLocale()
+  const { t, countryName } = useLocale()
   const { hasMap } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const inline = useDrawerMode() === 'inline'

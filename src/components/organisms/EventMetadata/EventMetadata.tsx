@@ -3,7 +3,6 @@ import type { Event as EventSchema } from 'schema-dts'
 import { useQuery } from '@tanstack/react-query'
 import { Helmet } from 'react-helmet-async'
 import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import atlasAuth from '@/config/api/auth'
 import { clientQuery } from '@/config/api'
@@ -16,13 +15,12 @@ export type EventMetadataProps = {
 }
 
 export function EventMetadata({ event }: EventMetadataProps) {
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
   // Cache-only. This renders inside the tree that already fetched the
   // client, so the record is there. Reading it with `enabled: false` keeps
   // a metadata block from ever becoming a fetch. `DrawerChrome` uses the
   // same contract for the feed.
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
-  const { t } = useTranslation()
 
   const online = isOnline(event)
   const url = event.webUrl ?? ''
@@ -100,7 +98,7 @@ export function EventMetadata({ event }: EventMetadataProps) {
   }
 
   return (
-    <Helmet htmlAttributes={{ lang: locale }}>
+    <Helmet>
       <title>{`${event.title} - ${t('event.display.free_meditation_class')}`}</title>
       {url && <link href={url} rel="canonical" />}
       <meta content={description} name="description" />

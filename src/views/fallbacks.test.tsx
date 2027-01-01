@@ -40,9 +40,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
     data: queryKey[0] === 'regions' ? regions : undefined,
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', countryName: () => undefined }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/components/atoms/Drawer', () => ({
   DrawerBody: ({ children }: { children: ReactNode }) => <section>body:{children}</section>,
   DrawerHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,

@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, Funnel, FunnelX } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -17,7 +18,6 @@ import {
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
-import { useLocale } from '@/hooks/use-locale'
 import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
@@ -152,7 +152,7 @@ function FilterMenu({
  * leaves the visitor on the list the answers already narrowed.
  */
 function FilterPanelButton() {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const filters = useEventFilters()
   const [open, setOpen] = useState(false)
   const { count, label } = useFiltersLabel(filters)
@@ -215,7 +215,7 @@ function FilterPanel({ onDone }: { onDone: () => void }) {
  * `collapse` are the inline embed's row, beside its list and stacked over it.
  */
 export function FilterMenus({ variant = 'inline', layout = 'stack' }: FilterMenusProps) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const value = useEventFilters()
   const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const scope = useFilterScope(value)

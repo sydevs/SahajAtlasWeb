@@ -32,8 +32,7 @@ const REPEAT_KEYS: Partial<Record<ListingIssue, TranslationKey>> = {
 
 /** The options the checks are loaded with: the visitor's language and its words for "free". */
 const useCheckOptions = () => {
-  const { t } = useTranslation()
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
 
   return { locale, freeWords: t('submit.misplaced.free_words').split(',') }
 }

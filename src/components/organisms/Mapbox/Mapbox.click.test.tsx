@@ -25,7 +25,6 @@ const harness = vi.hoisted(() => ({
   geolocate: () => {},
   filters: {},
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
-  locale: { t: (key: string) => key, locale: 'en', formatLocale: 'en-US', languageCode: 'en' },
   // The mapbox-gl instance behind the ref, for what react-map-gl's ref does not forward: the
   // gesture handlers are properties, not methods.
   gl: {
@@ -95,7 +94,8 @@ vi.mock('@/hooks/use-mapbox', () => ({
   useMapbox: () => ({ mapbox: harness.mapbox, padding: harness.padding, moveMap: harness.moveMap }),
 }))
 vi.mock('@/hooks/use-atlas-navigate', () => ({ useAtlasNavigate: () => harness.navigate }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => harness.locale }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => harness.filters }))
 vi.mock('@/hooks/use-region-matcher', () => ({ useRegionMatcher: () => undefined }))

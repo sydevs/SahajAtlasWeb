@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { EventDoc, Region, RegionNode } from '@/types'
+import type { EventDoc, Locale, Region, RegionNode } from '@/types'
 
 import { useEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router'
@@ -57,7 +57,7 @@ function useLivePreviewLinkGuard(): void {
  * So both sides build the key from the same factory in `config/api`, and these are functions
  * rather than inline effects so the node lane can drive them against a real `QueryClient`.
  */
-export function writeEventEdit(queryClient: QueryClient, locale: string, doc: EventDoc): void {
+export function writeEventEdit(queryClient: QueryClient, locale: Locale, doc: EventDoc): void {
   queryClient.setQueryData(
     eventQuery(doc.id, locale).queryKey,
     shapeEventDoc(doc, queryClient.getQueryData(regionsQuery(locale).queryKey)),
@@ -71,7 +71,7 @@ export function writeEventEdit(queryClient: QueryClient, locale: string, doc: Ev
  */
 export function writeRegionEdit(
   queryClient: QueryClient,
-  locale: string,
+  locale: Locale,
   slug: string,
   node: RegionNode,
 ): boolean {

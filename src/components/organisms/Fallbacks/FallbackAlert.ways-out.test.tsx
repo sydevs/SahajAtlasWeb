@@ -20,13 +20,7 @@ vi.mock('react-i18next', () => ({
       values ? `${key}(${Object.values(values).join(',')})` : key,
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({
-    t: (key: string) => key,
-    formatLocale: 'en-US',
-    languageLabel: (code: string) => code,
-  }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 vi.mock('@/hooks/use-filters', () => ({
   useEventFilters: () => applied,
   useSetFilters: () => ({ clearFilters: () => {}, setFilters: () => {} }),
