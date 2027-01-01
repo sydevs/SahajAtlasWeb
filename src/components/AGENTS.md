@@ -290,6 +290,15 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
 - **Back sits above the page heading on every inline view**, labelled in full: `BackButton`
   renders into `InlineAbove` wherever a view puts it, and `NavRow` keeps only the view's own
   controls.
+- **In one column the place search comes before the map, in the DOM as on screen** (`InlineLead`):
+  a view on a `hasSearchChrome` route renders the bands above its list through a portal, into a
+  host `InlineColumns` keeps ahead of the map in one column, and into one at the content column's
+  start beside the map, so Tab meets them in the order they are drawn. ⚠ Crossing the two layouts
+  remounts the bands, and text typed but not yet searched goes with it. One box moved across would
+  keep the text, but it reconnects the geocoder's element, which leaves one more live region in
+  the host's `<body>` per crossing (`tests/browser/tab-order.spec.ts`). One `InlineLead` per
+  view, so its bands stay adjacent siblings, which the near-me offer's rule against the location
+  line reads (`globals.css`).
 - **The add-a-class flow is the inline column's view** (#147): it asks for a sheet to keep the
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the

@@ -4,9 +4,9 @@ import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { expect, hostPage, test, widget } from './fixtures'
 
-// The place search in the inline embed (`InlineLead`, `useLeadBox`), on `full-map.html`: in one
-// column it is drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it
-// heads the list, and a phone turned across the two layouts moves it without losing what it holds.
+// The place search in the inline embed (`InlineLead`), on `full-map.html`: in one column it is
+// drawn ahead of the map, so a keyboard has to reach it there too. Beside the map it heads the
+// list, and a phone turned across the two layouts finds it where each draws it.
 
 const PORTRAIT = { width: 390, height: 844 }
 const LANDSCAPE = { width: 844, height: 390 }
@@ -14,6 +14,9 @@ const LANDSCAPE = { width: 844, height: 390 }
 const search = (page: Page) =>
   widget(page).getByRole('combobox', { name: en.search.chrome.placeholder })
 const map = (page: Page) => widget(page).locator('canvas.mapboxgl-canvas')
+/** The geocoder's own live regions, which `geocoder-dom.ts` moves into the host's body. */
+const hostLiveRegions = (page: Page) =>
+  page.locator('body > [aria-live]:has([id$="--search-listbox__description"])')
 const landmarks = (page: Page) => ({
   search: search(page),
   map: widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }),
@@ -52,7 +55,8 @@ async function placed(page: Page) {
   const canvas = await map(page).boundingBox()
 
   if (!field || !canvas) return null
-  if (field.x + field.width <= canvas.x) return 'beside'
+  // Level with the map too: a band left out of the column lands in a row under both.
+  if (field.x + field.width <= canvas.x && field.y < canvas.y + canvas.height) return 'beside'
 
   return field.y + field.height <= canvas.y ? 'above' : 'elsewhere'
 }
@@ -93,40 +97,22 @@ test('beside the map, the place search heads the list', async ({ page }) => {
   expect(await drawnOrder({ search: stops.search, list: stops.list })).toEqual(['search', 'list'])
 })
 
-// Watched failing with the search rendered in place beside the map and through a portal above it:
-// React remounts it between the two, so the field came back empty and unfocused.
-test('a phone turned on its side keeps what was typed, and the field still searches', async ({
+// Watched failing two ways. With the bands held where the first layout put them, the phone on its
+// side drew the search in a row of its own under the map. With one box moved across the layouts
+// in place of a remount, each crossing left one more of the geocoder's live regions in the body.
+test('a phone turned on its side finds the place search where each layout draws it', async ({
   page,
 }) => {
   await page.setViewportSize(PORTRAIT)
   await page.goto(hostPage('full-map.html', '/gb'))
   await expect(map(page)).toBeVisible()
-
-  const field = search(page)
-  const lookedUp = (text: string) =>
-    page.waitForRequest((request) => {
-      const url = new URL(request.url())
-
-      return url.pathname.startsWith('/search/geocode/v6/') && url.searchParams.get('q') === text
-    })
-
-  await field.click()
-  await page.keyboard.type('Rams')
   expect(await placed(page)).toBe('above')
+  await expect(hostLiveRegions(page)).toHaveCount(1)
 
   await page.setViewportSize(LANDSCAPE)
   await expect.poll(() => placed(page)).toBe('beside')
-  await expect(field).toHaveValue('Rams')
-  await expect(field).toBeFocused()
-
-  // The field's own listeners came with it: what is typed after the move is still looked up.
-  const lookup = lookedUp('Ramsden')
-
-  await page.keyboard.type('den')
-  await lookup
 
   await page.setViewportSize(PORTRAIT)
   await expect.poll(() => placed(page)).toBe('above')
-  await expect(field).toHaveValue('Ramsden')
-  await expect(field).toBeFocused()
+  await expect(hostLiveRegions(page)).toHaveCount(1)
 })

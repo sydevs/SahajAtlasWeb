@@ -60,15 +60,19 @@ export const {
   Portal: InlineTools,
 } = inlineSlot('InlineTools')
 
-const { Provider, use: useInlineLead, Portal } = inlineSlot('InlineLead')
+const InlineLeadContext = createContext<HTMLElement | null | undefined>(undefined)
 
-export const InlineLeadProvider = Provider
+export const InlineLeadProvider = InlineLeadContext.Provider
 
 /**
  * The bands a view leads its list with where its route holds a place search (`hasSearchChrome`).
- * The inline embed lays them ahead of its map in one column (`InlineColumns`), so a keyboard
- * reaches the search before the map, as the eye does. In a drawer they stay in the view's flow.
+ * The inline embed draws them ahead of its map in one column, so that is where they render
+ * (`InlineColumns`), and a keyboard reaches the search before the map, as the eye does. `null`
+ * while the embed has yet to measure itself: nothing renders, so the bands mount once. With no
+ * provider, in a drawer, they stay in the view's flow.
  */
 export function InlineLead({ children }: { children: ReactNode }) {
-  return useInlineLead() ? <Portal>{children}</Portal> : children
+  const host = useContext(InlineLeadContext)
+
+  return host === undefined ? children : host && createPortal(children, host)
 }
