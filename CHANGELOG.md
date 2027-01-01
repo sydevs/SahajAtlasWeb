@@ -1284,10 +1284,10 @@ no-referrer`.
   differently at any width. ⚠ When the embed crosses 728px, such as a phone turned on its side,
   the field keeps its text and a "Find my location" still waiting, but loses keyboard focus.
   **With `map=false` from 728px wide**, the heading, the search and the list are now spaced as
-  they are under 728px, and resizing across 728px no longer rebuilds the search. The search sits
-  8px higher on the first screen and on a place's page; the list sits 24px lower on search
-  results, 8px lower on the first screen under a guessed town, and where it was on a place's
-  page. No parameter, origin or CSP changes.
+  they are under 728px, and no resize rebuilds the search. The search sits 8px higher on the
+  first screen and on a place's page; the list sits 24px lower on search results, 8px lower on
+  the first screen under a guessed town, and where it was on a place's page. No parameter,
+  origin or CSP changes.
 
 - **A `?locale=` naming a language we do not publish no longer turns the atlas English.** ([#768]) It
   is now ignored, as the guide has always said: a German page opened with `?locale=zz` stays German.
