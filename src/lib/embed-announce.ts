@@ -185,10 +185,10 @@ export async function announceEmbed(args: {
   reported = true
 
   // The host's `<head>` describes the map page only on that page: a path-routed deep link is served
-  // with its own route's hreflang rows, and a framed embed's `<head>` is the frame's.
+  // with its own route's hreflang rows. A frame's `<head>` is read like any other, since
+  // `currentMount` names the frame's own URL and the same-site filter bounds what it can name.
   const headIsOurs =
-    body.mode !== 'iframe' &&
-    (routing !== 'path' || routeFromPathname(window.location.pathname, prefix ?? '') === '/')
+    routing !== 'path' || routeFromPathname(window.location.pathname, prefix ?? '') === '/'
   const alternates = reportAlternates({
     rows: [
       ...parseAlternatesParam(args.alternates),

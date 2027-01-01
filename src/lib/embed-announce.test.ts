@@ -492,7 +492,9 @@ describe('the translations a host names', () => {
     expect(sent()).not.toHaveProperty('alternates')
   })
 
-  it("leaves a frame's own head unread, and still honours the script list", async () => {
+  // A framed script embed names the frame's own page, which is the page `currentMount` reports, so
+  // its `<head>` describes the same page as any top-level embed's.
+  it("reads a frame's own head beside the script list", async () => {
     stubHead([['fr', 'https://sahajayoga.nl/fr/lessons']])
 
     await announceEmbed({
@@ -506,6 +508,7 @@ describe('the translations a host names', () => {
     expect(sent().mode).toBe('iframe')
     expect(sent().alternates).toEqual([
       { locale: 'de', origin: 'https://sahajayoga.nl', pathname: '/de/lessons' },
+      { locale: 'fr', origin: 'https://sahajayoga.nl', pathname: '/fr/lessons' },
     ])
   })
 

@@ -529,9 +529,9 @@ language is `x-default` or one the atlas does not offer. At most 20 are sent, th
 A page named this way counts for search engines only once our nightly check has found the atlas on
 it.
 
-**A framed embed cannot read your page's `<head>`**, so it sends none of your `hreflang` rows. A
-script embed inside a frame still sends its `alternates`, where the frame's own page is on your
-site.
+**A frame changes nothing here.** A script embed inside a frame reads the framed page's own
+`<head>` and sends its `alternates`, since that page is the one the report names. Rows on another
+site are skipped as above.
 
 Neither your [CSP](#content-security-policy) nor your [Permissions Policy](#permissions-policy)
 changes: reading the page needs no permission, and the report goes where it already went.
