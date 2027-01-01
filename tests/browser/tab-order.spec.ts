@@ -83,8 +83,8 @@ for (const [name, route] of [
   })
 }
 
-// Watched failing with the search's box left ahead of the map whatever the layout: its bands then
-// took grid cells of their own, and the field was drawn above the map, not beside it.
+// Watched failing with the search's bands left ahead of the map whatever the layout: beside the
+// map they took a grid row of their own, and the field was drawn under the list.
 test('beside the map, the place search heads the list', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(hostPage('full-map.html', '/gb'))
@@ -98,7 +98,7 @@ test('beside the map, the place search heads the list', async ({ page }) => {
 })
 
 // Watched failing two ways. With the bands held where the first layout put them, the phone on its
-// side drew the search in a row of its own under the map. With one box moved across the layouts
+// side drew the search in a row of its own under the list. With one box moved across the layouts
 // in place of a remount, each crossing left one more of the geocoder's live regions in the body.
 test('a phone turned on its side finds the place search where each layout draws it', async ({
   page,
