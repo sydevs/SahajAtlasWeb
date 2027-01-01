@@ -424,11 +424,11 @@ export function InlineColumns({
           '[--sy-col-gap:24px] @min-sy-wide-cols:[--sy-col-gap:48px]',
           // The map's width stops where its square does, so the content takes the room it leaves.
           classPage
-            ? '[--sy-map-w:max(352px,min(40%,var(--sy-map-cap)))]'
-            : '[--sy-map-w:min(60%,var(--sy-map-cap),100%_-_352px_-_var(--sy-col-gap))]',
+            ? '[--sy-map-w:max(352px,min(40%,var(--sy-map-cap,75vh)))]'
+            : '[--sy-map-w:min(60%,var(--sy-map-cap,75vh),100%_-_352px_-_var(--sy-col-gap))]',
           // Room for the map beside the content, and for its whole height beside a short list.
           hasMap &&
-            '@min-sy-cols:min-h-(--sy-map-column-h) @min-sy-cols:gap-y-0 @min-sy-cols:pe-[calc(var(--sy-map-w)+var(--sy-col-gap))]',
+            '@min-sy-cols:min-h-[var(--sy-map-column-h,0px)] @min-sy-cols:gap-y-0 @min-sy-cols:pe-[calc(var(--sy-map-w)+var(--sy-col-gap))]',
         )}
       >
         {/* The search's bands, their width cap lifted as the column lifts it. */}
@@ -470,11 +470,10 @@ export function InlineColumns({
               )}
               <div
                 ref={setMapBox}
-                // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
-                // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
-                // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
-                // and shrinks back into a smaller square, leaving its track half empty. So the aside
-                // takes the square's height alone, and what is left of it is a wider rectangle.
+                // ⚠ `contain: layout` and `transform-gpu` clip the map's composited layers to this box
+                // in WebKit, beside its layer being absolute (`MapLayer inBox`, #424). ⚠ `w-full`: an
+                // auto width follows the height cap into a smaller square, leaving the column half
+                // empty, so the aside takes the square's height alone.
                 className="relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full"
               >
                 {map}

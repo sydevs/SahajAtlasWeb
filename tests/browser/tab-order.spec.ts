@@ -111,8 +111,11 @@ test('beside the map, the place search sticks while the list scrolls under it', 
 
   const top = (await search(page).boundingBox())!.y
 
-  // Far enough that a field left in its place would be off the screen.
-  await page.evaluate((y) => window.scrollTo(0, y), top + 100)
+  // Far enough that a field left in its place would be off the screen, on a page with the room.
+  await page.evaluate((y) => {
+    document.body.style.paddingBottom = '100vh'
+    window.scrollTo(0, y)
+  }, top + 100)
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(top + 50)
   expect((await search(page).boundingBox())!.y).toBeGreaterThanOrEqual(0)
 })
