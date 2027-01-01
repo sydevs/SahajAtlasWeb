@@ -1,3 +1,4 @@
+import type { Locale } from '@/types'
 import type { Config } from '@/types/payload/payload-types'
 
 import { PayloadSDK } from '@payloadcms/sdk'
@@ -7,14 +8,10 @@ import atlasAuth from './auth'
 import i18n from '@/config/i18n'
 import livePreview from '@/config/live-preview/protocol'
 import { atlasError } from '@/lib/report'
+import { localeOf } from '@/lib/shape/locale'
 
-/**
- * The widget's locale, for code outside React; a component reads the same one from `useLocale()`.
- * Typed as SahajCloud's own union because the codes match one to one: a language it lacks is added
- * there (sydevs/SahajCloud#578), never remapped here, and a code it does not recognise answers in
- * its default.
- */
-export const activeLocale = (): Config['locale'] => (i18n.language || 'en') as Config['locale']
+/** The widget's locale, for code outside React; a component reads the same one from `useLocale()`. */
+export const activeLocale = (): Locale => localeOf(i18n.language)
 
 /**
  * The cross-cutting request context every SahajCloud request passes through.

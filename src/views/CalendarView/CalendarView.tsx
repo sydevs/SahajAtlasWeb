@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
 import { List } from 'lucide-react'
 
@@ -116,8 +115,7 @@ function CalendarHeader({
   /** The switch and dates' row, whose band the day headings stick under inline. */
   controlsRef: (node: HTMLDivElement | null) => void
 }) {
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const setView = useSetCalendarView()
   const filters = useEventFilters()
   const { dismiss } = useDrawerControl()
@@ -348,8 +346,7 @@ function CalendarBody({
   view: CalendarViewName
   week: CalendarWindow
 }) {
-  const { t } = useTranslation()
-  const { locale, formatLocale, formatRegion, countryName } = useLocale()
+  const { t, locale, formatLocale, formatRegion, countryName } = useLocale()
   const listedUnder = usePlace(filters.region).id
   const isWide = useIsWideWidget()
   const focused = useFocusedDate()

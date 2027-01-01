@@ -171,7 +171,7 @@ const createRegistration = async (
           // The registrant's language, so the confirmation and its reminders arrive in it rather
           // than SahajCloud's own default English. The same resolved language the request's
           // `locale` param carries. SahajCloud REJECTS an unknown code rather than defaulting, so
-          // this must stay a subset of its LOCALES — all ten widget languages since SahajCloud#578.
+          // this must stay a subset of its LOCALES.
           locale: activeLocale(),
           // The pair SahajCloud's `spawnSubscribeFromRegistration` reads to open a linked
           // `subscribe` row. An unticked box sends nothing, which SahajCloud reads as no.

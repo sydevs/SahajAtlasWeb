@@ -10,9 +10,7 @@ import { DEFAULT_FILTERS } from '@/lib/shape'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageLabel: (code: string) => code }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 const render = (filters = DEFAULT_FILTERS) =>
   renderToStaticMarkup(<SearchFilters value={filters} onChange={() => {}} />)

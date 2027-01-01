@@ -6,7 +6,7 @@
 //
 // ⚠ **No `supportedLanguages` list here, which is the point of #198.** Which languages the widget
 // offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
-// compiled in here could only be stale; `preferredLocale` below narrows against the live set.
+// compiled in here could only be stale; `resolveLocale` (`locale.ts`) narrows against the live set.
 import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
@@ -77,23 +77,6 @@ export const i18nSharedOptions = {
 }
 
 /**
- * The language to actually show, narrowed BEFORE the fetch: a bundle is one request per locale, so
- * asking for a language nobody published is a guaranteed round trip answered in English, with the
- * wrong locale left in the query key. Four steps, each a case the widget sees:
- *
- * 1. an exact match, case-folded (`PT-br` on a host's `<html lang>` is `pt-BR`); 2. the base tag
- * (a `de-DE` browser wants the `de` bundle); 3. a regional variant of it (`pt` gets `pt-BR` where
- * that is the only Portuguese published, which beats English); 4. English, which SahajCloud
- * refuses to save an `availableLocales` without, so it is a floor rather than a hope.
- */
-export function preferredLocale(
-  requested: string | null | undefined,
-  offered: readonly string[],
-): string {
-  return matchLocale(requested, offered) ?? 'en'
-}
-
-/**
  * The script's `locale`, which may list several languages: `en,fr,de`. Trimmed, with empty items
  * dropped. The loader hands it over verbatim, so this rule stays out of the bytes every host loads.
  */
@@ -108,7 +91,10 @@ export function localeList(value: string | null | undefined): string[] {
  * The host's listed languages the operator has published, each spelled as offered, in the host's
  * order and once each. The language picker offers these, and shows only when there are two.
  */
-export function listedLocales(list: readonly string[], offered: readonly string[]): string[] {
+export function listedLocales<T extends string>(
+  list: readonly string[],
+  offered: readonly T[],
+): T[] {
   const listed = list.map((item) => matchLocale(item, offered)).filter((item) => item !== undefined)
 
   return [...new Set(listed)]

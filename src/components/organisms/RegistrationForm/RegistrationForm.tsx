@@ -211,8 +211,7 @@ export function RegistrationForm({
   initialRefusal,
 }: RegistrationFormProps) {
   const [submitted, setSubmitted] = useState(initialSubmitted)
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const { display, surfaces } = useEventDisplay(event)
   const eventId = event.id
   const online = isOnline(event)
@@ -634,8 +633,7 @@ function RegistrationFields({
   control,
   errors,
 }: RegistrationFieldsProps) {
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
 
   const startingDates = useMemo(
     () => dateOptions(upcomingDates, recurrenceType, timeZone, formatLocale),

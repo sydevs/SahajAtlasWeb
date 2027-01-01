@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { createInstance } from 'i18next'
-import { createElement } from 'react'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { expect, it } from 'vitest'
@@ -34,4 +36,20 @@ it('counts a bundle that lands with no language change', () => {
   i18n.addResourceBundle('en', 'translation', { word: 'Two' }, true, true)
 
   expect(copyRevision()).toBeGreaterThan(before)
+})
+
+it('names a country in the new language once the locale moves', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const Probe = () => useLocale().countryName('DE')
+
+  await act(async () => root.render(createElement(I18nextProvider, { i18n }, createElement(Probe))))
+  expect(container.textContent).toBe('Germany')
+
+  await act(async () => i18n.changeLanguage('de'))
+  expect(container.textContent).toBe('Deutschland')
+
+  await act(async () => root.unmount())
 })

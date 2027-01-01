@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import {
   type ChecksProp,
@@ -49,8 +48,7 @@ export function DetailsStep({
      */
     withheld?: boolean
   }) {
-  const { t } = useTranslation()
-  const { languageLabel } = useLocale()
+  const { t, languageLabel } = useLocale()
   const codes = useMemo(
     () => [...new Set([...draft.languages, ...languageOptions])],
     [draft.languages, languageOptions],

@@ -21,9 +21,7 @@ vi.mock('react-i18next', () => ({
       copy(key).replace(/%\{(\w+)\}/g, (_, name: string) => options[name]),
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageCode: 'en' }),
-}))
+vi.mock('@/hooks/use-locale', async () => (await import('@/test-support/mock-locale')).mockLocale())
 
 const stringsFor = (event: DisplayableEvent, listedUnder?: number) => {
   let strings: ReturnType<typeof useEventDisplay> | undefined

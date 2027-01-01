@@ -1,7 +1,7 @@
 import { createInstance } from 'i18next'
 import { describe, it, expect, beforeAll } from 'vitest'
 
-import { i18nSharedOptions, listedLocales, localeList, preferredLocale } from './i18n-options'
+import { i18nSharedOptions, listedLocales, localeList } from './i18n-options'
 
 import { matchLocale } from '@/lib/shape/locale'
 
@@ -48,39 +48,28 @@ describe('i18nSharedOptions', () => {
   })
 })
 
-/**
- * `preferredLocale` replaced i18next's `supportedLngs` when #198 moved the published locales into
- * SahajCloud. The narrowing it does is the same, but it happens against a runtime list and BEFORE
- * the per-locale fetch, so these cases are the ones that used to be the library's problem.
- */
-describe('preferredLocale', () => {
+/** The narrowing i18next's `supportedLngs` did, until #198 moved the published locales into SahajCloud. */
+describe('matchLocale', () => {
   const available = ['en', 'de', 'fr', 'pt-BR']
 
   it('takes an exact match, whatever its case', () => {
-    expect(preferredLocale('PT-br', available)).toBe('pt-BR')
+    expect(matchLocale('PT-br', available)).toBe('pt-BR')
   })
 
   it('resolves a regional tag to its base language', () => {
-    expect(preferredLocale('de-DE', available)).toBe('de')
+    expect(matchLocale('de-DE', available)).toBe('de')
   })
 
   it('resolves a base tag to the only regional variant on offer', () => {
     // The alternative is English. `pt` asked for Portuguese, and pt-BR is Portuguese.
-    expect(preferredLocale('pt', available)).toBe('pt-BR')
+    expect(matchLocale('pt', available)).toBe('pt-BR')
   })
 
-  it('falls back to English for a language nobody publishes', () => {
-    expect(preferredLocale('it', available)).toBe('en')
-  })
-
-  it('falls back to English for nothing at all', () => {
-    expect(preferredLocale(undefined, available)).toBe('en')
-    expect(preferredLocale('   ', available)).toBe('en')
-  })
-
-  // A record saved before the field existed, or one an operator emptied.
-  it('falls back to English where nothing is published', () => {
-    expect(preferredLocale('de', [])).toBe('en')
+  it('answers nothing for a language nobody publishes, or for no language', () => {
+    expect(matchLocale('it', available)).toBeUndefined()
+    expect(matchLocale(undefined, available)).toBeUndefined()
+    expect(matchLocale('   ', available)).toBeUndefined()
+    expect(matchLocale('de', [])).toBeUndefined()
   })
 })
 
@@ -96,12 +85,5 @@ describe('a host’s locale list', () => {
 
   it('keeps the listed languages the operator published, in the host’s order, once each', () => {
     expect(listedLocales(['de', 'zz', 'EN', 'pt', 'de-AT'], offered)).toEqual(['de', 'en', 'pt-BR'])
-  })
-
-  it('matches as preferredLocale does, without falling back to English', () => {
-    expect(matchLocale('PT', offered)).toBe('pt-BR')
-    expect(matchLocale('fr-CA', offered)).toBe('fr')
-    expect(matchLocale('nl', offered)).toBeUndefined()
-    expect(preferredLocale('nl', offered)).toBe('en')
   })
 })

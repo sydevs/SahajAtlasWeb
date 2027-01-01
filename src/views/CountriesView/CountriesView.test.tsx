@@ -22,8 +22,8 @@ vi.mock('@/components/atoms/Drawer', () => ({
 }))
 vi.mock('@/components/molecules', () => ({
   List: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
-  ListItem: ({ label, count }: { label: string; count?: number }) => (
-    <li>
+  ListItem: ({ label, count, flag }: { label: string; count?: number; flag?: string }) => (
+    <li data-flag={flag}>
       {label}:{count}
     </li>
   ),
@@ -46,10 +46,20 @@ const treeIn = (locale: string): RegionNode[] =>
     node.id === home.id ? { ...node, webUrl: `https://atlas.example/${locale}` } : node,
   )
 
-const render = (feed: Geojson = mockGeojson) => {
+const italy: RegionListItem = {
+  id: 9,
+  slug: 'it',
+  level: 'country',
+  name: 'Italy',
+  countryCode: 'IT',
+  eventCount: 1,
+  path: '/it',
+}
+
+const render = (feed: Geojson = mockGeojson, countries: RegionListItem[] = []) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
 
-  client.setQueryData<RegionListItem[]>(countriesQuery('en').queryKey, [])
+  client.setQueryData<RegionListItem[]>(countriesQuery('en').queryKey, countries)
   client.setQueryData(geojsonQuery('en').queryKey, feed)
   client.setQueryData(regionsQuery('de').queryKey, treeIn('de'))
   client.setQueryData(regionsQuery('en').queryKey, treeIn('en'))
@@ -80,6 +90,10 @@ describe('CountriesView', () => {
     expect(online).toBeGreaterThan(0)
     expect(render()).toContain(`${label}:${online}<`)
     expect(render({ ...mockGeojson, features: located })).not.toContain(label)
+  })
+
+  it("draws a country's flag from its code", () => {
+    expect(render(mockGeojson, [italy])).toContain('data-flag="it"')
   })
 
   it("names the home region's page in the language on screen", () => {

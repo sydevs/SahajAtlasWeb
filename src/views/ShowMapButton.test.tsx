@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ShowMapButton } from './ShowMapButton'
 
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ t: (key: string) => key }) }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 describe('ShowMapButton', () => {
   it('floats fixed at the bottom middle, mirrored for a right-to-left page', () => {

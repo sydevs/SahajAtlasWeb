@@ -4,9 +4,10 @@
 
 import type { i18n as I18n } from 'i18next'
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { baseLanguage, localeOf } from '@/lib/shape/locale'
 import { browserRegion, regionalLocale } from '@/lib/time'
 
 // This holds one `Intl.DisplayNames` per locale and type, for the widget's lifetime.
@@ -14,6 +15,16 @@ import { browserRegion, regionalLocale } from '@/lib/time'
 // A deep results list would otherwise construct a pair per row.
 // This cache stays bounded by the locale count.
 const displayNamesCache = new Map<string, Intl.DisplayNames>()
+
+// `Intl.DisplayNames.of` throws on a malformed code, and both lookups below answer one the same
+// way, so the catch sits here and each keeps its own fallback.
+const guarded = (lookup: () => string | undefined): string | undefined => {
+  try {
+    return lookup()
+  } catch {
+    return undefined
+  }
+}
 
 const displayNames = (locale: string, type: 'language' | 'region'): Intl.DisplayNames => {
   const key = `${locale}:${type}`
@@ -56,55 +67,25 @@ export function useLocale() {
   // That would double the i18next subscription, and its per-render `getFixedT`, for a value the first call could have returned.
   const { t, i18n } = useTranslation()
 
-  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the locale at once
-  // when `applyLocale` moves it. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
-  // on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      i18n.on('languageChanged', onChange)
-
-      return () => i18n.off('languageChanged', onChange)
-    },
-    [i18n],
-  )
+  // A language change re-renders every caller through `useTranslation`, so they relocalize together.
   // ⚠ Never `i18n.resolvedLanguage`, which stays English until the copy lands, a fetch later: every
   // query key reads this, so a German page would download the feed and the tree twice (#740).
-  const getSnapshot = useCallback(() => i18n.language || 'en', [i18n])
-  const locale = useSyncExternalStore(subscribe, getSnapshot, () => 'en')
+  const locale = localeOf(i18n.language)
+  const languageNames = displayNames(locale, 'language')
+  const regionNames = displayNames(locale, 'region')
 
-  // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped
-  // to the component, so a results list up to `MAX_REVEAL` rows held one pair of ICU objects per
-  // row. Constructing `Intl.DisplayNames` is not cheap and depends on nothing but the locale, so
-  // one pair per language lasts the widget's lifetime, as `formatDistance` already does.
-  const languageNames = useMemo(() => displayNames(locale, 'language'), [locale])
-  const regionNames = useMemo(() => displayNames(locale, 'region'), [locale])
-
-  // This is a guarded language-name lookup.
-  // `Intl.DisplayNames.of` throws on a malformed code, so this falls back to the raw code.
   // The filter form and the active-filter chips use this.
   const languageLabel = useCallback(
-    (code: string) => {
-      try {
-        return languageNames.of(code) ?? code
-      } catch {
-        return code
-      }
-    },
+    (code: string) => guarded(() => languageNames.of(code)) ?? code,
     [languageNames],
   )
 
   // The guarded country-name lookup the place-naming rules take as a parameter.
-  // `Intl.DisplayNames.of` throws on a malformed code, and a pure rule in `lib/` is the wrong
-  // place for that to surface. It sits here beside `languageLabel` so no surface wraps
-  // `regionNames` itself; `place-naming.test.ts` refuses a second reader of the instance.
+  // A pure rule in `lib/` is the wrong place for a malformed code to surface. It sits here beside
+  // `languageLabel` so no surface wraps `regionNames` itself; `place-naming.test.ts` refuses a
+  // second reader of the instance.
   const countryName = useCallback(
-    (code: string) => {
-      try {
-        return regionNames.of(code)
-      } catch {
-        return undefined
-      }
-    },
+    (code: string) => guarded(() => regionNames.of(code)),
     [regionNames],
   )
 
@@ -116,10 +97,8 @@ export function useLocale() {
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),
     formatRegion: browserRegion(),
-    languageCode: locale.split('-')[0],
-    languageNames,
+    languageCode: baseLanguage(locale),
     languageLabel,
-    regionNames,
     countryName,
   }
 }

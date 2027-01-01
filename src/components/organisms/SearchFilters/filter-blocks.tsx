@@ -218,8 +218,7 @@ function LanguageCheckboxes(props: FilterBlockProps) {
 
 /** Languages: one tap each when there are few, a dropdown of checkboxes when there are many. */
 function LanguageChoices(props: FilterBlockProps) {
-  const { t } = useTranslation()
-  const { languageLabel } = useLocale()
+  const { t, languageLabel } = useLocale()
   const { languages } = props.value
   const options = languageOptions(props)
 
@@ -352,8 +351,7 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
 
 /** The days of the week, Monday first, in a strip of seven. */
 export function DayFilter({ value, patch, facets }: FilterBlockProps) {
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const { daysOfWeek } = value
 
   // ISO weekday 1 (Mon) through 7 (Sun), the store's day encoding.
@@ -397,8 +395,7 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
 
 /** The times of day, each with its hours in faded text. */
 export function TimeFilter({ value, patch, facets }: FilterBlockProps) {
-  const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { t, formatLocale } = useLocale()
   const { timeOfDay } = value
   const counts = facets?.counts
 

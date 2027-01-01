@@ -30,6 +30,10 @@ PostToolUse hooks run Prettier and `eslint --fix` after every edit. ⚠ **That h
 
 - **`react-hooks/exhaustive-deps` is on, and `pnpm lint` fails on it.** Correct the array where every value it would add is stable. Where the array is the design — a mount-only effect, a dependency listed purely to re-run a read, a key standing in for a fresh array — keep it and say why on a narrow `// eslint-disable-next-line react-hooks/exhaustive-deps -- <reason>`. ⚠ Adding the "missing" dependency to one of those changes when the effect runs: `useFrameOnTop` would re-frame the camera on every render.
 
+## Copy and locale
+
+- **A function that reads the locale takes `t` from `useLocale()`; one that needs only copy calls `useTranslation()`. Never both**, which doubles its i18next subscription. Neither suspends, so either may run in the loading and error chrome.
+
 ## Dates and times
 
 - **Every date, time and distance on screen is formatted through `@/lib/time`** (distances through `formatDistance`), given `useLocale().formatLocale`. ⚠ **A FORMAT's region takes `useLocale().formatRegion` beside it** — `formatLocale`'s own region is picked for date order and reads `en-GB` for a pt-BR visitor, so `formatDistance` and `firstWeekday` each take the visitor's region as well. Where the viewer is _standing_ stays `useViewerCountry()`, which answers the IP country first and that same browser region after it. Never assemble a time, a day period or a date by hand, and never force `hour12`. A machine format (a form value, an ICS stamp, a calendar entry's wall-clock strings) is data and stays a `toFormat`.

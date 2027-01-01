@@ -10,7 +10,7 @@ import type {
   ScheduleFields,
 } from '@/lib/event-submission'
 import type { ListingChecks, ListingErrors } from '@/lib/listing-checks'
-import type { Event, Region } from '@/types'
+import type { Event, Locale, Region } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
@@ -487,8 +487,7 @@ function Review({
   )
   const { update, setSender, markDistinct, markSent } = useListingDraft.getState()
   const { pathname } = useLocation()
-  const { t } = useTranslation()
-  const { formatLocale, locale } = useLocale()
+  const { t, formatLocale, locale } = useLocale()
   const [emailError, setEmailError] = useState(false)
   const base = correction?.baseDraft
   const [unanswered, ruledOut] = useMemo(
@@ -675,7 +674,7 @@ const submissionNote = ({
 }: {
   t: TFunction
   /** For the list of ruled-out classes, which each language joins its own way. */
-  locale: string
+  locale: Locale
   formatLocale: string
   report: ListingReport
   ruledOut: PossibleDuplicate[]
@@ -698,7 +697,7 @@ const submissionNote = ({
     report.other?.trim(),
     ruledOut.length > 0 &&
       t('submit.duplicate.note', {
-        classes: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+        classes: new Intl.ListFormat(locale).format(
           // The punctuation around each class is the copy's; the list is the language's own. A
           // class whose title never loaded is named by its id alone, which is what resolves it.
           ruledOut.map(({ id, title }) =>

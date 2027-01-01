@@ -6,7 +6,6 @@ import clsx from 'clsx'
 import { type GeocodingResponse, GeocodingFeature, type LngLatLike } from '@mapbox/search-js-core'
 import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
 
 import { repairGeocoderDom } from './geocoder-dom'
 import { headRow, showRows } from './geocoder-list'
@@ -155,8 +154,7 @@ export function MapSearch({
   const [searchParams] = useSearchParams()
   const { pathname } = useLocation()
   const { mapbox } = useMapbox()
-  const { locale } = useLocale()
-  const { t } = useTranslation()
+  const { t, locale } = useLocale()
   const fieldLabel = label ?? t('search.chrome.placeholder')
   // Search stays in one country: the one on screen, else the searched place's (`?cc`), else the
   // last country page shown, else the one a client's home region sits in. Mapbox's ranking alone

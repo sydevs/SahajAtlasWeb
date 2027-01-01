@@ -33,8 +33,7 @@ export function useAddClassLink(place?: { slug: string; path: string }): {
   /** The one line under it: who checks a class before it appears. */
   description: string
 } {
-  const { t } = useTranslation()
-  const { countryName } = useLocale()
+  const { t, countryName } = useLocale()
   const { pathname } = useLocation()
   const { data: regions } = useRegions({ enabled: false })
   const from = place ?? placeInStack(resolveStack(pathname))

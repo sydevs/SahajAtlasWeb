@@ -310,7 +310,7 @@ export const buildingStreetAddress = async (
 // forward lookup per request, so asking for five costs what asking for one does.
 const CANDIDATES = 5
 
-const folded = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+const folded = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 /**
  * Whether a Geocoding answer stands on the street a building does: in the same town, and named by

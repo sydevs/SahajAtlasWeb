@@ -43,7 +43,7 @@ describe('syncMapLanguage', () => {
 
 describe('mapWorldview', () => {
   it('gives a Japanese locale the JP worldview', () => {
-    // `useLocale` hands the map `locale.split('-')[0]`, and i18next's code for Japanese is `ja`.
+    // `useLocale` hands the map `baseLanguage(locale)`, and i18next's code for Japanese is `ja`.
     expect(mapWorldview('ja')).toBe('JP')
   })
 

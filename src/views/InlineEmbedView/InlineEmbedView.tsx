@@ -11,6 +11,7 @@ import {
 import * as Primitive from '@radix-ui/react-dialog'
 import { m } from 'framer-motion'
 import { useLocation, useNavigationType } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { Expand } from 'lucide-react'
 import clsx from 'clsx'
@@ -136,7 +137,7 @@ export function PlaceHeading() {
 
 /** The script's `intro=true`: how to use the atlas, under our page heading or the host's own. */
 function IntroLine() {
-  const { t } = useLocale()
+  const { t } = useTranslation()
 
   return <p className="mt-1 px-gutter text-base text-gray-11">{t('countries.intro')}</p>
 }
@@ -167,7 +168,7 @@ function ExpandedDialog({
    */
   fallbackFocus: () => HTMLElement | null
 }) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const { expanded: open, collapse } = useExpansion()
   // Read when the map opens, not at mount: a header can scroll away, or wrap to two lines.
   const top = useHeaderOffset(hostElement(), 'now', open)
@@ -282,7 +283,7 @@ function useExpandMap(): { href: string } | { expand: () => void } {
  * too small for its box.
  */
 export function ExpandButton({ className }: { className?: string }) {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const action = useExpandMap()
   const props = {
     className: clsx(className, 'icon:text-[16px]'),
