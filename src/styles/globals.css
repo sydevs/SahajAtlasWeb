@@ -768,7 +768,8 @@ html.sy-atlas {
 
 /* A clamped title needs `hidden`, so the padding moves the cut lower and the margin gives the room
    back. ⚠ Kannada only: the strip it uncovers is where the next, hidden line draws its accents
-   (É, Å). */
+   (É, Å). ⚠ An enumeration, not a pattern: a clamp size written on an element and not named here
+   is uncompensated. A `[class*=]` match would hit the wrapper of a descendant clamp instead. */
 :is(.line-clamp-2, .line-clamp-3):lang(kn) {
   margin-bottom: -0.12em;
   padding-bottom: 0.12em;
