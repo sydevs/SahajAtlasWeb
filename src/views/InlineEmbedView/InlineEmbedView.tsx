@@ -25,7 +25,6 @@ import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
@@ -91,8 +90,7 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
  * which the host's title does not name. Where the host's is visually hidden, ours always shows.
  */
 export function PlaceHeading() {
-  const { t, countryName } = useLocale()
-  const locale = useServedLocale()
+  const { t, countryName, locale } = useLocale()
   const { pathname, search } = useLocation()
   const { data: tree } = useRegions()
   const stack = resolveStack(pathname)

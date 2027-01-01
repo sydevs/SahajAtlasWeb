@@ -18,7 +18,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'fr' } }))
 
 const jsonResponse = (data: unknown) => ({ json: async () => data })
 

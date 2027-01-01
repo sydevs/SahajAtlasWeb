@@ -7,6 +7,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { LOADING, NO_ERROR, VIEW_META, ViewStory, placedEvent } from '@/views/story-harness'
 import { RegistrationView } from '@/views/RegistrationView/RegistrationView'
+import { useLocale } from '@/hooks/use-locale'
 import { eventQuery } from '@/config/api'
 import { mockEvent, mockEventFull } from '@/mocks/events'
 
@@ -28,13 +29,14 @@ function RegistrationCase({
   state,
   surface,
 }: ViewArgs & { event: Event; state: StoryFallbackArg }) {
+  const { locale } = useLocale()
   const eventPath = `${EVENT_PARENT}/${event.id}`
 
   return (
     <ViewStory
       example={String(event.id)}
       path={`${eventPath}/register`}
-      seed={(client: QueryClient, locale: string) =>
+      seed={(client: QueryClient) =>
         client.setQueryData<Event>(eventQuery(event.id, locale).queryKey, placedEvent(event))
       }
       state={state}

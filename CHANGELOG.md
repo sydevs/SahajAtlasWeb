@@ -69,8 +69,10 @@ cover everything a host would notice since the widget was first deployed.
   ([#768]) An embed opening in, say, German asked SahajCloud for the class feed, the place tree and
   the widget's own copy in English first and then again in German — three extra requests per page
   view, two of them the largest reads the widget makes. It now asks for each in the language the
-  page opens in. An English page is unchanged, nothing looks or behaves differently, and there is no
-  parameter, origin, CSP or Permissions-Policy change.
+  page opens in. If SahajCloud's language settings cannot be read, the page stays in its language, and
+  if a language's copy cannot be read, the whole widget shows English rather than a mix. While the
+  copy loads, dates and `lang` are already in the page's language. An English page is unchanged, and
+  there is no parameter, origin, CSP or Permissions-Policy change.
 - **A button that shows only an icon names itself, and a notice holds its own next steps.** ([#749])
   Pointing at or focusing an icon-only button (Back, Close, Filters, the calendar's arrows, the × on
   a notice or on a chosen filter) shows its name in a small label beside it. Escape closes an open

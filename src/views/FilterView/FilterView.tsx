@@ -11,7 +11,7 @@ import { regionQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
@@ -31,7 +31,7 @@ export function FilterView() {
   const { t } = useTranslation()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const control = useDrawerControl()
   const filters = useEventFilters()
   const { setFilters: write, clearFilters: clear } = useSetFilters()

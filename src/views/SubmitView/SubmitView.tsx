@@ -12,7 +12,6 @@ import { EventSubmissionForm } from '@/components/organisms/EventSubmissionForm'
 import { regionQuery } from '@/config/api'
 import { useListingDraft } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { openListing } from '@/lib/event-submission'
 import { viewerTimeZone } from '@/lib/time'
 import { NavHeader } from '@/views/nav'
@@ -35,8 +34,7 @@ type FlowTarget = {
 }
 
 function AddFlow({ entry }: { entry: Extract<SubmitEntry, { kind: 'add' }> }) {
-  const { languageCode } = useLocale()
-  const locale = useServedLocale()
+  const { locale, languageCode } = useLocale()
   // Only for where the address search starts: a miss costs the flow nothing.
   const { data: region } = useQuery({
     ...regionQuery(entry.regionSlug ?? '', locale),

@@ -18,7 +18,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = vi.fn()
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 
 // The consent line carries the link markup a translation would, so its rendering is visible. A
 // test that needs other copy sets `text`, and every test starts from the marked sentence again.
@@ -31,7 +31,7 @@ const consent = vi.hoisted(() => {
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => (key === 'registration.form.privacy_policy' ? consent.text : key),
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
+    i18n: { on: () => {}, off: () => {}, language: 'en', store: { on: () => {} } },
   }),
 }))
 

@@ -8,7 +8,7 @@
 // offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
 // compiled in here could only be stale; `preferredLocale` below narrows against the live set.
 import { DECLARED_ENGLISH } from './translations'
-import { EN_A11Y, withA11y } from './a11y/a11y'
+import { EN_A11Y, KNOWN_LOCALES, withA11y } from './a11y/a11y'
 
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 
@@ -56,13 +56,11 @@ export const i18nDetectionOptions = {
   order: ['querystring', 'hostHtmlLang', 'navigator'],
   lookupQuerystring: LOCALE_PARAM,
   caches: [],
-  // A frame's `?locale=` may list languages (`en,fr`); until `AppShell` applies the real choice,
-  // detection holds the first.
-  convertDetectedLanguage: (detected: string) => {
-    const language = localeList(detected)[0] ?? ''
-
-    return /^(cimode|dev)$/i.test(language) ? 'en' : language
-  },
+  // A tag SahajCloud does not define is English from the start, so no read is ever keyed on one:
+  // `sv`, a regional spelling, or i18next's own `cimode`, which would draw raw key names. A frame's
+  // `?locale=` may list languages (`en,fr`), and detection takes the first.
+  convertDetectedLanguage: (detected: string) =>
+    preferredLocale(localeList(detected)[0], KNOWN_LOCALES),
 }
 
 /**
@@ -109,7 +107,10 @@ export const i18nSharedOptions = {
  *
  * Pure, so `use-available-locales.ts` stays the only place deciding what the set IS.
  */
-export function preferredLocale(requested: string | null | undefined, offered: string[]): string {
+export function preferredLocale(
+  requested: string | null | undefined,
+  offered: readonly string[],
+): string {
   return (
     matchLocale(requested, offered) ??
     offered.find((locale) => locale.toLowerCase() === 'en') ??

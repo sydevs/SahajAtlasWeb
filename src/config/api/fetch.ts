@@ -942,8 +942,6 @@ export const translationsQuery = (locale: string) => ({
 
 // Warms the region tree and the feed in parallel with the client bootstrap, which the app suspends
 // on (`clients/me`) and which would otherwise serialize every map and hierarchy read behind it.
-// ⚠ The locale is required, not defaulted: `AppShell` resolves the UI locale only after that read,
-// so the caller passes the boot's own (`bootLocale`), and `activeLocale()` would warm a second key.
 const warmCaches = (locale: string): void => {
   // Best-effort and idempotent: React Query merges in-flight fetches for one key, and a swallowed
   // failure resurfaces at the real read's ErrorBoundary rather than as an unhandled rejection.

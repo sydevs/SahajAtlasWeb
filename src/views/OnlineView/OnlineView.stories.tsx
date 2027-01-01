@@ -16,6 +16,7 @@ import {
 } from '@/views/story-harness'
 import { OnlineView } from '@/views/OnlineView/OnlineView'
 import { regionQuery } from '@/config/api'
+import { useLocale } from '@/hooks/use-locale'
 import { mockParentRegion } from '@/mocks/regions'
 
 const meta = { component: OnlineView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
@@ -40,6 +41,7 @@ function OnlineCase({
   search,
   surface,
 }: ViewArgs & { state: StoryFallbackArg; search: string }) {
+  const { locale } = useLocale()
   const region = state === EMPTY ? { ...rollUp, onlineEvents: [] } : rollUp
   const path = `${region.path}/online`
   // Every case seeds the URL, most with nothing: the decorator's router outlives the story, so a
@@ -50,7 +52,7 @@ function OnlineCase({
     <ViewStory
       example={search}
       path={path}
-      seed={(client: QueryClient, locale: string) =>
+      seed={(client: QueryClient) =>
         client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
       }
       state={state}

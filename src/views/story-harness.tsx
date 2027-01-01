@@ -11,9 +11,9 @@ import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
 import { type Surface, WidgetModeContext, type WidgetMode } from '@/config/mode'
 import { clientQuery, geojsonQuery, regionsQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import atlasAuth from '@/config/api/auth'
 import { WidgetWidthContext, useIsWide } from '@/config/responsive'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
@@ -59,10 +59,9 @@ const storyDrawerControl = (path: string | undefined) => ({
 export type ViewHarnessProps = {
   /** The active use-case key — remounts and re-seeds when it changes. */
   seedKey: string
-  /** Populates the isolated query client with the case's mock data, under the locale every
-   *  locale-keyed key takes (`useServedLocale`). Omit for a case that renders no view (an error
-   *  case, which throws before any query is read). */
-  seed?: (client: QueryClient, locale: string) => void
+  /** Populates the isolated query client with the case's mock data. Omit for a case
+   *  that renders no view (an error case, which throws before any query is read). */
+  seed?: (client: QueryClient) => void
   /**
    * Widget mode, defaulting to what `surface` implies. **Partial**, so a story overrides only
    * the axis it is about — spelling the whole shape to vary one field silently pins the others,
@@ -241,7 +240,6 @@ export function ViewHarness({
   path,
   children,
 }: ViewHarnessProps) {
-  const locale = useServedLocale()
   const host = useContext(HostBackgroundContext)
   // A token-less environment gets the map-less arm: a canvas that cannot load tiles
   // previews nothing and fills the console with Mapbox errors.
@@ -258,14 +256,14 @@ export function ViewHarness({
     // (so the nearby prompt renders) for every view, into an ISOLATED client — staleTime and gcTime
     // Infinity, no retry — so every read resolves from cache and no story pings the absent backend.
     // The region tree is global because anything filter-adjacent reads it; `seed` layers the rest.
-    c.setQueryData(geojsonQuery(locale).queryKey, mockGeojson)
-    c.setQueryData(regionsQuery(locale).queryKey, mockRegionNodes)
+    c.setQueryData(geojsonQuery(activeLocale()).queryKey, mockGeojson)
+    c.setQueryData(regionsQuery(activeLocale()).queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
     useApproxLocation.setState({ location: mockApproxLocation })
-    seed?.(c, locale)
+    seed?.(c)
 
     return c
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds only when the case changes: `seed` is a fresh closure each render, and Storybook's instance is English-only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds only when the case changes: `seed` is a fresh closure each render
   }, [seedKey])
 
   // Keyed on the case, so switching it remounts the view, which re-frames the map, while the

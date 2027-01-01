@@ -9,6 +9,7 @@ import { SeedSearchParams } from '@/storybook'
 import { VIEW_META, ViewHarness } from '@/views/story-harness'
 import { FilterView } from '@/views/FilterView/FilterView'
 import { geojsonQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import { mockEventSlim } from '@/mocks/events'
 import { mockGeojson } from '@/mocks/regions'
 
@@ -59,8 +60,8 @@ function FilterCase({
   return (
     <ViewHarness
       path={path}
-      seed={(client: QueryClient, locale: string) => {
-        if (night) client.setQueryData(geojsonQuery(locale).queryKey, withNightClass())
+      seed={(client: QueryClient) => {
+        if (night) client.setQueryData(geojsonQuery(activeLocale()).queryKey, withNightClass())
       }}
       seedKey={`filter-${search}-${path}-${night}`}
       surface={surface}

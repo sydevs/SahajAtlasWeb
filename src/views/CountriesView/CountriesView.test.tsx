@@ -13,7 +13,7 @@ import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 import { mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { renderWithI18n, testI18n } from '@/test-support/render-with-i18n'
 
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@/hooks/use-add-class-link', () => ({ useAddClassLink: () => ({ label: 'add' }) }))
 vi.mock('@/components/atoms/Drawer', () => ({
   DrawerBody: ({ children }: { children: ReactNode }) => <section>{children}</section>,

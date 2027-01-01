@@ -31,10 +31,10 @@ vi.mock('@mapbox/search-js-react', () => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
+    i18n: { language: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
   }),
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@/hooks/use-atlas-navigate', () => ({
   useAtlasNavigate: () => (route: string) => seen.routes.push(route),

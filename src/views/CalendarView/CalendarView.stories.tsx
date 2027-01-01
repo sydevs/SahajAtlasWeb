@@ -9,6 +9,7 @@ import { DateTime } from 'luxon'
 import { SeedSearchParams } from '@/storybook'
 import { LOADING, NO_ERROR, VIEW_META, ViewStory } from '@/views/story-harness'
 import { CalendarView } from '@/views/CalendarView/CalendarView'
+import { useLocale } from '@/hooks/use-locale'
 import { DEFAULT_FILTERS, filtersKey, filtersToParams } from '@/lib/shape'
 
 const meta = { component: CalendarView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
@@ -134,6 +135,7 @@ function CalendarCase({
   state,
   surface,
 }: ViewArgs & { view: 'month' | 'week'; feed: Feed; state: StoryFallbackArg }) {
+  const { locale } = useLocale()
   const events = useMemo(() => {
     const classes = mockCalendarEvents(feed === 'later' ? QUIET_DAYS : 0)
 
@@ -144,7 +146,7 @@ function CalendarCase({
     <ViewStory
       example={`${view}·${feed}`}
       path={view === 'week' ? '/calendar/week' : '/calendar'}
-      seed={(client: QueryClient, locale: string) =>
+      seed={(client: QueryClient) =>
         // The calendar reads one key for every date, so the place's key answers it.
         client.setQueryData<CalendarSourceEvent[]>(
           ['calendar', filtersKey(activeFilters), locale],

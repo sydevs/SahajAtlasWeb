@@ -11,7 +11,6 @@ import { DrawerHeader } from '@/components/atoms/Drawer'
 import { SkeletonGroup, SkeletonLine } from '@/components/organisms/Skeleton/Skeleton'
 import { regionsQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { InlineAbove, useInlineAbove } from '@/hooks/use-inline-aside'
 import { backLabel } from '@/views/nav-names'
 import {
@@ -32,8 +31,7 @@ import {
 export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // Also rendered by the loading and error chrome, so it must not suspend, and its reads are
   // cache-only: a fetch there would re-issue the read that just failed.
-  const { t, countryName } = useLocale()
-  const locale = useServedLocale()
+  const { t, countryName, locale } = useLocale()
   const { backTo, dismiss } = useDrawerControl()
   const queryClient = useQueryClient()
   // Inline, every view's way back sits in one place, above the page heading, labelled in full.

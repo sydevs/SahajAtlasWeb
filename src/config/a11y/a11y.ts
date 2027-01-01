@@ -44,6 +44,17 @@ const LOCALE_FILES = import.meta.glob<TranslationTree>(
 )
 
 /**
+ * Every locale SahajCloud defines, published or not, read off the files above. It settles how a
+ * tag is SPELLED (`de-DE` → `de`, `pt` → `pt-BR`) before the published locales are known. Which
+ * of them the widget offers stays the operator's choice (`hooks/use-available-locales.ts`).
+ */
+export const KNOWN_LOCALES: readonly string[] = [
+  'en',
+  'en-AU',
+  ...Object.keys(LOCALE_FILES).map((path) => path.replace(/^\.\/|\.json$/g, '')),
+]
+
+/**
  * One locale's strings. English — and any locale without a file — answers the English set, and a
  * key a file lacks falls back to it through i18next's `fallbackLng`.
  *

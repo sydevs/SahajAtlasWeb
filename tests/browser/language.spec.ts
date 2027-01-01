@@ -92,13 +92,9 @@ const isWholesale = (request: Request) => {
   return url.origin === LANE_API_ORIGIN && WHOLESALE_PATHS.includes(url.pathname)
 }
 
-/**
- * Every wholesale read the page makes, as `<path>?locale=<tag>` sorted, plus `first`, which
- * settles as one goes out — the barrier the scenario below holds the offered set behind.
- */
+/** Every wholesale read the page makes, as `<path>?locale=<tag>`, sorted. */
 const wholesaleReads = (page: Page) => {
   const reads: string[] = []
-  const first = page.waitForRequest(isWholesale)
 
   page.on('request', (request) => {
     if (!isWholesale(request)) return
@@ -108,7 +104,7 @@ const wholesaleReads = (page: Page) => {
     reads.push(`${url.pathname}?locale=${url.searchParams.get('locale')}`)
   })
 
-  return { first, sorted: () => [...reads].sort() }
+  return { sorted: () => [...reads].sort() }
 }
 
 test('a page naming its language downloads the feed, the tree and the copy once each, in it', async ({
@@ -116,29 +112,75 @@ test('a page naming its language downloads the feed, the tree and the copy once 
   lane,
 }) => {
   const reads = wholesaleReads(page)
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
 
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, 'locale=en,fr,de')
-  // ⚠ **The offered set is held until a read has gone out, and the scenario needs it held.**
-  // Answered at the lane's own speed it lands before the lazy interface chunk, and the widget is
-  // already in German by its first reader; a real host serves that chunk from its own origin and
-  // SahajCloud from another. Keyed on the read, so the order is asserted rather than timed.
+  // ⚠ **The published languages and the copy are held until the interface has drawn.** Answered at
+  // the lane's own speed they land before the lazy interface chunk, so a reader keyed on the
+  // language whose copy has LANDED would already be right, and the scenario would prove nothing.
   await page.route(
-    (url) => url.origin === LANE_API_ORIGIN && url.pathname === '/api/globals/sy-atlas-config',
+    (url) => url.origin === LANE_API_ORIGIN && url.pathname.startsWith('/api/globals/sy-atlas-'),
     async (route) => {
-      await reads.first
+      await released
       await route.fallback()
     },
   )
-  await page.goto(`${hostPage('full-map.html')}?locale=de`)
-  await rendered(page)
+  const settled = rendered(page)
 
-  // Watched failing against #740, which read all three in English first: the boot resolved the
-  // language against the `['en']` floor, and every reader keyed on the language on screen.
+  await page.goto(`${hostPage('full-map.html')}?locale=de`)
+  // The compiled English on an interface button: it has drawn, and its readers have run.
+  await expect(
+    widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }),
+  ).toBeVisible()
+  release()
+  await settled
+
+  // Watched failing with `useLocale` back on `resolvedLanguage`, which read all of it in English
+  // first (#740).
   expect(reads.sorted()).toEqual([
     '/api/events/geojson?locale=de',
     '/api/globals/sy-atlas-translations?locale=de',
     '/api/regions?locale=de',
   ])
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
+})
+
+// ── A failed read leaves one language on the page, never two ────────────────────────
+
+test('a page stays in its language when the published languages cannot be read', async ({
+  page,
+  lane,
+}) => {
+  const reads = wholesaleReads(page)
+
+  await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 403, json: { errors: [] } })
+  await page.goto(`${hostPage('full-map.html')}?locale=de-DE`)
+  await rendered(page)
+
+  await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
+  expect(reads.sorted()).toEqual([
+    '/api/events/geojson?locale=de',
+    '/api/globals/sy-atlas-translations?locale=de',
+    '/api/regions?locale=de',
+  ])
+})
+
+test('a page whose copy cannot be read shows its content in English too', async ({
+  page,
+  lane,
+}) => {
+  const reads = wholesaleReads(page)
+
+  await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
+  await lane.answerSahajCloud('/globals/sy-atlas-translations', {
+    status: 403,
+    json: { errors: [] },
+  })
+  await page.goto(`${hostPage('full-map.html')}?locale=de`)
+  await rendered(page)
+
+  await expect(widgetLang(page)).toHaveAttribute('lang', 'en')
+  await expect.poll(reads.sorted).toContain('/api/events/geojson?locale=en')
 })

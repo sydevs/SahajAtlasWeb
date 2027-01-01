@@ -15,7 +15,8 @@ import embed from './config/embed'
 import { surfaceOf } from './config/mode'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
-import { bootLocale } from './config/locale'
+import { activeLocale } from './config/api/client'
+import { startLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
@@ -112,9 +113,7 @@ function PathBoot({ apiKey }: { apiKey: string }) {
     if (!apiKey) return
 
     api.warmConfig()
-    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
-    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+    api.warmTranslations(activeLocale())
   }, [apiKey])
 
   useEffect(() => {
@@ -244,10 +243,9 @@ function Atlas({
   // see that module for why it is not a prop.
   const { config } = embed
 
-  // NB: the initial locale is applied by App's AppShell effect (from `embed.config.locale`),
-  // which runs on mount and again when the offered set lands or a visitor picks. Do not
-  // call i18n.changeLanguage here in the render body — it re-fired on every render
-  // before, racing the effect's own switch.
+  // NB: `startLocale` named the locale before this first rendered (`connectedCallback`), and App's
+  // AppShell effect makes every later switch. Do not call i18n.changeLanguage here in the render
+  // body — it re-fired on every render before, racing the effect's own switch.
 
   // Where the widget boots, and whether its route reaches the URL — decided ONCE, on the first
   // render. Guarded to a ref, because the widget re-renders reactively (a locale change), and
@@ -480,6 +478,8 @@ class SahajAtlasElement extends AtlasElementBase {
 
     // Before the first render too: `auto` reads the host's background behind this element.
     setThemeHost(this)
+    // And so does the locale: every query key, date and `lang` below is written in it.
+    startLocale()
     super.connectedCallback()
   }
 

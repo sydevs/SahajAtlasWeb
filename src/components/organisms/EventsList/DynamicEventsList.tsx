@@ -29,7 +29,6 @@ import { useCountrySite } from '@/hooks/use-country-site'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
@@ -57,8 +56,7 @@ export function DynamicEventsList({
   const filters = useEventFilters()
   // The place page listing these, if any, whose add-a-class row opens over it.
   const addClass = useAddClassLink()
-  const { languageCode } = useLocale()
-  const locale = useServedLocale()
+  const { locale, languageCode } = useLocale()
 
   // The shared `eventsQuery` factory, so the SearchView story seeds the exact key this reads
   // (`config/api`). The key holds the quantized center, the filters and the locale, and omits the

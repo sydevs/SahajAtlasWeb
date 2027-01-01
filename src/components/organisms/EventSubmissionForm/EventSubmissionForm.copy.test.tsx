@@ -25,14 +25,13 @@ vi.mock('react-i18next', () => ({
     t: (key: string) => key,
     i18n: {
       language: 'en',
-      resolvedLanguage: 'en',
       on: () => {},
       off: () => {},
       store: { on: () => {} },
     },
   }),
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
 // The pin's own map, stood in so the step can be rendered with a token: `PinMap`'s behaviour is
 // `PinMap.test.tsx`'s, and what this file asks is whether the step draws one at all.

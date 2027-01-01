@@ -41,7 +41,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'fr' } }))
 
 // What a caller hands a locale-keyed fetcher. It matches the stub above, so a call that reads the
 // active language instead still passes here — the localized-tree cases below ask for another.

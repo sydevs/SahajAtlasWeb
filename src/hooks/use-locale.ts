@@ -1,8 +1,6 @@
 // @imoaazahmed originally wrote this file.
 // This version reworks it to track i18next's active language reactively. See #35.
 // So every consumer relocalizes together on a language change.
-// ⚠ This is the language on SCREEN, for copy, formatting and `lang`. A SahajCloud read keys on
-// `useServedLocale` instead, which reaches the page's language a fetch sooner (#740).
 
 import type { i18n as I18n } from 'i18next'
 
@@ -69,7 +67,7 @@ export function useLocale() {
     },
     [i18n],
   )
-  const getSnapshot = useCallback(() => i18n.resolvedLanguage || 'en', [i18n])
+  const getSnapshot = useCallback(() => i18n.language || 'en', [i18n])
   const locale = useSyncExternalStore(subscribe, getSnapshot, () => 'en')
 
   // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped

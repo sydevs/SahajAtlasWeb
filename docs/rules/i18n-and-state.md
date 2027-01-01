@@ -119,50 +119,30 @@ paths:
   header holds the measurements). A JSON import is one object literal, so nothing tree-shakes the
   notes and bounds out of it, and the declaration whole does not fit `pnpm size`'s headroom. So a
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
-- **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active language**, with one
-  caller: `AppShell`'s layout effect. The language button (`LanguageMenu`) only stores a pick in
-  `useLocalePick`, which that effect reads. Never call `i18n.changeLanguage` anywhere else — a language change is a fetch, a
-  resource write and a switch in that order, and PR #168 found that two owners of that sequence
-  disagree within a frame, with the winner decided by effect ordering. `en` goes through the same
-  path, which is what lets an English copy edit in the CMS reach a live widget with no deploy.
-  ⚠ **That effect WAITS for the offered set**, since no language can be proven published before it
-  lands (#740). Resolving against the `['en']` floor first fetched an English bundle a `?locale=de`
-  page never shows, and the widget renders the declaration's compiled English until the set
-  arrives either way.
-  ⚠ **A FAILED config read settles as that floor**, so the switch does happen — to English — and a
-  `?locale=de` page re-keys after the one read it made in German. #740's own symptom, under an
-  outage, and the price of proving publication before switching.
-  ⚠ **One writer is still not one call at a time.** A visitor picking twice inside one bundle's
-  fetch leaves two reads out, so a module-level generation counter in `locale.ts` makes the last
-  CALL win rather than the last read to settle — keep any new await inside `applyLocale` behind
-  that check.
-- **The boot warm-up must fetch the key `applyLocale` will read.** Use `bootLocale`, never
-  `i18n.language`: that is the raw detected tag, and it answers neither the loader script's
-  `locale=` nor `preferredLocale`'s narrowing of a regional tag. Both callers must pass the same
-  thing, or React Query merges nothing and one of the two requests is read by nobody.
-- **Two locales exist during the boot, and a SahajCloud read keys on the LATER-ARRIVING one's
-  predecessor.** `servedLocale` is the locale the widget has resolved to serve — `bootLocale` until
-  the offered set lands, the narrowed request after it — and `useLocale()` is the language on
-  screen, which cannot move until that language's bundle has landed. **A locale-keyed query factory
-  is paired with `useServedLocale`** (`src/hooks/use-served-locale.ts`); `useLocale()` is for copy,
-  formatting, `lang` and `dir`. A read keyed the other way fills a second wholesale entry in the
-  language the page is leaving, and a cache-only read under it misses in silence (#740).
-  `reads.inventory.test.ts` refuses the pairing at every call site.
-  ⚠ **`App`'s `ServedLocale` resolves it once and PROVIDES it**, as `BrandTheme` does the brand
-  palette: one writer, around thirty readers, several per results row. English is the context's
-  default, which is what a story and the node lane read. A reader of its own would hold a query
-  observer and a store subscription per row.
-  ⚠ **The writer stays in `App.tsx`, not beside the hook.** `use-served-locale.ts` imports `react`
-  and nothing else, because thirty-odd modules import it: giving it the writer's own graph —
-  `config/locale`, `config/api`, `config/embed`, `config/store` — puts `config/i18n` in every
-  view's node-lane graph, which four specs mocking `react-i18next` then fail on.
-- **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
-  `useAvailableLocales()`, which answers `null` until that read settles and `['en']` for anything
-  unusable. SahajCloud refuses to save a locale there until its translations are published, so
-  `preferredLocale` narrows against it verbatim: never switch to a language whose publication
-  cannot be proven. ⚠ **`null` is the one argument `servedLocale` and `pageLocale` take for
-  it** — a set and a separate "is it known" could spell a state neither function has an answer
-  for.
+- **The widget has ONE locale, `useLocale().locale`** (`activeLocale()` outside React). Query keys,
+  dates, `lang` and `dir` all read it. `startLocale` (`src/config/locale.ts`) names it before the
+  first render, so nothing is read in English first and again in the page's language (#740). The
+  copy arrives a fetch later, and until then `t()` answers the compiled English.
+  ⚠ **Read `i18n.language`, never `i18n.resolvedLanguage`**, which stays English until the copy
+  lands: keyed on that, a German page downloaded the feed and the region tree twice.
+- **`applyLocale` is the ONE writer after that**, with one caller: `AppShell`'s layout effect. The
+  language button (`LanguageMenu`) only stores a pick in `useLocalePick`, which that effect reads.
+  Never call `i18n.changeLanguage` anywhere else — a language change is a fetch, a resource write
+  and a switch in that order, and PR #168 found that two owners of that sequence disagree within a
+  frame, with the winner decided by effect ordering. So a pick moves the content and the copy
+  together. `en` goes through the same path, which is what lets an English copy edit in the CMS
+  reach a live widget with no deploy. A language whose copy cannot be read leaves the whole widget
+  in English, content included.
+  ⚠ **One writer is not one call at a time.** A visitor can pick twice inside one bundle's fetch,
+  so a module-level generation counter in `locale.ts` makes the last CALL win rather than the last
+  read to settle — keep any new await inside `applyLocale` behind that check.
+- **The published locales are `sy-atlas-config.availableLocales`**, read at runtime through
+  `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations are
+  published, so `preferredLocale` narrows against it verbatim.
+  Until that read lands, and if it fails, **`KNOWN_LOCALES`** (`config/a11y/a11y.ts`, every locale
+  SahajCloud defines) stands in, so `de-DE` is `de` from the start and an outage never turns a
+  German page English. ⚠ A language SahajCloud defines but has not published is the one case that
+  still changes: it opens in that language, then moves to English when the config lands.
   ⚠ **Published translations are not a shipped typeface.** The widget draws a script only where
   `src/styles/fonts.ts` carries a face for it, and nothing here fails when one is offered without
   one — Greek and Kannada were offered unserved until #763 (`src/styles/fonts.test.ts`).
@@ -171,8 +151,7 @@ paths:
   REACHES a language, and every fetcher behind a locale-keyed contract (`docs/rules/data-layer.md`).
 - **Detection persists nothing** (`i18nDetectionOptions`, `caches: []`). The library's defaults
   would read cookies and localStorage, and write `i18nextLng` onto the HOST page's own origin —
-  undeclared storage on a domain that is not ours (#95). Read the active locale with
-  `useLocale()`, never `i18n.language` directly. `?locale=cimode` is refused
+  undeclared storage on a domain that is not ours (#95). `?locale=cimode` is refused
   (`convertDetectedLanguage`) — it is i18next's translator-debug pseudo-language, and a link
   carrying it would render someone's embed as raw dotted key names.
 - **`preferredLocale` replaced `supportedLngs`** (`src/config/i18n-options.ts`): it narrows a
@@ -257,11 +236,8 @@ belongs:
 - **`usePaddingState`** (`src/hooks/use-mapbox.ts`) — the camera padding the
   `MapController` seam writes and the camera calls read.
 
-**Two values are a CONTEXT rather than a store, and each is the decision rather
-than the default** — the served locale (`App`'s `ServedLocale`, #740), whose writer and readers
-share `App` as an ancestor, and the brand palette (#17).
-
-**The brand palette's case** is the worked one. `useBrandPalette`
+**The brand palette is a CONTEXT, not a store, and that is the decision rather
+than the default** (#17). `useBrandPalette`
 (`src/config/theme/brand-palette.ts`) carries the resolved brand roles
 `BrandTheme` painted the UI from, so the map can derive its own hexes — it
 paints an SVG `fill` and a Mapbox paint, which take a literal colour, so the

@@ -1,6 +1,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
+import appI18n from '@/config/i18n'
 import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 
 // A self-contained i18next instance for Storybook: it talks to no API, and since #198 the app's own
@@ -8,6 +9,10 @@ import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 // declaration's own English, the text the widget boots with, read via `.storybook/preview.tsx`.
 // English only: the offered languages come from `hooks/use-available-locales.ts` at runtime.
 const storyI18n = i18n.createInstance()
+
+// `activeLocale()` reads the app's own instance, which detects the browser's language. Pinned, so a
+// story seeds the keys its view reads in any browser.
+void appI18n.changeLanguage('en')
 
 storyI18n.use(initReactI18next).init({
   lng: 'en',

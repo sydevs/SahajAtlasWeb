@@ -7,7 +7,9 @@ import type { EventSlim, RegionListItem } from '@/types'
 import { SeedSearchParams } from '@/storybook'
 import { LOADING, NO_ERROR, VIEW_META, ViewStory, mockEventVariants } from '@/views/story-harness'
 import { countriesQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
+import { useLocale } from '@/hooks/use-locale'
 import { eventsQuery } from '@/config/api'
 import { useApproxLocation } from '@/config/store'
 import { filtersFromParams } from '@/lib/shape'
@@ -40,11 +42,16 @@ function CountriesCase({
   online,
   surface,
 }: ViewArgs & { location: ApproxLocation | null; state: StoryFallbackArg; online: boolean }) {
+  const { locale } = useLocale()
+
   return (
     <ViewStory
       example={`${JSON.stringify(location)}·${online}`}
-      seed={(client: QueryClient, locale: string) => {
-        client.setQueryData<RegionListItem[]>(countriesQuery(locale).queryKey, mockCountries)
+      seed={(client: QueryClient) => {
+        client.setQueryData<RegionListItem[]>(
+          countriesQuery(activeLocale()).queryKey,
+          mockCountries,
+        )
         useApproxLocation.setState({ location, dismissed: false })
 
         // Narrowed, the list is the matching classes, ranked from the visitor's own town.

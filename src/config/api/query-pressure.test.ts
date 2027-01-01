@@ -16,7 +16,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = vi.fn()
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 
 const options = eventsQuery(51.5074, -0.1278, DEFAULT_FILTERS, 'en')
 

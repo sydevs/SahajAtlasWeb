@@ -5,6 +5,7 @@ import type { Event } from '@/types'
 
 import { LOADING, NO_ERROR, VIEW_META, ViewStory, placedEvent } from '@/views/story-harness'
 import { EventView } from '@/views/EventView/EventView'
+import { useLocale } from '@/hooks/use-locale'
 import { eventQuery } from '@/config/api'
 import { mockEvent, mockEventFull, mockEventInactive, mockEventMinimal } from '@/mocks/events'
 
@@ -21,11 +22,13 @@ function EventCase({
   state,
   surface,
 }: ViewArgs & { event: Event; state: StoryFallbackArg }) {
+  const { locale } = useLocale()
+
   return (
     <ViewStory
       example={String(event.id)}
       path={event.path}
-      seed={(client: QueryClient, locale: string) =>
+      seed={(client: QueryClient) =>
         client.setQueryData<Event>(eventQuery(event.id, locale).queryKey, placedEvent(event))
       }
       state={state}

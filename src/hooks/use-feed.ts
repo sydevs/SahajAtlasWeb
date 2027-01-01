@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { geojsonQuery } from '@/config/api'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { useLocale } from '@/hooks/use-locale'
 
 /** What a feed reader may add to the contract. Everything else is the contract's (`fetch.ts`). */
 type FeedReadOptions = {
@@ -19,7 +19,7 @@ type FeedReadOptions = {
  * `DrawerStack` and `SearchField`.
  */
 export const useFeed = (options?: FeedReadOptions) => {
-  const locale = useServedLocale()
+  const { locale } = useLocale()
 
   return useQuery({ ...geojsonQuery(locale), ...options })
 }

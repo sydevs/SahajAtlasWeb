@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { reportFormQuery } from '@/config/api'
 import { atlasConfigQuery } from '@/config/api/fetch'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { useLocale } from '@/hooks/use-locale'
 
 /**
  * The id of the authored form behind "Report an issue", or `null` when this atlas has none, warmed
@@ -28,7 +28,7 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
  * be the second thing to fail. `ReportIssuePanel` then resolves it from cache.
  */
 export const useReportForm = (): { formId: number | null; enabled: boolean } => {
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const { data: config } = useQuery(atlasConfigQuery())
   const formId = formIdFrom(config)
 

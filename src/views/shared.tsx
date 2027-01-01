@@ -32,7 +32,6 @@ import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
@@ -315,7 +314,7 @@ export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center
 
 export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
   const { t } = useTranslation()
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
@@ -483,7 +482,7 @@ export function useFrameOnTop(frame: (ctx: FrameContext) => void, deps: Dependen
  */
 export function useFrameableRegion(regionSlug: string | undefined): Region | undefined {
   const { hasMap } = useMapController()
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const enabled = hasMap && regionSlug != null
   // Not a suspense read: the drawer must not wait on a fetch only the camera needs. The
   // `['region', slug, locale]` key is shared with RegionView, so this is usually a cache hit.
@@ -538,7 +537,7 @@ export function useFrameEventOnTop(event: Event) {
 // region path. So this bails out before firing a request for a non-existent `NaN` id. The
 // nearest ErrorBoundary (DrawerErrorFallback) renders the not-found state instead.
 export function useEventFromPath(eventPath: string) {
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const resolved = resolvePath(eventPath)
 
   if (resolved?.kind !== 'event') {

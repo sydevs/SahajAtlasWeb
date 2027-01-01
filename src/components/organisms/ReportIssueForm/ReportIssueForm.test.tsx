@@ -19,7 +19,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = vi.fn()
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 
 // This mocks the i18n boundary, so the SSR markup asserts on real copy
 // without booting i18next. `i18n` is stubbed too, since useLocale (reached
@@ -40,7 +40,7 @@ vi.mock('react-i18next', () => ({
         'errors.report.sent': 'Thank you — your report is on its way to the team.',
         'errors.report.message_min': `Please write at least ${opts?.min} characters.`,
       })[key] ?? key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
+    i18n: { on: () => {}, off: () => {}, language: 'en', store: { on: () => {} } },
   }),
 }))
 

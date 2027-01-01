@@ -24,7 +24,6 @@ import { useElementHeight } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
-import { useServedLocale } from '@/hooks/use-served-locale'
 import { useRegions } from '@/hooks/use-regions'
 import {
   type CalendarViewName,
@@ -350,8 +349,7 @@ function CalendarBody({
   week: CalendarWindow
 }) {
   const { t } = useTranslation()
-  const { formatLocale, formatRegion, countryName } = useLocale()
-  const locale = useServedLocale()
+  const { locale, formatLocale, formatRegion, countryName } = useLocale()
   const listedUnder = usePlace(filters.region).id
   const isWide = useIsWideWidget()
   const focused = useFocusedDate()

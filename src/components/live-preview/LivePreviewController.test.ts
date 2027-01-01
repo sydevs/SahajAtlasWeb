@@ -18,7 +18,7 @@ vi.mock('@payloadcms/sdk', () => ({
     request = vi.fn()
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'fr' } }))
 
 /**
  * The live-edit cache writes, against a real QueryClient.

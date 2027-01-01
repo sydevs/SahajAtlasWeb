@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { preferredLocale } from './i18n-options'
-import { applyLocale, bootLocale, pageLocale, requestedLocale, servedLocale } from './locale'
+import { KNOWN_LOCALES } from './a11y/a11y'
+import embed, { DEFAULT_EMBED_CONFIG } from './embed'
+import { applyLocale, pageLocale, requestedLocale, resolveLocale, startLocale } from './locale'
 
 // The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
 // two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
-// a detector), the shared QueryClient and the fetcher module. `preferredLocale` is left real,
-// because which locale each call resolves to is the input the ordering test depends on.
+// a detector), the shared QueryClient and the fetcher module.
 const {
   changeLanguage,
   addResourceBundle,
@@ -17,8 +17,7 @@ const {
 } = vi.hoisted(() => ({
   changeLanguage: vi.fn(async (_locale: string) => undefined),
   addResourceBundle: vi.fn(),
-  // i18next's raw detected tag, which `bootLocale` exists to stop trusting on its own.
-  detected: { language: 'en-US' },
+  detected: { language: 'ru' },
   getQueryData: vi.fn(),
   ensureQueryData: vi.fn(),
   reportInternalError: vi.fn(),
@@ -57,7 +56,6 @@ const deferred = <T>() => {
 const switches = () => changeLanguage.mock.calls.map(([locale]) => locale)
 
 beforeEach(() => {
-  detected.language = 'en-US'
   changeLanguage.mockClear()
   addResourceBundle.mockClear()
   getQueryData.mockReset()
@@ -95,8 +93,7 @@ describe('applyLocale', () => {
   // ── Two calls in flight at once (#205 review) ─────────────────────────────────────
   //
   // A visitor picking twice inside one bundle's fetch leaves two reads out, and the loser would be
-  // decided by which the network answers last rather than which was asked for last. ⚠ The boot
-  // itself no longer makes two: `AppShell`'s effect waits for the offered set (#740).
+  // decided by which the network answers last rather than which was asked for last.
 
   it('ignores a bundle that a newer request has already superseded', async () => {
     const english = deferred<unknown>()
@@ -142,76 +139,10 @@ describe('applyLocale', () => {
   })
 })
 
-// ── What the boot warm-up should fetch (#205 review) ────────────────────────────────
-//
-// The property under test is AGREEMENT: the key `warmTranslations` fills must be the key
-// `applyLocale` reads a beat later. Every case picks values that differ, so an implementation
-// returning one of its inputs fails rather than passing by coincidence.
-
-describe('bootLocale', () => {
-  // A detected tag none of these lists, so an answer that is merely the detector's shows up.
-  it.each<[string, string | undefined, string]>([
-    // Built from the offered set, so warmed verbatim: `preferredLocale` takes an exact match first.
-    ['?locale=pt-BR', undefined, 'pt-BR'],
-    ['?locale=pt-BR', 'de,pt-BR', 'pt-BR'],
-    // A host that lists its languages has ruled the others out.
-    ['?locale=pt-BR', 'de', 'de'],
-    // A framed page's URL is the script's too.
-    ['?locale=en,fr', 'en,fr', 'en'],
-    ['?locale=%20&q=paris', 'de', 'de'],
-    // The script's locale=, which no detector reads, is base-tagged.
-    ['?q=paris', 'de-DE', 'de'],
-  ])('warms %s with the script asking %s as %s', (search, host, expected) => {
-    detected.language = 'ru'
-
-    expect(bootLocale(search, host)).toBe(expected)
-  })
-
-  it("opens a list in the host page's <html lang> where it is listed, else the first", () => {
-    detected.language = 'ru'
-    // A host page's `<html lang>`, which `hostHtmlLangDetector` reads (this lane has no DOM).
-    vi.stubGlobal('document', {
-      documentElement: { classList: { contains: () => false }, getAttribute: () => 'fr-FR' },
-    })
-
-    try {
-      expect(bootLocale('', 'en,fr')).toBe('fr')
-      expect(bootLocale('', 'de,en')).toBe('de')
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-
-  it('base-tags the browser tag when nothing else asks', () => {
-    detected.language = 'en-US'
-
-    expect(bootLocale('')).toBe('en')
-  })
-
-  it('warms the key applyLocale reads, in the two cases the raw tag missed', () => {
-    // The whole point: a warm-up that disagrees with the effect pays for a request nobody
-    // reads. Both of these resolved to `en-US` before, and neither is what gets applied.
-    const offered = ['en', 'de', 'fr']
-
-    detected.language = 'en-US'
-
-    // A host passing `locale=fr` on the loader script. The parameter is in no detector.
-    expect(bootLocale('', 'fr')).toBe(preferredLocale('fr', offered))
-
-    // A browser reporting a regional tag, which `preferredLocale` narrows to its base.
-    expect(bootLocale('')).toBe(preferredLocale(detected.language, offered))
-  })
-})
-
-describe('requestedLocale', () => {
-  // i18next's own detected tag, which this function reads for itself. A language none of the
-  // cases offers, so an answer that is merely the detector's shows up as one.
-  beforeEach(() => {
-    detected.language = 'ru'
-  })
-
-  const ask = (over: Partial<Parameters<typeof requestedLocale>[0]>) =>
-    requestedLocale({
+describe('resolveLocale', () => {
+  const ask = (over: Partial<Parameters<typeof resolveLocale>[0]>) =>
+    resolveLocale({
+      detected: 'fr',
       hostLocale: undefined,
       search: '',
       offered: ['en', 'fr', 'de'],
@@ -222,13 +153,14 @@ describe('requestedLocale', () => {
 
   it('keeps the chain without a host locale: a published ?locale=, then detection', () => {
     expect(ask({ search: '?locale=de' })).toBe('de')
-    expect(ask({ search: '?locale=zz' })).toBe('ru')
+    expect(ask({ search: '?locale=zz' })).toBe('fr')
   })
 
   it('reads a page ?locale= by its base and in any case, as preferredLocale does', () => {
     expect(ask({ search: '?locale=de-DE' })).toBe('de')
     expect(ask({ search: '?locale=FR' })).toBe('fr')
-    expect(ask({ search: '?locale=%20' })).toBe('ru')
+    expect(ask({ search: '?locale=%20' })).toBe('fr')
+    expect(ask({ detected: 'ru' })).toBe('en')
   })
 
   it("opens a list in the page's <html lang> where listed, else the first listed", () => {
@@ -251,58 +183,52 @@ describe('requestedLocale', () => {
     expect(ask({ hostLocale: 'en,fr', htmlLang: 'en', picked: 'de' })).toBe('en')
   })
 
-  it('skips a listed language nobody published, and asks for the first before the set lands', () => {
+  it('skips a listed language nobody published, and is English where none is', () => {
     expect(ask({ hostLocale: 'nl,de', htmlLang: 'nl' })).toBe('de')
-    expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('fr')
+    expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('en')
   })
+
+  // The answer before the published locales land must be the one after it, or every read runs
+  // twice (#740). Only a language SahajCloud defines and has not published may differ.
+  it.each(['de', 'de-DE', 'DE', 'pt', 'pt-br', 'zz', 'cimode', 'en,fr'])(
+    'answers ?locale=%s alike before and after the published locales land',
+    (tag) => {
+      const search = `?locale=${tag}`
+      const offered = ['en', 'fr', 'de', 'pt-BR']
+
+      expect(ask({ search, offered: KNOWN_LOCALES })).toBe(ask({ search, offered }))
+    },
+  )
 })
 
-// ── What every SahajCloud read keys on (#740) ───────────────────────────────────────
-//
-// Each case picks a boot answer that differs from the narrowed one, so a branch answering with the
-// wrong half of the pair shows up rather than coinciding.
-
-describe('servedLocale', () => {
-  beforeEach(() => {
+describe('startLocale', () => {
+  afterEach(() => {
     detected.language = 'ru'
+    embed.config = DEFAULT_EMBED_CONFIG
+    vi.unstubAllGlobals()
   })
 
-  const serves = (over: Partial<Parameters<typeof servedLocale>[0]>) =>
-    servedLocale({
-      hostLocale: undefined,
-      search: '',
-      offered: ['en', 'fr', 'de'],
-      picked: null,
-      htmlLang: undefined,
-      ...over,
-    })
+  it("names the script's locale before anything is fetched", () => {
+    vi.stubGlobal('window', { location: { search: '' } })
+    embed.config = { ...DEFAULT_EMBED_CONFIG, locale: 'de-DE' }
 
-  it('is the key the warm-up filled until the offered set lands, never the English floor', () => {
-    const booting = { offered: null }
+    startLocale()
 
-    expect(serves({ ...booting, search: '?locale=de' })).toBe(bootLocale('?locale=de'))
-    expect(serves({ ...booting, hostLocale: 'fr,en', htmlLang: 'fr' })).toBe(
-      bootLocale('', 'fr,en'),
-    )
-    expect(serves({ ...booting, search: '?locale=de' })).not.toBe('en')
+    expect(switches()).toEqual(['de'])
+    expect(ensureQueryData).not.toHaveBeenCalled()
   })
 
-  it('is the narrowed request once it has, so no read asks for an unpublished language', () => {
-    expect(serves({ search: '?locale=de-DE' })).toBe('de')
-    expect(serves({ hostLocale: 'en,fr', htmlLang: 'fr', picked: 'fr' })).toBe('fr')
-    // `requestedLocale` answers the detected tag with no host list, and nothing published it.
-    expect(serves({ offered: ['en', 'fr'] })).toBe('en')
+  it('goes on reading the language detected at load after a failed copy moved to English', () => {
+    vi.stubGlobal('window', { location: { search: '' } })
+    detected.language = 'en'
+
+    expect(requestedLocale(null)).toBe('ru')
   })
 })
 
 describe('pageLocale', () => {
   const own = (hostLocale: string | undefined, htmlLang: string | undefined) =>
     pageLocale({ hostLocale, offered: ['en', 'fr', 'de'], htmlLang })
-
-  // The report it feeds is held back until the set lands, so there is no page language to name.
-  it('is none until the offered set lands', () => {
-    expect(pageLocale({ hostLocale: 'en,fr', offered: null, htmlLang: 'fr-FR' })).toBeNull()
-  })
 
   // No `search` and no pick to read: a visitor's `?locale=` or choice cannot move it.
   it("is the list's choice: the <html lang> where listed, else the first published", () => {

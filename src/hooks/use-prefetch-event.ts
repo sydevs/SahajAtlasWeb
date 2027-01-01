@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
 
 import { eventQuery } from '@/config/api'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { useLocale } from '@/hooks/use-locale'
 import { createPrefetchIntent } from '@/lib/prefetch-intent'
 
 // This is how many of a region list's leading events to warm eagerly.
@@ -42,7 +42,7 @@ const hoverIntent = createPrefetchIntent()
  */
 function usePrefetchEvent() {
   const queryClient = useQueryClient()
-  const locale = useServedLocale()
+  const { locale } = useLocale()
 
   // This takes the global retry policy and MUST NOT override it, tempting as `retry: false` looks
   // for a speculative request: `prefetchQuery` writes its options onto the SHARED `Query` object,

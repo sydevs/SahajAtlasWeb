@@ -14,13 +14,13 @@ import { RegistrationForm } from './RegistrationForm'
 import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en', t: (k: string) => k } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en', t: (k: string) => k } }))
 
 // Every key renders as itself, so an assertion names the exact copy shown.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
+    i18n: { on: () => {}, off: () => {}, language: 'en', store: { on: () => {} } },
   }),
 }))
 

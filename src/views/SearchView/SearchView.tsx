@@ -5,7 +5,7 @@ import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Draw
 import { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
-import { useServedLocale } from '@/hooks/use-served-locale'
+import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
   filteredCalendarPath,
@@ -81,7 +81,7 @@ export function SearchView() {
  */
 function PlacePage({ slug }: { slug: string }) {
   const location = useLocation()
-  const locale = useServedLocale()
+  const { locale } = useLocale()
   const { data: regions } = useSuspenseQuery(regionsQuery(locale))
   const node = regions.find((region) => region.slug === slug)
   const rest = preserveSearchState(new URLSearchParams(location.search))

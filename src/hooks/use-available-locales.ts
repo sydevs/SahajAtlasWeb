@@ -1,29 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { KNOWN_LOCALES } from '@/config/a11y/a11y'
 import { atlasConfigQuery } from '@/config/api/fetch'
 
-/** English alone, which is what the widget offers whenever the set cannot be proven. */
-const FALLBACK_LOCALES = ['en']
-
 /**
- * This is the set of languages the widget offers, as an operator chose it — or `null` until the
- * config read has SETTLED, which a failure does too.
+ * The published locales: what the widget offers, as an operator chose them. `null` until the config
+ * read settles.
  *
  * `sy-atlas-config.availableLocales` is not a wish list: SahajCloud refuses to save a locale there
- * until that locale's translations are PUBLISHED (sydevs/SahajCloud#705), so a language it holds
- * is one the widget can render, and `preferredLocale` narrows against it verbatim.
+ * until that locale's translations are PUBLISHED (sydevs/SahajCloud#705), so `preferredLocale`
+ * narrows against it verbatim. An empty one publishes nothing, which leaves English.
  *
- * ⚠ **Anything unusable becomes `['en']`, never a guess.** A failed read, an empty array or a
- * record saved before the field existed all mean the same thing: no other language is provably
- * published, and switching to one anyway would answer in English under a foreign `<html lang>`.
+ * ⚠ **A FAILED read answers every locale SahajCloud defines, not English.** The page is already
+ * open in its language, and an outage of this one read is no reason to re-read everything in
+ * another or to report a German page as an English one. A translation that is really missing still
+ * ends in English, in `applyLocale`.
  */
-export function useAvailableLocales(): string[] | null {
+export function useAvailableLocales(): readonly string[] | null {
   // Plain `useQuery`, not a suspense read: choosing a language must never hold up the interface.
   const { data, isFetched } = useQuery(atlasConfigQuery())
 
   if (!isFetched) return null
+  if (!data) return KNOWN_LOCALES
 
-  const offered = data?.availableLocales?.filter((locale) => locale.trim() !== '')
+  const published = data.availableLocales?.filter((locale) => locale.trim() !== '')
 
-  return offered?.length ? offered : FALLBACK_LOCALES
+  return published?.length ? published : ['en']
 }

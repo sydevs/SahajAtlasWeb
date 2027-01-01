@@ -9,6 +9,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useLocale } from './hooks/use-locale'
 import Providers from './providers'
 import api, { clientQuery } from './config/api'
+import { activeLocale } from './config/api/client'
 import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
@@ -42,9 +43,8 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, pageLocale, servedLocale } from '@/config/locale'
+import { applyLocale, pageLocale, requestedLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
-import { ServedLocaleContext, useServedLocale } from '@/hooks/use-served-locale'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
 import { useLocalePick } from '@/config/store'
 
@@ -140,97 +140,63 @@ export default function App({
   const hasMap = surface !== 'no-map'
   const inline = surface !== 'expanded'
 
-  // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the API
-  // key is available, in parallel with the client bootstrap the tree suspends on, so region/map data
-  // is not serialized behind clients/me. Fire-and-forget and idempotent; AppShell still performs the
-  // real reads. It stays out of the lazy interface chunk because the PARALLELISM is the point.
-  useEffect(() => {
-    if (apiKey) api.warmCaches(bootLocale(window.location.search, embed.config.locale))
-  }, [apiKey])
-
-  // The language and the copy are warmed beside `clients/me`, or the widget paints in English and
-  // then switches in front of the viewer. PR #168 measured it: warmed in parallel, the config
-  // settled 1 ms after `clients/me`; serialized behind it, the flip was visible. `PathBoot` in
-  // `Widget.tsx` fires the same pair, reading the client record above this component in path mode.
+  // Warms the boot reads beside `clients/me`, which the tree suspends on, so neither the region and
+  // map data nor the copy queues behind it. PR #168 measured the copy's half: warmed in parallel, the
+  // config settled 1 ms after `clients/me`; serialized, the widget changed language in front of the
+  // viewer. `PathBoot` in `Widget.tsx` fires the last pair itself, reading the record above this
+  // component. Fire-and-forget and idempotent; `AppShell` still performs the real reads. Not in the
+  // lazy interface chunk, because the PARALLELISM is the point.
   useEffect(() => {
     if (!apiKey) return
 
+    api.warmCaches(activeLocale())
     api.warmConfig()
-    // ⚠ **`bootLocale`, not `i18n.language`.** The detected tag is not what `AppShell` will ask
-    // for: the script's `locale=fr` reaches it as `embed.config.locale`, which no detector reads, and a
-    // browser's `en-US` narrows to `en` in `preferredLocale`. Warming the raw tag fills a key
-    // nothing reads — the flip this effect exists to prevent, paid for.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+    api.warmTranslations(activeLocale())
   }, [apiKey])
 
   return (
     <RootBoundary>
       <Providers>
         <BrandTheme apiKey={apiKey} palette={brand}>
-          <ServedLocale>
-            <Suspense fallback={<StandIn fillsWindow={!inline} />}>
-              {/* `context` names this one in a report: below here a drawer failed to load; here the
+          <Suspense fallback={<StandIn fillsWindow={!inline} />}>
+            {/* `context` names this one in a report: below here a drawer failed to load; here the
                 widget failed to boot. That is why it and the root boundary are the only two to take
                 the readiness marker down (#153) — a failed drawer is still a working widget, and
                 over-clearing spends SahajCloud's three-strike verification budget. */}
-              <ResetErrorBoundary
-                FallbackComponent={ErrorFallback}
-                context="app"
-                onError={clearReadiness}
-              >
-                <AppShell
-                  apiKey={apiKey}
-                  hasMap={hasMap}
-                  inline={inline}
-                  linkable={linkable}
-                  prefix={prefix}
-                  routing={routing}
-                  standalone={standalone}
-                />
-              </ResetErrorBoundary>
-              {/* Inside the Suspense boundary, outside the app's ERROR boundary: "Report an issue"
+            <ResetErrorBoundary
+              FallbackComponent={ErrorFallback}
+              context="app"
+              onError={clearReadiness}
+            >
+              <AppShell
+                apiKey={apiKey}
+                hasMap={hasMap}
+                inline={inline}
+                linkable={linkable}
+                prefix={prefix}
+                routing={routing}
+                standalone={standalone}
+              />
+            </ResetErrorBoundary>
+            {/* Inside the Suspense boundary, outside the app's ERROR boundary: "Report an issue"
               opens over ErrorFallback, and gets a boundary of its own since nothing above would
               catch a throw. Not lazy-loaded: the path is reached FROM a failure, where a chunk
               fetched on open is the second thing to fail. ⚠ It costs 37.6 KiB gz eager (#96). */}
-              <ErrorBoundary
-                fallbackRender={() => null}
-                // Failing to nothing is right on screen, but it must not also fail to
-                // nothing in the log: this is the one boundary whose fallback leaves NO
-                // trace a viewer could report, so this seam is the only way anyone learns
-                // the reporting affordance is the thing that broke (issue #108).
-                onError={(error) => reportInternalError(error, 'report modal')}
-              >
-                <ReportIssueModal apiKey={apiKey} />
-              </ErrorBoundary>
-            </Suspense>
-          </ServedLocale>
+            <ErrorBoundary
+              fallbackRender={() => null}
+              // Failing to nothing is right on screen, but it must not also fail to
+              // nothing in the log: this is the one boundary whose fallback leaves NO
+              // trace a viewer could report, so this seam is the only way anyone learns
+              // the reporting affordance is the thing that broke (issue #108).
+              onError={(error) => reportInternalError(error, 'report modal')}
+            >
+              <ReportIssueModal apiKey={apiKey} />
+            </ErrorBoundary>
+          </Suspense>
         </BrandTheme>
       </Providers>
     </RootBoundary>
   )
-}
-
-/**
- * Resolves the locale every SahajCloud read keys on, once, for every reader (`useServedLocale`).
- *
- * ⚠ **A provider, not a hook each reader calls**: one writer, around thirty readers, several per
- * results row (`docs/rules/i18n-and-state.md`). It wraps the report modal, `AppShell`'s sibling.
- * ⚠ **Here rather than beside the hook**, whose readers must not inherit the config layer this
- * reads (`use-served-locale.ts`).
- */
-function ServedLocale({ children }: { children: ReactNode }) {
-  const offered = useAvailableLocales()
-  const picked = useLocalePick((state) => state.picked)
-
-  const served = servedLocale({
-    hostLocale: embed.config.locale,
-    htmlLang: hostHtmlLangDetector.lookup(),
-    offered,
-    picked,
-    search: window.location.search,
-  })
-
-  return <ServedLocaleContext.Provider value={served}>{children}</ServedLocaleContext.Provider>
 }
 
 // ===== APP SHELL ===== //
@@ -295,15 +261,16 @@ function AppShell({
   }, [adopt, client])
 
   // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not move
-  // the page SahajCloud files under it. Null until the offered set lands, which is what holds the
+  // the page SahajCloud files under it. Unknown until the published locales are, which holds the
   // report below back.
-  const offered = useAvailableLocales()
-  const offeredKnown = offered !== null
-  const ownLocale = pageLocale({
-    hostLocale: embed.config.locale,
-    offered,
-    htmlLang: hostHtmlLangDetector.lookup(),
-  })
+  const published = useAvailableLocales()
+  const ownLocale =
+    published &&
+    pageLocale({
+      hostLocale: embed.config.locale,
+      offered: published,
+      htmlLang: hostHtmlLangDetector.lookup(),
+    })
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153). It lives below the
@@ -328,23 +295,21 @@ function AppShell({
   }, [clientLoaded, routing, prefix, ownLocale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
-  // the page it is embedded in, and `<html lang>` says that per page. `servedLocale`
+  // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
   // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  const served = useServedLocale()
+  // Subscribed to, not read: a pick has to render this again for `requestedLocale` to see it.
+  useLocalePick((state) => state.picked)
+
+  const requested = requestedLocale(published)
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
   // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
-  // (`useLocalePick`); this effect applies it.
+  // (`useLocalePick`); this effect applies it. The first run brings the copy for the locale
+  // `startLocale` named; it runs again only if that language proves unpublished, or on a pick.
   useLayoutEffect(() => {
-    // ⚠ **It waits for the offered set**: no language can be proven published before it lands, and
-    // resolving against the `['en']` floor first fetched an English bundle a `?locale=fr` page
-    // never shows (#740). Until then the compiled English. A read that FAILS settles as that
-    // floor, so the switch does happen — to English.
-    if (offeredKnown) void applyLocale(served)
-    // `offered` is rebuilt per render, so this keys on whether it landed; `served` carries which
-    // set it was.
-  }, [offeredKnown, served])
+    void applyLocale(requested)
+  }, [requested])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and

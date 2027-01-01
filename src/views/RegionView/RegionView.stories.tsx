@@ -17,6 +17,7 @@ import {
   ViewStory,
 } from '@/views/story-harness'
 import { RegionView } from '@/views/RegionView/RegionView'
+import { useLocale } from '@/hooks/use-locale'
 import {
   mockCityWithVenuesRegion,
   mockCountryRegion,
@@ -98,6 +99,7 @@ function RegionCase({
   matches,
   surface,
 }: ViewArgs & { region: Region; state: StoryFallbackArg; matches?: EventSlim[] }) {
+  const { locale } = useLocale()
   const region = state === EMPTY || state === EMPTY_FILTERED ? emptied(base) : base
   const filtered = state === EMPTY_FILTERED || matches !== undefined
   // Every state seeds the URL, the unfiltered ones with nothing: the decorator's router outlives
@@ -109,7 +111,7 @@ function RegionCase({
     <ViewStory
       example={region.slug}
       path={region.path}
-      seed={(client: QueryClient, locale: string) => {
+      seed={(client: QueryClient) => {
         client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
         // The map reads a state's outline by id, apart from the page's own read.
         if (region.shape) client.setQueryData(regionShapeQuery(region.id).queryKey, region.shape)

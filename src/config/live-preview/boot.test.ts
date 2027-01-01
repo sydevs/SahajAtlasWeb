@@ -24,7 +24,7 @@ vi.mock('./token', () => ({ verifyLivePreviewToken: verify }))
 // `client.ts` is imported for the decorator call it makes, so its own boundaries are stubbed as
 // `config/api/fetch.test.ts` stubs them. Neither the SDK nor i18next is what this file is about.
 vi.mock('@payloadcms/sdk', () => ({ PayloadSDK: class {} }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 
 const at = (url: string) => window.history.replaceState(null, '', url)
 
