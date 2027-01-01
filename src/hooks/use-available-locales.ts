@@ -2,32 +2,28 @@ import type { AtlasConfig } from '@/types'
 
 import { useQuery } from '@tanstack/react-query'
 
+import { KNOWN_LOCALES } from '@/config/a11y/a11y'
 import { atlasConfigQuery } from '@/config/api/fetch'
 
-/** English alone, which is what the widget offers whenever the set cannot be proven. */
-const FALLBACK_LOCALES = ['en']
-
-const localesFrom = (config: AtlasConfig): string[] => {
-  const offered = config.availableLocales?.filter((locale) => locale.trim() !== '')
-
-  return offered?.length ? offered : FALLBACK_LOCALES
-}
+/**
+ * An operator's published locales. Not a wish list: SahajCloud refuses to save one there until its
+ * translations are published (sydevs/SahajCloud#705), so `preferredLocale` narrows against it
+ * verbatim. None at all leaves the widget English.
+ */
+const publishedIn = ({ availableLocales }: AtlasConfig): readonly string[] => availableLocales ?? []
 
 /**
- * This is the set of languages the widget offers, as an operator chose it.
+ * The published locales, which are what the widget offers, or `null` until they are known.
  *
- * `sy-atlas-config.availableLocales` is not a wish list: SahajCloud refuses to save a locale there
- * until that locale's translations are PUBLISHED (sydevs/SahajCloud#705), so a language it holds
- * is one the widget can render, and `preferredLocale` narrows against it verbatim.
- *
- * ⚠ **Anything unusable becomes `['en']`, never a guess.** A failed read, an empty array or a
- * record saved before the field existed all mean the same thing: no other language is provably
- * published, and switching to one anyway would answer in English under a foreign `<html lang>`.
+ * ⚠ **A FAILED read answers `KNOWN_LOCALES`, not English.** The page is already open in its
+ * language, and losing this one read is no reason to re-read everything in another or to report a
+ * German page as an English one. A language whose copy is really missing still ends in English, in
+ * `applyLocale`.
  */
-export function useAvailableLocales(): string[] {
+export function useAvailableLocales(): readonly string[] | null {
   // Plain `useQuery`, not a suspense read: choosing a language must never hold up the interface.
-  // `select` keeps one array until the set changes, so an effect can depend on it.
-  const { data } = useQuery({ ...atlasConfigQuery(), select: localesFrom })
+  // `select` answers one array per config, so a caller can depend on its identity.
+  const { data, isFetched } = useQuery({ ...atlasConfigQuery(), select: publishedIn })
 
-  return data ?? FALLBACK_LOCALES
+  return isFetched ? (data ?? KNOWN_LOCALES) : null
 }

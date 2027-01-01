@@ -122,7 +122,7 @@ export async function announceEmbed(args: {
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
   /** The languages the operator publishes; a named translation in any other is not sent. */
-  offered: string[]
+  offered: readonly string[]
   /** The script's `alternates`, as the loader read it. */
   alternates?: string
   /**

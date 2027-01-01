@@ -16,7 +16,7 @@ vi.mock('react-i18next', () => ({
       options?.place ? `${key}:${options.place}` : key,
   }),
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     locale: 'en',

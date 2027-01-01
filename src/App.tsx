@@ -9,7 +9,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useLocale } from './hooks/use-locale'
 import Providers from './providers'
 import api, { clientQuery } from './config/api'
-import { atlasConfigQuery } from './config/api/fetch'
+import { activeLocale } from './config/api/client'
 import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
@@ -43,9 +43,9 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, pageLocale, requestedLocale } from '@/config/locale'
+import { applyLocale, pageLocale, requestedLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
-import { hostHtmlLangDetector } from '@/config/i18n-options'
+import { hostHtmlLang } from '@/config/i18n-options'
 import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
@@ -140,27 +140,11 @@ export default function App({
   const hasMap = surface !== 'no-map'
   const inline = surface !== 'expanded'
 
-  // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the API
-  // key is available, in parallel with the client bootstrap the tree suspends on, so region/map data
-  // is not serialized behind clients/me. Fire-and-forget and idempotent; AppShell still performs the
-  // real reads. It stays out of the lazy interface chunk because the PARALLELISM is the point.
+  // Warms the feed and the region tree, which the views ask for only once their lazy chunk and the
+  // client record are in, so neither queues behind those two. Fire-and-forget and idempotent: the
+  // views still perform the real reads. `AppShell` asks for the config and the copy as it mounts.
   useEffect(() => {
-    if (apiKey) api.warmCaches(bootLocale(window.location.search, embed.config.locale))
-  }, [apiKey])
-
-  // The language and the copy are warmed beside `clients/me`, or the widget paints in English and
-  // then switches in front of the viewer. PR #168 measured it: warmed in parallel, the config
-  // settled 1 ms after `clients/me`; serialized behind it, the flip was visible. `PathBoot` in
-  // `Widget.tsx` fires the same pair, reading the client record above this component in path mode.
-  useEffect(() => {
-    if (!apiKey) return
-
-    api.warmConfig()
-    // ⚠ **`bootLocale`, not `i18n.language`.** The detected tag is not what `AppShell` will ask
-    // for: the script's `locale=fr` reaches it as `embed.config.locale`, which no detector reads, and a
-    // browser's `en-US` narrows to `en` in `preferredLocale`. Warming the raw tag fills a key
-    // nothing reads — the flip this effect exists to prevent, paid for.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+    if (apiKey) api.warmCaches(activeLocale())
   }, [apiKey])
 
   return (
@@ -270,14 +254,16 @@ function AppShell({
   }, [adopt, client])
 
   // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not move
-  // the page SahajCloud files under it. Sent once the offered set is known, or it names the floor.
-  const locales = useAvailableLocales()
-  const { isFetched: offeredKnown } = useQuery(atlasConfigQuery())
-  const ownLocale = pageLocale({
-    hostLocale: embed.config.locale,
-    offered: locales,
-    htmlLang: hostHtmlLangDetector.lookup(),
-  })
+  // the page SahajCloud files under it. Unknown until the published locales are, which holds the
+  // report below back.
+  const published = useAvailableLocales()
+  const ownLocale =
+    published &&
+    pageLocale({
+      hostLocale: embed.config.locale,
+      offered: published,
+      htmlLang: hostHtmlLang(),
+    })
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153). It lives below the
@@ -288,41 +274,37 @@ function AppShell({
   useEffect(() => {
     // `clientLoaded` proves the widget reached the API, so the marker cannot precede a successful
     // boot and a failed read never publishes one. "Try again" remounts and re-publishes.
-    if (clientLoaded && offeredKnown)
+    if (clientLoaded && published && ownLocale)
       void announceEmbed({
         routing,
         observed: embed.observed,
         prefix,
         locale: ownLocale,
         home: embed.config.home,
-        offered: locales,
+        offered: published,
         alternates: embed.config.alternates,
         // Our own page only: in an embed, a global of the channel's name is the host's.
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-  }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, locales, standalone, client?.type])
+  }, [clientLoaded, published, routing, prefix, ownLocale, standalone, client?.type])
 
-  // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
-  // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
-  // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  const picked = useLocalePick((state) => state.picked)
+  // ⚠ The whole state, not `picked`: each pick is a new object, so picking a language again asks
+  // again for a copy that failed to load.
+  const pick = useLocalePick()
+
+  // ⚠ **The client record's `locale` is deliberately NOT read**: the widget's language should match
+  // the page it is embedded in, and `<html lang>` says that per page. Asked when the published
+  // languages land or a visitor picks, never per render: a host rewriting its own `<html lang>`
+  // must not switch the widget at some later, unrelated moment.
+  const requested = useMemo(() => requestedLocale(published, pick.picked), [published, pick])
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
   // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
-  // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
-  // (`useLocalePick`); this effect applies it.
+  // A LAYOUT effect, so the switch is decided before paint.
   useLayoutEffect(() => {
-    const requested = requestedLocale({
-      hostLocale: embed.config.locale,
-      search: window.location.search,
-      offered: locales,
-      picked,
-      htmlLang: hostHtmlLangDetector.lookup(),
-    })
-
-    void applyLocale(requested, locales)
-  }, [locales, picked])
+    void applyLocale(requested)
+  }, [requested, pick])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and
@@ -341,8 +323,8 @@ function AppShell({
     <WidgetModeContext.Provider value={{ standalone, hasMap, linkable }}>
       {/* Standalone only. ⚠ **`lang`/`dir` on <html> are an OUTPUT here, not an input** — embedded,
           the host's `<html lang>` describes THEIR content and is evidence this widget reads
-          (`hostHtmlLangDetector`); here the document is ours, so WCAG 3.1.1 makes us replace
-          `index.html`'s `lang="en"`. No loop: the detector refuses our own scope class. */}
+          (`hostHtmlLang`); here the document is ours, so WCAG 3.1.1 makes us replace
+          `index.html`'s `lang="en"`. No loop: that read refuses our own scope class. */}
       {standalone && (
         <Helmet htmlAttributes={{ lang: locale, dir: i18n.dir(locale) }}>
           {/* The title for every view that names none; a view's own overrides it. On React 19

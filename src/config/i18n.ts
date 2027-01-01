@@ -1,24 +1,9 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
 
-import {
-  bootResources,
-  hostHtmlLangDetector,
-  i18nDetectionOptions,
-  i18nSharedOptions,
-} from './i18n-options'
-
-const languageDetector = new LanguageDetector()
-
-languageDetector.addDetector(hostHtmlLangDetector)
+import { bootResources, i18nSharedOptions } from './i18n-options'
 
 i18n
-  // learn more: https://github.com/i18next/i18next-browser-languageDetector
-  // An INSTANCE, not the class: `hostHtmlLang` must register through the instance method
-  // `addDetector` before init, and a name in `detection.order` no detector answers to is skipped
-  // in SILENCE. `i18n-options.test.ts` asserts the order and the registration agree.
-  .use(languageDetector)
   // pass the i18n instance to react-i18next.
   .use(initReactI18next)
   // init i18next
@@ -29,10 +14,10 @@ i18n
     // A host's console is not ours to fill. See issue #95.
     debug: import.meta.env.DEV,
     ...i18nSharedOptions,
-    // This is copied, not shared.
-    // The detector merges its own defaults into whatever object it is given.
-    // That would mutate the module's exported config in place.
-    detection: { ...i18nDetectionOptions },
+    // The compiled copy's language, until `startLocale` names the widget's (`config/locale.ts`).
+    // ⚠ Never i18next's detector library: it writes `i18nextLng` into the HOST page's storage
+    // unless told not to (#95), and sets `i18n.language` to a tag nothing has matched yet.
+    lng: 'en',
     /**
      * ⚠ **There is no backend, and this is why `init` resolves synchronously.** The declared
      * English is bundled, so i18next has a complete set the instant this module evaluates;

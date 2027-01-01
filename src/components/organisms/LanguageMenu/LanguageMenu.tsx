@@ -28,7 +28,7 @@ export type LanguageMenuProps = {
 
 /** The host's listed languages SahajCloud publishes, in the host's order. */
 // Read here, not in the eager hooks: `@/config/embed` there regroups the boot chunks (`pnpm size`).
-const useListed = () => listedLocales(localeList(embed.config.locale), useAvailableLocales())
+const useListed = () => listedLocales(localeList(embed.config.locale), useAvailableLocales() ?? [])
 
 /** Whether `LanguageMenu` draws anything, for a layout that has to leave it room. */
 export const useLanguageMenuShown = (): boolean => useListed().length >= 2

@@ -13,7 +13,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 // `App.tsx` keys two effects on this array, and one of them re-applies the language.
 it('hands back one array until the set changes', () => {
   const client = new QueryClient()
-  const seen: string[][] = []
+  const seen: (readonly string[] | null)[] = []
   const root = createRoot(document.createElement('div'))
 
   function Probe() {
@@ -32,7 +32,7 @@ it('hands back one array until the set changes', () => {
     )
 
   client.setQueryData(atlasConfigQuery().queryKey, {
-    availableLocales: ['en', ' ', 'fr'],
+    availableLocales: ['en', 'fr'],
     reportIssueForm: null,
   })
   render()

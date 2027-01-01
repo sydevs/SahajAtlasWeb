@@ -17,7 +17,7 @@ import { DECLARED_ENGLISH as translations } from '@/config/translations'
 
 // i18n is the one module stubbed, as `fetch.test.ts` stubs it: booting it would reach for a
 // browser this lane does not have.
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 
 /** What a locale-keyed fetcher is handed here, matching the stub above. */
 const LOCALE = 'en'

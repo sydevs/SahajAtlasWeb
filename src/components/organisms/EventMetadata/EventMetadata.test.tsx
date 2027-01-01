@@ -17,11 +17,11 @@ vi.mock('@payloadcms/sdk', () => ({
     request = vi.fn()
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
+    i18n: { on: () => {}, off: () => {}, language: 'en', store: { on: () => {} } },
   }),
 }))
 // Only `locale` — the component reads no region-name lookup, which is half of what the cases

@@ -167,8 +167,7 @@ const REGIONS_SELECT = {
 // `ensureQueryData({ revalidateIfStale: true })`: a warm cache returns at once and revalidates
 // behind the navigation, where a plain `fetchQuery` would block on the stale refetch.
 
-// The locale is named on the request, as the feed's is, so a warm-up for the boot locale reads
-// the names its key promises.
+// The locale is named on the request, as the feed's is.
 const getRegions = (locale: string): Promise<RegionNode[]> =>
   readAllPages('regions', async (page) => {
     const { docs, totalPages } = validateSDKResponse(
@@ -256,8 +255,8 @@ const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
 
 // ── GeoJSON feed (geometry, counts and the locale's text) ──────────────────────
 
-// The locale is named on the request, not left to `applyRequestContext`, so a warm-up for the
-// boot locale fetches the text its key promises even before i18next has moved to it.
+// The locale is named on the request, not left to `applyRequestContext`, so the entry holds the
+// language its key names whatever the widget switches to meanwhile (#694).
 const getGeojson = async (locale: string): Promise<Geojson> => {
   const features = await readAllPages('geojson feed', async (page) => {
     // This is a custom, non-CRUD endpoint.
@@ -942,8 +941,6 @@ export const translationsQuery = (locale: string) => ({
 
 // Warms the region tree and the feed in parallel with the client bootstrap, which the app suspends
 // on (`clients/me`) and which would otherwise serialize every map and hierarchy read behind it.
-// ⚠ The locale is required, not defaulted: `AppShell` resolves the UI locale only after that read,
-// so the caller passes the boot's own (`bootLocale`), and `activeLocale()` would warm a second key.
 const warmCaches = (locale: string): void => {
   // Best-effort and idempotent: React Query merges in-flight fetches for one key, and a swallowed
   // failure resurfaces at the real read's ErrorBoundary rather than as an unhandled rejection.
@@ -953,20 +950,6 @@ const warmCaches = (locale: string): void => {
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
   // 300 ms, so a boot would pay that hold twice.
   void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
-}
-
-/**
- * These two warm the boot reads that decide what the viewer READS. They run beside `clients/me`,
- * from `App`'s mount effect and, in path mode, from `PathBoot`: PR #168 measured the difference —
- * warmed in parallel the config settled 1 ms after `clients/me`, serialized behind it the language
- * flipped in front of the viewer. Best-effort and idempotent, like `warmCaches`.
- */
-const warmConfig = (): void => {
-  void queryClient.prefetchQuery(atlasConfigQuery()).catch(() => {})
-}
-
-const warmTranslations = (locale: string): void => {
-  void queryClient.prefetchQuery(translationsQuery(locale)).catch(() => {})
 }
 
 export default {
@@ -982,6 +965,4 @@ export default {
   getReportForm,
   getTranslations,
   warmCaches,
-  warmConfig,
-  warmTranslations,
 }
