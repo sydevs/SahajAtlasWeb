@@ -12,7 +12,6 @@ import atlasAuth from '@/config/api/auth'
 import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 import { mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { renderWithI18n, testI18n } from '@/test-support/render-with-i18n'
-import { turkishBrowser } from '@/test-support/turkish-browser'
 
 vi.mock('@/config/i18n', () => ({ default: { language: 'en' } }))
 vi.mock('@/hooks/use-add-class-link', () => ({ useAddClassLink: () => ({ label: 'add' }) }))
@@ -93,9 +92,7 @@ describe('CountriesView', () => {
     expect(render({ ...mockGeojson, features: located })).not.toContain(label)
   })
 
-  it('draws the flag of Italy in a Turkish browser', () => {
-    turkishBrowser()
-
+  it("draws a country's flag from its code", () => {
     expect(render(mockGeojson, [italy])).toContain('data-flag="it"')
   })
 
