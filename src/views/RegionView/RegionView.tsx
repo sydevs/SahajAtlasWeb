@@ -12,7 +12,6 @@ import { regionQuery } from '@/config/api'
 import { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
-import { InlineLead } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
@@ -36,6 +35,7 @@ import {
   FilterButton,
   LocationLine,
   SearchField,
+  SearchLead,
   useFrameOnTop,
   useFrameableRegion,
 } from '@/views/shared'
@@ -142,7 +142,7 @@ export function RegionView({
           <meta content={canonicalUrl} property="og:url" />
         </Helmet>
       )}
-      <InlineLead>
+      <SearchLead>
         {/* The calendar and the filters both open on this region, and on the answers narrowing
             it. */}
         <NavHeader
@@ -164,7 +164,7 @@ export function RegionView({
         {/* The location line this region allows. Not while the acknowledgement is up: two prompts
             are more than the screen can carry. */}
         {!feedback && <LocationLine near={region} />}
-      </InlineLead>
+      </SearchLead>
       <DrawerBody fitSheet>
         {/* Above the region's own content, which IS the "other classes near them" the
             acknowledgement hands off to, so the banner carries no onward link of its own. It stays

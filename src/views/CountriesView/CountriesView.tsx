@@ -11,7 +11,6 @@ import { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useFeed } from '@/hooks/use-feed'
 import { useEventFilters } from '@/hooks/use-filters'
-import { InlineLead } from '@/hooks/use-inline-aside'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
@@ -34,6 +33,7 @@ import {
   FilterButton,
   LocationLine,
   SearchField,
+  SearchLead,
   useDrawerControl,
   useRootHeader,
   useFrameOnTop,
@@ -111,7 +111,7 @@ export function CountriesView() {
           {canonicalUrl && <meta content={canonicalUrl} property="og:url" />}
         </Helmet>
       )}
-      <InlineLead>
+      <SearchLead>
         {/* The root has no list toolbar, so its filter access is an icon in the header. */}
         {rootHeader && (
           <DrawerHeader className="justify-between">
@@ -129,7 +129,7 @@ export function CountriesView() {
           <SearchField />
         </DrawerToolbar>
         <LocationLine near="home" />
-      </InlineLead>
+      </SearchLead>
       <DrawerBody>
         {answered ? (
           <>

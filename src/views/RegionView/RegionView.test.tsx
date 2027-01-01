@@ -80,6 +80,7 @@ vi.mock('@/views/shared', () => ({
   FilterButton: () => <i>filter-button</i>,
   LocationLine: ({ near }: { near: { level: string } }) => <i>location-line near:{near.level}</i>,
   SearchField: () => <i>search-field</i>,
+  SearchLead: ({ children }: { children: ReactNode }) => children,
   // Framing is a render-body call here, so the callback runs under `renderToStaticMarkup` and
   // the spy below reads what the view asked the camera for.
   useFrameOnTop: (frame: (opts: { isEntry: boolean }) => void) => frame({ isEntry: true }),

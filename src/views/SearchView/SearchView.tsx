@@ -5,7 +5,6 @@ import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Draw
 import { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
-import { InlineLead } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
@@ -22,6 +21,7 @@ import {
   ExpandSheetButton,
   FilterButton,
   SearchField,
+  SearchLead,
   useFrameOnTop,
 } from '@/views/shared'
 
@@ -54,7 +54,7 @@ export function SearchView() {
 
   return (
     <>
-      <InlineLead>
+      <SearchLead>
         <DrawerHeader>
           <BackButton iconOnly />
           <SearchField />
@@ -69,7 +69,7 @@ export function SearchView() {
             <CalendarButton inlineOnly to={calendarPath} />
           </div>
         </DrawerToolbar>
-      </InlineLead>
+      </SearchLead>
       <DrawerBody fitSheet>
         <MatchingClasses near={center} searched={center !== undefined} />
       </DrawerBody>

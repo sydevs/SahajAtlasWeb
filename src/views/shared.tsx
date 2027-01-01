@@ -29,12 +29,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
-import {
-  type SearchDraft,
-  InlineTools,
-  useInlineTools,
-  useLeadDraft,
-} from '@/hooks/use-inline-aside'
+import { InlineLead, InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useRegions } from '@/hooks/use-regions'
@@ -317,8 +312,11 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
  */
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
-export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
-  const { t } = useTranslation()
+/**
+ * A place search's state: what is typed, the pick, and "Find my location" with its refusal note.
+ * Apart from the field that draws it, so `SearchLead` can hold it above a field that remounts.
+ */
+function usePlaceSearch() {
   const { locale } = useLocale()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
@@ -327,19 +325,15 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
   // A refused location's note, closed by its × or by a place picked in the field.
   const [failureClosed, setFailureClosed] = useState(false)
   const urlQuery = searchParams.get('q') ?? ''
-  // What is typed, with the `?q` it was typed over. `InlineLead` holds it where the field sits
-  // under one, since crossing the inline embed's two layouts remounts this component.
-  const own = useState<SearchDraft>()
-  const [draft, setDraft] = useLeadDraft() ?? own
-  // A new `?q` outranks what was typed: a pick writes a place name, the geolocate control names
-  // its place after navigating, and `placeSearchPath` clears `?q` on a re-search, none of which
-  // remounts this component. Typing never writes `?q`.
-  const text = draft?.over === urlQuery ? draft.text : urlQuery
+  const [text, setText] = useState(urlQuery)
 
-  // Dropped with its `?q`, so a later return to that `?q` does not bring the typing back.
+  // This follows a new `?q`. The field seeds from the URL once, in the state initializer above, but
+  // a pick writes a new place name, the geolocate control names the place it found AFTER navigating,
+  // and `placeSearchPath` clears `?q` on every re-search — none of which remounts this component, so
+  // the field would keep showing a place the results are no longer about. Typing never writes `?q`.
   useEffect(() => {
-    setDraft((was) => (was?.over === urlQuery ? was : undefined))
-  }, [urlQuery, setDraft])
+    setText(urlQuery)
+  }, [urlQuery])
 
   const handleSelect = useCallback(
     (value: GeocodingFeature) => {
@@ -391,17 +385,59 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
     naming: hasMap,
     onPlace: (place) => navigate(placeSearchPath(searchParams, place)),
   })
+
   const locating = nearMe.status === 'locating'
   const failed = nearMe.status === 'failed' && !failureClosed
+
+  return {
+    text,
+    setText,
+    handleSelect,
+    locating,
+    failed,
+    locate: () => {
+      setFailureClosed(false)
+      nearMe.locate()
+    },
+    closeFailure: () => setFailureClosed(true),
+  }
+}
+
+type PlaceSearch = ReturnType<typeof usePlaceSearch>
+
+const PlaceSearchContext = createContext<PlaceSearch | null>(null)
+
+/**
+ * The bands a view leads its list with where its route holds a place search (`InlineLead`).
+ * ⚠ Crossing the inline embed's two layouts remounts them, so the search's state is held here,
+ * above that: only the field's focus and its open suggestions are lost there.
+ */
+export function SearchLead({ children }: { children: ReactNode }) {
+  return (
+    <PlaceSearchContext.Provider value={usePlaceSearch()}>
+      <InlineLead>{children}</InlineLead>
+    </PlaceSearchContext.Provider>
+  )
+}
+
+type SearchFieldProps = Pick<MapSearchProps, 'label' | 'within'>
+
+/** The place search under a `SearchLead`, or alone on an empty page with its own state. */
+export function SearchField(props: SearchFieldProps = {}) {
+  const held = useContext(PlaceSearchContext)
+
+  return held ? <PlaceSearchField search={held} {...props} /> : <OwnSearchField {...props} />
+}
+
+function OwnSearchField(props: SearchFieldProps) {
+  return <PlaceSearchField search={usePlaceSearch()} {...props} />
+}
+
+function PlaceSearchField({ search, label, within }: SearchFieldProps & { search: PlaceSearch }) {
+  const { t } = useTranslation()
   // The empty field's offer. While a refusal's note shows, the note answers instead.
-  const nearMeOffer = failed ? undefined : (
-    <NearMeOption
-      locating={locating}
-      onLocate={() => {
-        setFailureClosed(false)
-        nearMe.locate()
-      }}
-    />
+  const nearMeOffer = search.failed ? undefined : (
+    <NearMeOption locating={search.locating} onLocate={search.locate} />
   )
 
   // A `search` landmark, named from the widget's own translations. The widget as a whole is one
@@ -413,19 +449,19 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       <div aria-label={t('search.chrome.title')} role="search">
         <MapSearch
           label={label}
-          value={text}
+          value={search.text}
           whenEmpty={nearMeOffer}
           within={within}
-          onChange={(typed) => setDraft({ text: typed, over: urlQuery })}
-          onSelect={handleSelect}
+          onChange={search.setText}
+          onSelect={search.handleSelect}
         />
       </div>
-      {failed && (
+      {search.failed && (
         <Alert
           className="mt-1.5"
           color="neutral"
           description={t('countries.location_failed')}
-          onClose={() => setFailureClosed(true)}
+          onClose={search.closeFailure}
         />
       )}
     </div>

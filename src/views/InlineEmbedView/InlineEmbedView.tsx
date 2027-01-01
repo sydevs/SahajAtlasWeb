@@ -376,10 +376,10 @@ export function InlineColumns({
   const headingHeight = useElementHeight(sideBySide ? headingRow : null)
   // Where a view's search bands render (`InlineLead`): ahead of the map in one column, in the
   // view's own flow beside it.
-  // ⚠ Crossing the two layouts remounts them, and only the typed text is carried (`useLeadDraft`).
+  // ⚠ Crossing the two layouts remounts them, so a view holds their state above (`SearchLead`).
   // Moving their DOM across instead misplaces the geocoder's list (`tab-order.spec.ts`).
   const [ahead, setAhead] = useState<HTMLDivElement | null>(null)
-  const lead = stacked ? ahead : undefined
+  const lead = stacked ? ahead : null
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
   // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)

@@ -1,12 +1,4 @@
-import {
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { type ReactNode, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 
 /**
@@ -68,35 +60,19 @@ export const {
   Portal: InlineTools,
 } = inlineSlot('InlineTools')
 
-const InlineLeadContext = createContext<HTMLElement | null | undefined>(undefined)
+const InlineLeadContext = createContext<HTMLElement | null>(null)
 
 export const InlineLeadProvider = InlineLeadContext.Provider
-
-/** What is typed into a view's place search, with the `?q` it was typed over. */
-export interface SearchDraft {
-  text: string
-  over: string
-}
-
-const LeadDraftContext = createContext<
-  readonly [SearchDraft | undefined, Dispatch<SetStateAction<SearchDraft | undefined>>] | undefined
->(undefined)
-
-/** `InlineLead`'s hold on the place search's draft. `undefined` where the field is under none. */
-export const useLeadDraft = () => useContext(LeadDraftContext)
 
 /**
  * The bands a view leads its list with where its route holds a place search (`hasSearchChrome`).
  * In one column the inline embed draws them ahead of its map, so that is where they render
  * (`InlineColumns`), and a keyboard reaches the search before the map, as the eye does. Beside the
- * map and in a drawer (`undefined`) they stay in the view's flow. ⚠ Changing host remounts them,
- * so what the visitor has typed into the search is held here, above that (`useLeadDraft`).
+ * map and in a drawer (`null`) they stay in the view's flow. ⚠ Changing host remounts them, so
+ * state that must outlive that is held above this (`SearchLead`).
  */
 export function InlineLead({ children }: { children: ReactNode }) {
   const host = useContext(InlineLeadContext)
-  const [draft, setDraft] = useState<SearchDraft>()
-  const held = useMemo(() => [draft, setDraft] as const, [draft])
-  const bands = <LeadDraftContext.Provider value={held}>{children}</LeadDraftContext.Provider>
 
-  return host === undefined ? bands : host && createPortal(bands, host)
+  return host ? createPortal(children, host) : children
 }
