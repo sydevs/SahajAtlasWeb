@@ -326,7 +326,7 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
           map={<MapLayer inBox action={<ExpandButton />} />}
         >
           <WidgetWidthContext.Provider value={isWide}>
-            <div ref={setColumn} data-sy-view-box className="flex flex-col">
+            <div ref={setColumn} className="flex flex-col">
               <DrawerSlotsProvider mode="inline">{children}</DrawerSlotsProvider>
             </div>
           </WidgetWidthContext.Provider>

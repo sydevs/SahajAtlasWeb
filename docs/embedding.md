@@ -1552,7 +1552,8 @@ can tell that dialog from the panel inside it.
 Inside that landmark, every control the widget draws:
 
 - is reached by Tab, in the order it appears, and shows the same focus outline where it lands —
-  a 2px line in your brand colour, inside the control;
+  a 2px line in your brand colour, inside the control. Where the map sits beside the list, that is
+  the place search, the filters, the map, then the list;
 - is never a Tab stop while it is invisible;
 - carries a name in the page's language, icon-only controls included;
 - answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen,

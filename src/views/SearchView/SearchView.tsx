@@ -5,6 +5,7 @@ import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Draw
 import { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
+import { InlineLead } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
@@ -53,20 +54,22 @@ export function SearchView() {
 
   return (
     <>
-      <DrawerHeader>
-        <BackButton iconOnly />
-        <SearchField />
-        <ExpandSheetButton />
-      </DrawerHeader>
-      {/* Outside the body, so a long list scrolls UNDER the controls rather than
-          carrying them away — the list pages as you scroll, so the one moment Filters
-          and Sort matter most is the moment a body-mounted toolbar would be gone. */}
-      <DrawerToolbar>
-        <div className="flex items-center gap-2 px-[calc(var(--spacing-gutter)_-_12px)] py-1">
-          <FilterButton />
-          <CalendarButton inlineOnly to={calendarPath} />
-        </div>
-      </DrawerToolbar>
+      <InlineLead>
+        <DrawerHeader>
+          <BackButton iconOnly />
+          <SearchField />
+          <ExpandSheetButton />
+        </DrawerHeader>
+        {/* Outside the body, so a long list scrolls UNDER the controls rather than
+            carrying them away — the list pages as you scroll, so the one moment Filters
+            and Sort matter most is the moment a body-mounted toolbar would be gone. */}
+        <DrawerToolbar>
+          <div className="flex items-center gap-2 px-[calc(var(--spacing-gutter)_-_12px)] py-1">
+            <FilterButton />
+            <CalendarButton inlineOnly to={calendarPath} />
+          </div>
+        </DrawerToolbar>
+      </InlineLead>
       <DrawerBody fitSheet>
         <MatchingClasses near={center} searched={center !== undefined} />
       </DrawerBody>

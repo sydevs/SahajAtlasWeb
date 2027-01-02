@@ -1297,6 +1297,16 @@ no-referrer`.
 - **Kannada letters keep their undersides.** ([#773]) A line the atlas shortens with "…" cut off
   what hangs below it, such as the lower ಗ of "ಬೆಳಿಗ್ಗೆ". Nothing moves, in any language.
 
+- **Tab reaches the place search before the map.** ([#770]) Tab went to the map's buttons and the
+  map before the search field, which is drawn above the map on a narrow embed and beside it on a
+  wide one. At every width it now takes the search, the filters, the map, then the list. With a map,
+  nothing is drawn differently at any width, and a resize, such as a phone turned on its side, keeps
+  the field and its keyboard focus.
+  **With `map=false` from 728px wide**, the heading, the search and the list are now spaced as
+  they are under 728px. The search sits 8px higher on the first screen and on a place's page; the
+  list sits 24px lower on search results, 8px lower on the first screen under a guessed town, and
+  where it was on a place's page. No parameter, origin or CSP changes.
+
 - **Country flags show in a browser set to Turkish.** ([#772]) Flags of countries whose code has an
   `I`, such as Italy and India, were missing from the country list.
 
@@ -2360,5 +2370,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#766]: https://github.com/sydevs/SahajAtlasWeb/pull/766
 [#771]: https://github.com/sydevs/SahajAtlasWeb/pull/771
 [#768]: https://github.com/sydevs/SahajAtlasWeb/pull/768
+[#770]: https://github.com/sydevs/SahajAtlasWeb/pull/770
 [#772]: https://github.com/sydevs/SahajAtlasWeb/pull/772
 [#773]: https://github.com/sydevs/SahajAtlasWeb/pull/773

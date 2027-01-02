@@ -9,6 +9,7 @@ import { List, ListItem } from '@/components/molecules'
 import { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useFeed } from '@/hooks/use-feed'
+import { InlineLead } from '@/hooks/use-inline-aside'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
@@ -108,22 +109,25 @@ export function CountriesView() {
           {canonicalUrl && <meta content={canonicalUrl} property="og:url" />}
         </Helmet>
       )}
-      {/* The root has no list toolbar, so its filter access is an icon in the header. */}
-      {rootHeader && (
-        <DrawerHeader className="justify-between">
-          {/* A place's title, so inline it gives way to the page heading, which reads the same. */}
-          <DrawerTitle place title={t('countries.title')} />
-          {/* A control's height even where the Filters button steps aside for the filter
-              buttons, so the header, and its loading chrome, keep one height. */}
-          <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
-            {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
-          </div>
-        </DrawerHeader>
-      )}
-      <DrawerToolbar field>
-        <SearchField />
-      </DrawerToolbar>
-      <LocationLine near="home" />
+      <InlineLead>
+        {/* The root has no list toolbar, so its filter access is an icon in the header. */}
+        {rootHeader && (
+          <DrawerHeader className="justify-between">
+            {/* A place's title, so inline it gives way to the page heading, which reads the
+                same. */}
+            <DrawerTitle place title={t('countries.title')} />
+            {/* A control's height even where the Filters button steps aside for the filter
+                buttons, so the header, and its loading chrome, keep one height. */}
+            <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
+              {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
+            </div>
+          </DrawerHeader>
+        )}
+        <DrawerToolbar field>
+          <SearchField />
+        </DrawerToolbar>
+        <LocationLine near="home" />
+      </InlineLead>
       <DrawerBody>
         {answered ? (
           <>

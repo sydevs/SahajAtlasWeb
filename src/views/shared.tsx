@@ -29,7 +29,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
-import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import { InlineToolsHere } from '@/hooks/use-inline-aside'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useRegions } from '@/hooks/use-regions'
@@ -168,7 +168,6 @@ export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineO
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const { dismiss } = useDrawerControl()
-  const toolbar = useInlineTools() !== null
   const inline = useDrawerMode() === 'inline'
 
   if (inlineOnly && !inline) return null
@@ -186,7 +185,7 @@ export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineO
     </Button>
   )
 
-  return toolbar ? <InlineTools>{button}</InlineTools> : button
+  return <InlineToolsHere>{button}</InlineToolsHere>
 }
 
 // A sheet pulled down to its peek says how to raise it again. The handle does this too, but a

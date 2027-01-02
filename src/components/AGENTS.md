@@ -290,6 +290,12 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
 - **Back sits above the page heading on every inline view**, labelled in full: `BackButton`
   renders into `InlineAbove` wherever a view puts it, and `NavRow` keeps only the view's own
   controls.
+- **The DOM, and so Tab, runs the place search, the map's toolbar, the map, then the list, at every
+  width** (`InlineLead`, `tests/browser/tab-order.spec.ts`; owner decision, so the filters never
+  wait behind a long list). Beside the list the map leaves the flow (`absolute`) rather than sitting
+  in a grid, whose row would stop the search sticking over the list. ⚠ The search's bands have one
+  box at every width: a box per layout rebuilds the field as a phone turns, and drops its focus.
+  One `SearchLead` per view, so its bands stay adjacent siblings (`globals.css`).
 - **The add-a-class flow is the inline column's view** (#147): it asks for a sheet to keep the
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the

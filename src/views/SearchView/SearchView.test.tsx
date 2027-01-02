@@ -2,6 +2,7 @@
 //
 // A DOM, because what is under test is where `<Navigate>` lands, which runs in an effect and never
 // in SSR markup: an older `/search?region=` link opens that place's own page.
+
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
