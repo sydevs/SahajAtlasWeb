@@ -373,7 +373,9 @@ export function InlineColumns({
   const asideHeight = useElementHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
-  const sideBySide = useMeasured(mapColumn, isBeside, hasMap)
+  // Unmeasured — before the layout effect, and in a static render, which never measures — the
+  // answer is one column: the narrow layout, and the only one a map-less embed ever has.
+  const sideBySide = useMeasured(mapColumn, isBeside, false)
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(sideBySide ? headingRow : null)
