@@ -449,7 +449,8 @@ export function InlineColumns({
               // The toolbar, the map and what the view puts under it stick together. The square is
               // capped to what fits below the header beside them, so all of it stays in view; the
               // track already is, but for a cap under its 352px floor.
-              className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]"
+              // ⚠ `--sy-beside` is read (`isBeside`), never drawn: keep it on this element.
+              className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)] @min-sy-cols:[--sy-beside:1]"
             >
               {filtering && (
                 <div
@@ -518,11 +519,13 @@ export function InlineColumns({
 }
 
 /**
- * Whether the map sits beside the content, read off the layout CSS draws: its column sticks only
- * there (`@min-sy-cols:`). A widget its host hides answers no container query, so it reads as one
- * column until it is shown again.
+ * Whether the map sits beside the content, read off a property the layout declares to say so
+ * (`@min-sy-cols:`) rather than off `position`, which the column also carries in order to stick.
+ * A widget its host hides answers no container query, so it reads as one column until it is
+ * shown again.
  */
-const isBeside = (column: HTMLElement) => getComputedStyle(column).position === 'sticky'
+const isBeside = (column: HTMLElement) =>
+  getComputedStyle(column).getPropertyValue('--sy-beside').trim() === '1'
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +
