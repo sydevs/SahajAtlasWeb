@@ -9,6 +9,7 @@ import { List, ListItem } from '@/components/molecules'
 import { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useFeed } from '@/hooks/use-feed'
+import { InlineLead } from '@/hooks/use-inline-aside'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
@@ -32,7 +33,6 @@ import {
   FilterButton,
   LocationLine,
   SearchField,
-  SearchLead,
   useDrawerControl,
   useRootHeader,
   useFrameOnTop,
@@ -109,7 +109,7 @@ export function CountriesView() {
           {canonicalUrl && <meta content={canonicalUrl} property="og:url" />}
         </Helmet>
       )}
-      <SearchLead>
+      <InlineLead>
         {/* The root has no list toolbar, so its filter access is an icon in the header. */}
         {rootHeader && (
           <DrawerHeader className="justify-between">
@@ -127,7 +127,7 @@ export function CountriesView() {
           <SearchField />
         </DrawerToolbar>
         <LocationLine near="home" />
-      </SearchLead>
+      </InlineLead>
       <DrawerBody>
         {answered ? (
           <>

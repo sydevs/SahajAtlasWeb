@@ -30,7 +30,7 @@ import { SKELETON_SHAPES, skeletonView } from '@/components/organisms/Skeleton/s
 import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
-import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
+import { InlineLead, useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
 import { hasFieldBand, hasSearchChrome, leadsWithGeocoder, pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
@@ -39,7 +39,6 @@ import {
   ExpandSheetButton,
   FilterButton,
   SearchField,
-  SearchLead,
   useDrawerControl,
 } from '@/views/shared'
 
@@ -118,7 +117,7 @@ function DrawerChrome({
     // CountriesView's header and its search band.
     if (!entry) {
       return (
-        <SearchLead>
+        <InlineLead>
           {rootHeader && (
             <DrawerHeader className="justify-between">
               <DrawerTitle place title={t('countries.title')} />
@@ -128,13 +127,13 @@ function DrawerChrome({
             </DrawerHeader>
           )}
           <DrawerToolbar field>{field}</DrawerToolbar>
-        </SearchLead>
+        </InlineLead>
       )
     }
 
     // SearchView's header and toolbar.
     return (
-      <SearchLead>
+      <InlineLead>
         <DrawerHeader>
           <BackButton iconOnly />
           {field}
@@ -145,7 +144,7 @@ function DrawerChrome({
             <FilterButton />
           </div>
         </DrawerToolbar>
-      </SearchLead>
+      </InlineLead>
     )
   }
 
@@ -208,10 +207,10 @@ function DrawerChrome({
   // A place's search box, under its title. A dead place link keeps the band too: a search needs
   // nothing from the place.
   return (
-    <SearchLead>
+    <InlineLead>
       {header}
       <DrawerToolbar field>{loading ? <SkeletonField /> : <SearchField />}</DrawerToolbar>
-    </SearchLead>
+    </InlineLead>
   )
 }
 

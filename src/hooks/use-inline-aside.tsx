@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 
 /**
  * One box the inline embed owns and a view fills from wherever it renders, so no view branches on
- * the embed's form: a provider, a hook for whether it is on screen, and an otherwise-empty portal.
+ * the embed's form: a provider, a hook for whether it is on screen, and two ways in — `Portal`,
+ * which shows nothing where the box is absent, and `Here`, which renders in the view's own flow.
  *
  * The pieces are named rather than inline because `react-hooks` reads a hook call by the name of
  * the function holding it, and an anonymous one fails lint.
@@ -21,9 +22,16 @@ function inlineSlot(name: string) {
     return target && createPortal(children, target)
   }
 
-  Portal.displayName = name
+  function Here({ children }: { children: ReactNode }) {
+    const target = useTarget()
 
-  return { Provider: Context.Provider, use: useTarget, Portal }
+    return target ? createPortal(children, target) : children
+  }
+
+  Portal.displayName = name
+  Here.displayName = `${name}Here`
+
+  return { Provider: Context.Provider, use: useTarget, Portal, Here }
 }
 
 /**
@@ -56,19 +64,15 @@ export const {
  */
 export const {
   Provider: InlineToolsProvider,
-  use: useInlineTools,
   Portal: InlineTools,
+  Here: InlineToolsHere,
 } = inlineSlot('InlineTools')
 
 /**
  * The box ahead of the inline embed's map, for the bands a view leads its list with where its
  * route holds a place search (`hasSearchChrome`): a keyboard then reaches the search before the
- * map, as the eye does. `null` in a drawer, where the bands stay in the view's flow.
+ * map, as the eye does. In a drawer the bands stay in the view's flow.
  * ⚠ One box at every width, never one per layout: a change of host rebuilds the field and drops
  * its focus, and moving its DOM misplaces the geocoder's list (`tab-order.spec.ts`).
  */
-export const {
-  Provider: InlineLeadProvider,
-  use: useInlineLead,
-  Portal: InlineLead,
-} = inlineSlot('InlineLead')
+export const { Provider: InlineLeadProvider, Here: InlineLead } = inlineSlot('InlineLead')

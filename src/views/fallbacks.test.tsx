@@ -74,7 +74,6 @@ vi.mock('@/views/shared', () => ({
   ExpandSheetButton: () => null,
   FilterButton: () => <i>filter-button</i>,
   SearchField: () => <i>search-field</i>,
-  SearchLead: ({ children }: { children: ReactNode }) => children,
   useDrawerControl: () => ({ collapsed: false }),
   useRootHeader: () => true,
 }))

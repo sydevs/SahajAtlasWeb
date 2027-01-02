@@ -35,7 +35,6 @@ vi.mock('@/views/MatchingClasses', () => ({ MatchingClasses: () => null }))
 vi.mock('@/views/shared', () => ({
   LocationLine: () => null,
   SearchField: () => null,
-  SearchLead: ({ children }: { children: ReactNode }) => children,
   useDrawerControl: () => ({ collapsed: false }),
   useFrameOnTop: () => {},
   useRootHeader: () => false,

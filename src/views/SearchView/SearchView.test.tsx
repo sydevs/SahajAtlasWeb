@@ -2,7 +2,6 @@
 //
 // A DOM, because what is under test is where `<Navigate>` lands, which runs in an effect and never
 // in SSR markup: an older `/search?region=` link opens that place's own page.
-import type { ReactNode } from 'react'
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -28,7 +27,6 @@ vi.mock('@/views/shared', () => ({
   ExpandSheetButton: () => null,
   FilterButton: () => null,
   SearchField: () => null,
-  SearchLead: ({ children }: { children: ReactNode }) => children,
   useFrameOnTop: (run: () => void) => run(),
 }))
 vi.mock('@/hooks/use-map-controller', () => ({
