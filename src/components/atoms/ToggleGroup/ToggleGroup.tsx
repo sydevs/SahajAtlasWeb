@@ -5,7 +5,7 @@ import type {
   ValueProps,
 } from '@/components/atoms/props'
 
-import { type FocusEvent } from 'react'
+import { type CSSProperties, type FocusEvent } from 'react'
 import * as RadixToggleGroup from '@radix-ui/react-toggle-group'
 
 import { ChoiceOptionContent } from '@/components/atoms/choice-option'
@@ -26,8 +26,8 @@ const toggleGroup = tv({
     /** `sm` for the dense filter rows; `md` for a form, as tall as its fields (`field-height`). */
     size: {
       sm: { item: 'h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11' },
-      // No minimum width: the caller's grid sizes the items, and a floor would push a row of
-      // narrow cells off a phone-width form.
+      // No minimum width: the caller's grid or `proportional` sizes the items, and a floor would
+      // push a row of narrow cells off a phone-width form.
       md: { item: 'field-height' },
     },
     /** One segmented control, flush with shared borders, rather than separate pills. */
@@ -41,6 +41,18 @@ const toggleGroup = tv({
         // edge so every item loses the same pixel — on the START edge the first item alone was
         // never pulled back over a neighbour, and in a grid no `min-w` returns it (#599).
         item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[45px]',
+      },
+    },
+    /** Fills its row, each item as wide as its label plus an equal share of what is left. */
+    proportional: {
+      // ⚠ `shrink-0` keeps the shortened text whole in a row short of room: centred, it runs into
+      // the item's own padding, where text that shrank by 0.01px would draw its "…" in Safari. It
+      // names `.truncate` rather than every span, so an option's count keeps its own sizing.
+      // ⚠ The touch floor is `--sy-item-min`, set on the root below, not `joined`'s flat 45px:
+      // items sized by their labels need a floor the row can give every one of them.
+      true: {
+        root: 'flex',
+        item: 'min-w-0 flex-auto pointer-coarse:min-w-[var(--sy-item-min,45px)] [&>.truncate]:shrink-0',
       },
     },
     // An answered filter: tints the UNSELECTED items primary, and the chosen one keeps its solid
@@ -80,7 +92,9 @@ export type ToggleGroupProps = {
   size?: ToggleGroupSize
   /** Whether the items draw as one segmented control or as separate pills. */
   joined?: boolean
-  /** Classes for every item, where the group's layout needs them narrower or aligned. */
+  /** Fills the row with items sized by their labels, so a long one is not crowded. */
+  proportional?: boolean
+  /** Classes for every item, where the group's layout needs them spaced or aligned. */
   itemClassName?: string
 } & SelectionProps &
   FieldStateProps &
@@ -97,6 +111,7 @@ export type ToggleGroupProps = {
 export function ToggleGroup({
   options,
   joined = false,
+  proportional = false,
   size = 'sm',
   itemClassName,
   disabled,
@@ -124,7 +139,7 @@ export function ToggleGroup({
   })
   // The error border lives on the items (see the `invalid` variant), so the root itself stays
   // unstyled by it.
-  const { root, item } = toggleGroup({ joined, size, highlight, invalid })
+  const { root, item } = toggleGroup({ joined, proportional, size, highlight, invalid })
   // Blur belongs to the group: it fires when focus leaves every item, not between two of them.
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) selection.onBlur?.()
@@ -152,6 +167,12 @@ export function ToggleGroup({
     disabled,
     id,
     onBlur,
+    // The `proportional` touch floor, until the row is too narrow to give every item one: held
+    // there, the items would overrun it. ⚠ 47px answers to 44: a chosen item on each side owns
+    // both shared borders, and an item of uneven width starts part-way into a pixel.
+    style: proportional
+      ? ({ '--sy-item-min': `min(47px, 100% - ${46 * (options.length - 1)}px)` } as CSSProperties)
+      : undefined,
   }
 
   // Radix types the two kinds apart, so each gets its own root; `aria-required` is valid on the

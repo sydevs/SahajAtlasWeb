@@ -48,7 +48,7 @@ describe('Button', () => {
     expect(html).toContain('type="button"')
   })
 
-  // A string label truncates inside its own span, so `overflow: hidden` never reaches the root
+  // A string label truncates inside its own span, so `truncate`'s clip never reaches the root
   // and its 44px tap area (`touch-target`) is not clipped.
   it('wraps a string label in a truncating span and leaves an element child alone', () => {
     const text = renderToStaticMarkup(<Button>Register</Button>)

@@ -19,10 +19,13 @@ import { LANE_API_ORIGIN } from './lane.mjs'
 // widget opens in the page's `<html lang>` only when the host listed it (`requestedLocale`).
 // Each scenario was watched failing against the defect its name rules out.
 
-/** The atlas config with three languages published, which an operator's `availableLocales` is. */
-const PUBLISHED = { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de'] }
+/** The atlas config with four languages published, which an operator's `availableLocales` is. */
+const PUBLISHED = {
+  ...(sahajCloud.atlasConfig as object),
+  availableLocales: ['en', 'fr', 'de', 'kn'],
+}
 
-/** The host page in `lang`, its script listing `locales`, with SahajCloud publishing three. */
+/** The host page in `lang`, its script listing `locales`, with SahajCloud publishing four. */
 const open = async (page: Page, lane: Lane, locales: string, lang: string, route?: string) => {
   await lane.answerSahajCloud('/globals/sy-atlas-config', { status: 200, json: PUBLISHED })
   await withScriptParams(page, `locale=${locales}`, undefined, lang)
@@ -194,4 +197,47 @@ test('a page whose copy cannot be read is English throughout, until its language
   await pickGerman()
   await expect(button).toHaveText(/DE$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
+})
+
+// ── A menu fits the language it is read in ──────────────────────────────────────────
+
+test('the When menu widens to hold Kannada’s day names, rather than cutting them', async ({
+  page,
+  lane,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  // A day is chosen, so the question shows however few classes the fixtures hold.
+  await open(page, lane, 'en,kn', 'kn', '/gb?days=1')
+  // Over the open map the filters are a row; the page's own column folds them to one button.
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
+  await widget(page)
+    .getByRole('button', { name: new RegExp(`^${en.filters.when.label}`) })
+    .click()
+
+  const days = page
+    .getByRole('toolbar', { name: en.filters.days.label, exact: true })
+    .getByRole('button')
+
+  await expect(days).toHaveCount(7)
+  await expect(days.first()).toHaveText('ಸೋಮ')
+  // The face arrives after the text, and is what sets its width.
+  await page.evaluate(() => document.fonts.ready)
+  // A cut name fills its button, so the room beside each is what says it is whole.
+  expect(
+    await days.evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const box = button.getBoundingClientRect()
+          const name = button.querySelector('span')!.getBoundingClientRect()
+
+          return Math.min(name.left - box.left, box.right - name.right) < 8
+        })
+        .map((button) => button.textContent),
+    ),
+  ).toEqual([])
+  // Cut sideways alone: Kannada's second consonants hang below the line box.
+  const name = days.first().locator('span')
+
+  await expect(name).toHaveCSS('overflow-x', 'clip')
+  await expect(name).toHaveCSS('overflow-y', 'visible')
 })

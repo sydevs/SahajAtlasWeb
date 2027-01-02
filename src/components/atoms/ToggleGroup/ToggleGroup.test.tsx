@@ -43,6 +43,38 @@ describe('ToggleGroup', () => {
     expect(classesOf(days({ size: 'md' }), 'Mo')).not.toContain('h-8')
   })
 
+  it('fills its row by label width on request, under a touch floor its item count caps', () => {
+    const html = days({ joined: true, proportional: true })
+
+    expect(classesOf(html, 'Mo')).toEqual(expect.arrayContaining(['flex-auto', 'min-w-0']))
+    // Two items: 47px each, less the border they share, fit a row of 93px.
+    expect(html).toContain('--sy-item-min:min(47px, 100% - 46px)')
+    expect(days({ joined: true })).not.toContain('--sy-item-min:')
+  })
+
+  it('reads the capped floor wherever it writes it, and a flat one where it does not', () => {
+    // The variable and the class that reads it are one variant's business: `proportional` alone
+    // must not emit a property no rule reads, and `joined` alone must not read one nothing sets.
+    const capped = 'pointer-coarse:min-w-[var(--sy-item-min,45px)]'
+
+    expect(classesOf(days({ joined: true, proportional: true }), 'Mo')).toContain(capped)
+    expect(classesOf(days({ proportional: true }), 'Mo')).toContain(capped)
+    expect(classesOf(days({ joined: true }), 'Mo')).toContain('pointer-coarse:min-w-[45px]')
+    expect(classesOf(days({ joined: true }), 'Mo')).not.toContain(capped)
+  })
+
+  it('pins the text an item shortens, and leaves its count to the row', () => {
+    const html = days({ joined: true, proportional: true })
+    const countClasses = html.match(/<span class="([^"]*)">4<\/span>/)?.[1] ?? ''
+
+    // The variant selects `.truncate`, which is where `ChoiceOptionContent` puts an option's
+    // label and hint. Its count and its icon frame carry no such class.
+    expect(classesOf(html, 'Tu')).toContain('[&amp;&gt;.truncate]:shrink-0')
+    expect(html).toContain('<span class="truncate">Tu</span>')
+    expect(countClasses).not.toBe('')
+    expect(countClasses).not.toContain('truncate')
+  })
+
   it('tints its resting items inside a field whose answer is in use', () => {
     const inField = (highlight: boolean) =>
       renderToStaticMarkup(
